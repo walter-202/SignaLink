@@ -72,7 +72,10 @@ export function AvatarPreview({
   const [restartToken, setRestartToken] = useState(0);
   const [fileError, setFileError] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [catalogSelection, setCatalogSelection] = useState<AvatarCatalogSelection | null>(null);
+  const [catalogOverride, setCatalogOverride] = useState<{
+    expressionId: string | null;
+    selection: AvatarCatalogSelection;
+  } | null>(null);
   const [modelError, setModelError] = useState<{
     expressionId: string | null;
     message: string;
@@ -83,7 +86,16 @@ export function AvatarPreview({
   const sceneRef = useRef<HTMLDivElement>(null);
   const currentTimeRef = useRef(0);
 
-  const activeClipId = catalogSelection?.clipId ?? (catalogSelection ? null : expression?.animationClipId ?? null);
+  const catalogSelection =
+    catalogOverride?.expressionId === (expression?.id ?? null)
+      ? catalogOverride.selection
+      : null;
+  const bundledModelAvailabilityKnown =
+    modelUrl === BUNDLED_AVATAR_URL ||
+    (!modelUrl && CONFIGURED_MODEL_URL === BUNDLED_AVATAR_URL);
+  const activeClipId = catalogSelection
+    ? catalogSelection.clipId
+    : expression?.animationClipId ?? null;
   const resolvedClip = useMemo(
     () => resolveAnimationClip(clips, activeClipId),
     [clips, activeClipId],
@@ -233,7 +245,7 @@ export function AvatarPreview({
   }
 
   function selectCatalogItem(selection: AvatarCatalogSelection) {
-    setCatalogSelection(selection);
+    setCatalogOverride({ expressionId: expression?.id ?? null, selection });
     setCurrentTime(0);
     currentTimeRef.current = 0;
     setRestartToken((value) => value + 1);
@@ -284,7 +296,7 @@ export function AvatarPreview({
     statusMessage =
       CONFIGURED_MODEL_URL === BUNDLED_AVATAR_URL
         ? (isDraftMatch ? "Coincidencia exacta: «Hola»." : "Clip de «Hola» disponible.") +
-          " El modelo se carga bajo demanda (6.98 MB)."
+          " El modelo se carga bajo demanda (6.96 MB)."
         : (isDraftMatch
             ? "Coincidencia exacta del catálogo."
             : "Expresión seleccionada del catálogo.") +
@@ -387,7 +399,7 @@ export function AvatarPreview({
 
       <Dialog
         open={dialogOpen}
-        onOpenChange={(open) => { setDialogOpen(open); if (!open) setCatalogSelection(null); }}
+        onOpenChange={(open) => { setDialogOpen(open); if (!open) setCatalogOverride(null); }}
         title="Vista 3D de respuesta"
         description={
           expression
@@ -539,11 +551,29 @@ export function AvatarPreview({
           </div>
           <aside className="avatar-modal-catalog" aria-label="Catálogo LSB">
             {dialogCatalog ? (
-              <div onSubmitCapture={() => setCatalogSelection(null)} onClickCapture={(event) => {
-                if ((event.target as HTMLElement).closest("button")) setCatalogSelection(null);
-              }}>{dialogCatalog}</div>
+              <div
+                onSubmitCapture={(event) => {
+                  if ((event.target as HTMLFormElement).matches(".lsb-lookup")) {
+                    setCatalogOverride(null);
+                  }
+                }}
+                onClickCapture={(event) => {
+                  if ((event.target as HTMLElement).closest(".lsb-catalog-list button")) {
+                    setCatalogOverride(null);
+                  }
+                }}
+              >
+                {dialogCatalog}
+              </div>
             ) : null}
-            <AvatarClipCatalog clips={clipsLoaded ? clips : null} selectedClipId={activeClipId} onSelect={selectCatalogItem} studyOnly={Boolean(dialogCatalog)} />
+            <AvatarClipCatalog
+              clips={clipsLoaded ? clips : null}
+              selectedClipId={activeClipId}
+              selectedItemId={catalogSelection?.id ?? null}
+              onSelect={selectCatalogItem}
+              studyOnly={Boolean(dialogCatalog)}
+              bundledModelKnown={bundledModelAvailabilityKnown}
+            />
           </aside>
         </div>
       </Dialog>

@@ -1,0 +1,12 @@
+{
+  "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
+  "asset": "apps/web/public/avatars/signalink_avatar_v5_refined.glb",
+  "issues": {
+    "numErrors": 0,
+    "numWarnings": 0,
+    "numInfos": 0,
+    "numHints": 0,
+    "messages": [],
+    "truncated": false
+  }
+}

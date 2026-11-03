@@ -4,6 +4,9 @@ out/
 dist/
 coverage/
 *.tsbuildinfo
+__pycache__/
+*.py[cod]
+*.blend[0-9]
 playwright-report/
 test-results/
 work/

@@ -1,0 +1,19 @@
+{
+  "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
+  "asset": "apps/web/public/avatars/signalink_avatar_v5_refined.glb",
+  "sha256": "8e9b37116c70cb6cd58ddb6e78dc249b9e3f579f1cd7425c65aec2f643e1cbb2",
+  "issues": {
+    "numErrors": 0,
+    "numWarnings": 0,
+    "numInfos": 1,
+    "numHints": 0,
+    "messages": [
+      {
+        "code": "UNUSED_OBJECT",
+        "message": "This object may be unused.",
+        "severity": 2
+      }
+    ],
+    "truncated": false
+  }
+}

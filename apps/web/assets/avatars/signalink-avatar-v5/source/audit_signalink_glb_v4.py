@@ -3,7 +3,7 @@
 Usage: python audit_signalink_glb.py model.glb [--json out.json]
 No third-party dependencies. Tests rig structure, animation coverage, and raw skin weights.
 """
-import argparse, collections, json, math, pathlib, struct, sys
+import argparse, collections, hashlib, json, math, pathlib, struct, sys
 COMPONENT_FORMAT = {5120:'b',5121:'B',5122:'h',5123:'H',5125:'I',5126:'f'}
 DIMENSIONS = {'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16,'MAT3':9,'MAT2':4}
 
@@ -48,7 +48,11 @@ def inspect(path):
     mesh_nodes=[(i,n) for i,n in enumerate(nodes) if 'mesh' in n]
     skinned=[(i,n) for i,n in mesh_nodes if 'skin' in n]
     rigid=[(i,n) for i,n in mesh_nodes if 'skin' not in n]
-    metrics={'file':str(path),'file_bytes':path.stat().st_size,'nodes':len(nodes),'meshes':len(meshes),'mesh_nodes':len(mesh_nodes),'skinned_mesh_nodes':len(skinned),'rigid_mesh_nodes':len(rigid),'skins':len(skins),'skin_joint_counts':[len(x['joints']) for x in skins], 'morph_target_primitives':sum(bool(p.get('targets')) for m in meshes for p in m.get('primitives',[]))}
+    resolved=path.resolve()
+    repository=pathlib.Path(__file__).resolve().parents[6]
+    try:file_name=str(resolved.relative_to(repository))
+    except ValueError:file_name=str(resolved)
+    metrics={'file':file_name,'file_bytes':len(path.read_bytes()),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'nodes':len(nodes),'meshes':len(meshes),'mesh_nodes':len(mesh_nodes),'skinned_mesh_nodes':len(skinned),'rigid_mesh_nodes':len(rigid),'skins':len(skins),'skin_joint_counts':[len(x['joints']) for x in skins], 'morph_target_primitives':sum(bool(p.get('targets')) for m in meshes for p in m.get('primitives',[]))}
     metrics['root_node_children'] = {n.get('name',str(i)):len(n.get('children',[])) for i,n in enumerate(nodes) if i not in parents}
     metrics['rigid_meshes_at_scene_root']= [n.get('name',str(i)) for i,n in rigid if parents.get(i) is not None and parents[i] not in parents]
     weights=[];metrics['skinned_details']=[]

@@ -1,0 +1,31 @@
+{
+  "file": "signalink_avatar_v5_refined.glb",
+  "clips": 42,
+  "sampled_poses": 378,
+  "topology": {
+    "Left_SkinnedHandMesh": {
+      "watertight": true,
+      "consistent_winding": true,
+      "vertices": 16156
+    },
+    "Right_SkinnedHandMesh": {
+      "watertight": true,
+      "consistent_winding": true,
+      "vertices": 16142
+    },
+    "HeadFaceSculpted_Skinned": {
+      "watertight": true,
+      "consistent_winding": true,
+      "vertices": 24962
+    },
+    "Hair_ContinuousCap": {
+      "watertight": true,
+      "consistent_winding": true,
+      "vertices": 21932
+    }
+  },
+  "maximum_absolute_coordinate_m": 2.103037910192712,
+  "finite_and_bounded": true,
+  "morph_deformation_included": false,
+  "linguistic_validation": false
+}

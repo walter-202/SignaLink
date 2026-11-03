@@ -8,14 +8,17 @@ import argparse, hashlib, json, math
 import numpy as np
 import trimesh
 from scipy.spatial.transform import Rotation
+from scipy.interpolate import PchipInterpolator
 from skimage.measure import marching_cubes
 import build_signalink_avatar_v3 as base
+from avatar_head import create_head, create_ear, head_surface, face_features, jaw_delta
+from avatar_hair import build_hair
 
 GLB=base.GLB
-CENTER = {'Hips':(0,.96,0),'Spine':(0,1.15,0),'Chest':(0,1.42,0), 'Neck':(0,1.585,.015),'Head':(0,1.78,.025)}
+CENTER = {'Hips':(0,.96,0),'Spine':(0,1.15,0),'Chest':(0,1.42,0), 'Neck':(0,1.585,.015),'Head':(0,1.69,.025)}
 
 # Add glTF skinned meshes with normalized four-bone weighting and optional UVs.
-def mesh_weighted(self,name,m,material,joints,weights,uv=None,morphs=None):
+def mesh_weighted(self,name,m,material,joints,weights,uv=None,morphs=None,vertex_colors=None):
     vv=np.asarray(m.vertices,np.float32);ff=np.asarray(m.faces,np.uint32).ravel()
     weights=np.asarray(weights,np.float32)
     assert weights.shape==(len(vv),4)
@@ -28,6 +31,10 @@ def mesh_weighted(self,name,m,material,joints,weights,uv=None,morphs=None):
           'JOINTS_0':self.acc(joints,'VEC4',5123,target=34962),
           'WEIGHTS_0':self.acc(weights,'VEC4',target=34962)}
     if uv is not None:attr['TEXCOORD_0']=self.acc(np.asarray(uv,np.float32),'VEC2',target=34962)
+    if vertex_colors is not None:
+        color=np.asarray(vertex_colors,np.float32)
+        assert color.shape==(len(vv),4)
+        attr['COLOR_0']=self.acc(color,'VEC4',target=34962)
     mi=len(self.doc['meshes'])
     primitive={'attributes':attr,'indices':self.acc(ff,'SCALAR',5125,target=34963),'material':material,'mode':4}
     record={'name':name,'primitives':[primitive]}
@@ -38,7 +45,10 @@ def mesh_weighted(self,name,m,material,joints,weights,uv=None,morphs=None):
         for morph_name,delta in morphs.items():
             delta=np.asarray(delta,dtype=np.float32)
             assert delta.shape==vv.shape,(morph_name,delta.shape,vv.shape)
-            primitive['targets'].append({'POSITION':self.acc(delta,'VEC3',target=34962,extrema=True)})
+            target=m.copy();target.vertices=np.asarray(m.vertices)+delta
+            normal_delta=np.asarray(target.vertex_normals,np.float32)-np.asarray(m.vertex_normals,np.float32)
+            primitive['targets'].append({'POSITION':self.acc(delta,'VEC3',target=34962,extrema=True),
+                                        'NORMAL':self.acc(normal_delta,'VEC3',target=34962)})
     self.doc['meshes'].append(record)
     return mi
 GLB.mesh_weighted=mesh_weighted
@@ -55,33 +65,47 @@ def capsule_sdf(xx,yy,zz,a,b,rad):
     t=np.clip((px*ba[0]+py*ba[1]+pz*ba[2])/div,0,1)
     return np.sqrt((px-t*ba[0])**2+(py-t*ba[1])**2+(pz-t*ba[2])**2)-rad
 
+def tapered_capsule_sdf(xx,yy,zz,a,b,radius_start,radius_end):
+    a=np.asarray(a);b=np.asarray(b)
+    px=xx-a[0];py=yy-a[1];pz=zz-a[2]
+    ba=b-a;div=np.dot(ba,ba)
+    t=np.clip((px*ba[0]+py*ba[1]+pz*ba[2])/div,0,1)
+    radius=radius_start+(radius_end-radius_start)*t
+    return np.sqrt((px-t*ba[0])**2+(py-t*ba[1])**2+(pz-t*ba[2])**2)-radius
+
 def ellipsoid_sdf(xx,yy,zz,c,r):
     # Conservative approximate signed distance; sufficient for stylized surfaces.
     return (np.sqrt(((xx-c[0])/r[0])**2+((yy-c[1])/r[1])**2+((zz-c[2])/r[2])**2)-1)*min(r)
 
 def organic_jacket(res=.0095):
-    limits=[(-.72,.72),(.88,1.63),(-.29,.51)]
+    limits=[(-.72,.72),(.74,1.63),(-.29,.51)]
     axis=[np.arange(low,high+res/2,res,dtype=np.float32) for low,high in limits]
     x,y,z=axis
     xx=x[:,None,None];yy=y[None,:,None];zz=z[None,None,:]
     # Tailored elliptical torso with a flat jacket hem rather than a round balloon.
-    rx=np.interp(yy.ravel(),[.89,.95,1.12,1.34,1.44,1.54,1.60],[.316,.324,.340,.358,.357,.247,.12]).reshape(yy.shape)
-    rz=np.interp(yy.ravel(),[.89,.96,1.12,1.35,1.48,1.59],[.149,.157,.166,.172,.150,.085]).reshape(yy.shape)
-    zcenter=np.interp(yy.ravel(),[.89,1.2,1.56],[.005,0,-.03]).reshape(yy.shape)
+    rx=np.interp(yy.ravel(),[.78,.84,.95,1.12,1.34,1.44,1.54,1.60],[.294,.303,.324,.340,.358,.357,.247,.12]).reshape(yy.shape)
+    rz=np.interp(yy.ravel(),[.78,.90,.96,1.12,1.35,1.48,1.59],[.140,.148,.157,.166,.172,.150,.085]).reshape(yy.shape)
+    zcenter=np.interp(yy.ravel(),[.78,.95,1.2,1.56],[.005,.005,0,-.03]).reshape(yy.shape)
     field=(np.sqrt((xx/rx)**2+((zz-zcenter)/rz)**2)-1)*.17
     # Upper chest rounds into clavicle but keeps a narrow neck.
     field=mix_smin(field,ellipsoid_sdf(xx,yy,zz,(0,1.465,-.01),(.319,.102,.137)),.020)
     # soft shoulders and bent sleeves are inside same closed continuous jacket shell
     for s in (-1,1):
-        shoulder=(s*.405,1.475,-.012)
-        elbow=(s*.547,1.255,.074)
-        wrist=(s*.525,1.390,.330)
-        field=mix_smin(field,ellipsoid_sdf(xx,yy,zz,shoulder,(.092,.093,.087)),.055)
-        field=mix_smin(field,capsule_sdf(xx,yy,zz,shoulder,elbow,.069),.046)
-        sleeve_end=np.asarray(wrist)-(np.asarray(wrist)-np.asarray(elbow))/np.linalg.norm(np.asarray(wrist)-np.asarray(elbow))*.033
-        field=mix_smin(field,capsule_sdf(xx,yy,zz,elbow,sleeve_end,.057),.034)
+        shoulder=(s*.395,1.445,-.012)
+        elbow=(s*.555,1.155,.038)
+        wrist=(s*.505,1.345,.285)
+        # A sloped clavicle/trapezius bridge joins the neck opening to the
+        # deltoid, avoiding a pinched valley above the upper chest.
+        field=mix_smin(field,tapered_capsule_sdf(xx,yy,zz,(s*.085,1.525,-.015),shoulder,.048,.074),.026)
+        # Deltoid cap slopes from the clavicle into the sleeve instead of
+        # making the shoulder a round ball attached to a straight arm tube.
+        field=mix_smin(field,tapered_capsule_sdf(xx,yy,zz,(s*.325,1.485,-.01),(s*.475,1.385,.035),.098,.080),.028)
+        field=mix_smin(field,ellipsoid_sdf(xx,yy,zz,shoulder,(.106,.088,.100)),.040)
+        field=mix_smin(field,tapered_capsule_sdf(xx,yy,zz,shoulder,elbow,.092,.081),.036)
+        sleeve_end=np.asarray(wrist)-(np.asarray(wrist)-np.asarray(elbow))/np.linalg.norm(np.asarray(wrist)-np.asarray(elbow))*.034
+        field=mix_smin(field,tapered_capsule_sdf(xx,yy,zz,elbow,sleeve_end,.086,.069),.032)
     # cropped flat bottom, high neck clearance
-    field=np.maximum(field,.920-yy)
+    field=np.maximum(field,.78-yy)
     field=np.maximum(field,yy-1.59)
     vertices,faces,normals,_=marching_cubes(field,level=0,spacing=(res,res,res))
     vertices+=np.array([axis[0][0],axis[1][0],axis[2][0]])
@@ -95,39 +119,83 @@ def sdf_box(xx,yy,zz,c,r,rounding):
     px=np.abs(xx-c[0])-r[0];py=np.abs(yy-c[1])-r[1];pz=np.abs(zz-c[2])-r[2]
     return np.sqrt(np.maximum(px,0)**2+np.maximum(py,0)**2+np.maximum(pz,0)**2)+np.minimum(np.maximum(px,np.maximum(py,pz)),0)-rounding
 
-FINGERS={'Little':(.066,[.038,.032,.025]),'Ring':(.022,[.047,.037,.028]),'Middle':(-.021,[.054,.040,.029]),'Index':(-.063,[.047,.037,.027])}
+FINGERS={
+    'Little':(-.074,[.044,.039,.031]),
+    'Ring':(-.024,[.055,.045,.034]),
+    'Middle':(.024,[.066,.052,.039]),
+    'Index':(.078,[.057,.046,.035]),
+}
+FINGER_SPLAY={'Little':-.025,'Ring':-.010,'Middle':.008,'Index':.022}
+THUMB_LENGTHS=(.055,.046,.039)
+
+def handshape(curls,thumb,spread=None,thumb_spread=0.,wrist=(0.,0.,0.)):
+    return {'curls':dict(zip(('Little','Ring','Middle','Index'),curls)),
+            'thumb':thumb,'spread':spread or {},'thumbSpread':thumb_spread,'wrist':wrist}
+
+# Visual-only posture studies transcribed from the reference chart. Values are
+# joint targets for inspection, not validated LSB ground truth.
+LETTER_HANDSHAPE_STUDIES={
+    'A':handshape((.92,.92,.92,.92),.04,thumb_spread=-.08),
+    'B':handshape((0.,0.,0.,0.),.64,thumb_spread=.02),
+    'C':handshape((.34,.32,.30,.28),.26),
+    'D':handshape((.94,.94,.94,0.),.32,thumb_spread=.12),
+    'E':handshape((.72,.70,.68,.66),.62),
+    'F':handshape((0.,0.,0.,.58),.32,{'Middle':-.08,'Index':.08},.24),
+    'G':handshape((.94,.94,.94,0.),.52,thumb_spread=.15,wrist=(0.,.52,0.)),
+    'H':handshape((.94,.94,0.,0.),.52,{'Middle':-.035,'Index':.035},.08,wrist=(0.,.36,0.)),
+    'I':handshape((0.,.94,.94,.94),.92,thumb_spread=.02),
+    'K':handshape((.94,.94,0.,0.),.18,{'Middle':-.13,'Index':.13},-.18),
+    'L':handshape((.94,.94,.94,0.),.04,thumb_spread=-.30),
+    'M':handshape((.94,.94,.94,.94),.78,thumb_spread=.08),
+    # N shares a closed-finger silhouette with M in this low-resolution chart;
+    # the reduced thumb curl is only a visual distinction, not validated LSB.
+    'N':handshape((.94,.94,.94,.94),.60,thumb_spread=.04),
+    'O':handshape((.48,.44,.40,.36),.25),
+    'P':handshape((.94,.94,.94,0.),.48,thumb_spread=.12,wrist=(.42,.12,0.)),
+    'Q':handshape((.94,.94,.94,0.),.56,thumb_spread=.12,wrist=(.24,.28,0.)),
+    'R':handshape((.94,.94,.08,.08),.62,{'Middle':-.10,'Index':.10},.04),
+    'S':handshape((.96,.96,.96,.96),.06,thumb_spread=-.04),
+    'T':handshape((.96,.96,.96,.96),.62,thumb_spread=.02),
+    'U':handshape((.94,.94,0.,0.),.46,{'Middle':-.025,'Index':.025},.08),
+    'V':handshape((.94,.94,0.,0.),.42,{'Middle':-.22,'Index':.22},.06),
+    'W':handshape((.94,0.,0.,0.),.54,{'Ring':-.16,'Middle':0.,'Index':.16},.08),
+    'X':handshape((.94,.94,.94,.52),.34,thumb_spread=.04),
+    'Y':handshape((0.,.94,.94,.94),.04,thumb_spread=.48),
+}
 
 def organic_hand(wrist,side,res=.0037):
     sx=-1 if side=='Left' else 1
     # Geometry constructed in LOCAL hand coordinates; positioned at the world bind pose.
-    bounds=[(-.185,.185),(-.090,.315),(-.090,.110)]
+    bounds=[(-.205,.205),(-.090,.345),(-.095,.115)]
     grids=[np.arange(a,b+res/2,res,dtype=np.float32) for a,b in bounds]
     xx=grids[0][:,None,None];yy=grids[1][None,:,None];zz=grids[2][None,None,:]
-    sdf=ellipsoid_sdf(xx,yy,zz,(0,.071,.027),(.074,.098,.038))
-    sdf=mix_smin(sdf,ellipsoid_sdf(xx,yy,zz,(0,.106,.023),(.082,.061,.037)),.018)
-    sdf=mix_smin(sdf,ellipsoid_sdf(xx,yy,zz,(0,.008,.026),(.047,.051,.036)),.014)
+    sdf=ellipsoid_sdf(xx,yy,zz,(0,.071,.027),(.090,.112,.044))
+    sdf=mix_smin(sdf,ellipsoid_sdf(xx,yy,zz,(0,.112,.023),(.096,.069,.041)),.020)
+    sdf=mix_smin(sdf,ellipsoid_sdf(xx,yy,zz,(0,.008,.026),(.054,.056,.039)),.016)
     segments={}
     for fname,(x,lns) in FINGERS.items():
         x=x*(-sx)
-        pt=np.array([x,.137,.025]);q=[]
+        splay=FINGER_SPLAY[fname]*(-sx)
+        pt=np.array([x,.137,.025]);q=[];length_total=sum(lns)
         for k,L in enumerate(lns):
-            nxt=pt+np.array([0,L,0]);rad=(.0158 if fname!="Little" else .0147)*(.92**k)
-            sdf=mix_smin(sdf,capsule_sdf(xx,yy,zz,pt,nxt,rad),.007 if k>0 else .013)
+            nxt=pt+np.array([splay*L/length_total,L,0])
+            rad=(.0195 if fname!="Little" else .0180)*(.94**k)
+            sdf=mix_smin(sdf,tapered_capsule_sdf(xx,yy,zz,pt,nxt,rad,rad*.94),.0025 if k>0 else .009)
             q.append((pt.copy(),nxt.copy()));pt=nxt
         segments[fname]=q
     # thumb splays toward thumb side, as in existing V3 pose
     tx=-sx
     pt=np.array([tx*.072,.052,.035]);q=[]
-    for k,L in enumerate([.051,.042,.035]):
+    for k,L in enumerate(THUMB_LENGTHS):
         direction=np.array([tx*(.68 if k==0 else .51),(.73 if k==0 else .86),(.11 if k==0 else 0.)]);direction/=np.linalg.norm(direction)
         nxt=pt+L*direction
-        sdf=mix_smin(sdf,capsule_sdf(xx,yy,zz,pt,nxt,.020*(.87**k)),.011 if k==0 else .006)
+        sdf=mix_smin(sdf,capsule_sdf(xx,yy,zz,pt,nxt,.022*(.88**k)),.012 if k==0 else .007)
         q.append((pt.copy(),nxt.copy()));pt=nxt
     segments['Thumb']=q
     vv,ff,_,_=marching_cubes(sdf,0,spacing=(res,res,res))
     vv+=np.array([t[0] for t in grids]);vv+=np.asarray(wrist)
     m=trimesh.Trimesh(vertices=vv,faces=ff,process=False)
-    trimesh.smoothing.filter_taubin(m,lamb=.38,nu=.40,iterations=2)
+    trimesh.smoothing.filter_taubin(m,lamb=.38,nu=.40,iterations=4)
     if m.volume<0:m.invert()
     return m,segments
 
@@ -138,6 +206,47 @@ def dist_segment(vertices,a,b):
 
 def smoothstep(x):
     x=np.clip(x,0,1);return x*x*(3-2*x)
+
+def anatomical_neck_mesh(segments=96):
+    """Closed quad-flow neck with shallow integrated SCM bands, Y-up/+Z-front."""
+    control_y=np.array([1.497,1.520,1.550,1.585,1.620,1.655])
+    radius_x=PchipInterpolator(control_y,[.073,.070,.065,.061,.062,.068])
+    radius_z=PchipInterpolator(control_y,[.075,.072,.063,.059,.061,.065])
+    center_z=PchipInterpolator(control_y,[.008,.010,.012,.015,.018,.020])
+    rows=np.unique(np.r_[np.linspace(control_y[0],control_y[-1],19),control_y])
+    phi=np.arange(segments)*2*np.pi/segments
+    sin_phi=np.sin(phi);cos_phi=np.cos(phi)
+    vertices=[]
+    for y in rows:
+        rx=float(radius_x(y));rz=float(radius_z(y));cz=float(center_z(y))
+        x=rx*sin_phi;z=cz+rz*cos_phi
+        front=np.maximum(cos_phi,0.)**.65
+        activation=smoothstep((y-1.505)/.027)*smoothstep((1.660-y)/.027)
+        center_x=.017+.036*smoothstep((y-1.515)/.140)
+        ridge=.0024*np.exp(-((np.abs(x)-center_x)/.010)**2)
+        edge_hollow=.0008*np.exp(-((np.abs(x)-(center_x+.014))/.008)**2)
+        z+=(ridge-edge_hollow)*front*activation
+        # A low, broad laryngeal plane keeps the frontal neck from reading as a tube.
+        larynx=.0010*np.exp(-(x/.020)**2-((y-1.568)/.034)**2)*front
+        z+=larynx
+        vertices.extend(np.column_stack((x,np.full(segments,y),z)))
+    faces=[]
+    for row in range(len(rows)-1):
+        lower=row*segments;upper=lower+segments
+        for j in range(segments):
+            nxt=(j+1)%segments
+            a=lower+j;b=lower+nxt;c=upper+j;d=upper+nxt
+            faces.extend(([a,b,c],[b,d,c]))
+    bottom=len(vertices);vertices.append((0.,rows[0],float(center_z(rows[0]))))
+    top=len(vertices);vertices.append((0.,rows[-1],float(center_z(rows[-1]))))
+    for j in range(segments):
+        nxt=(j+1)%segments
+        faces.extend(([bottom,lower-(len(rows)-2)*segments+nxt,lower-(len(rows)-2)*segments+j],
+                      [top,(len(rows)-1)*segments+j,(len(rows)-1)*segments+nxt]))
+    mesh=trimesh.Trimesh(vertices=np.asarray(vertices),faces=np.asarray(faces),process=True)
+    if mesh.volume<0:mesh.invert()
+    mesh.metadata['topology']={'closed_surface':True,'cross_section_rows':len(rows),'segments_per_row':segments,'integrated_scm_bands':2}
+    return mesh
 
 def weight_packed(rows,total):
     # rows: list[(bone_index, array or scalar)]
@@ -158,11 +267,11 @@ def jacket_weights(m,idx,total):
     for side in ('Left','Right'):
         sign=-1 if side=='Left' else 1
         correct=smoothstep((sign*x-.20)/.20)
-        a=np.array([sign*.405,1.475,-.012]);b=np.array([sign*.547,1.255,.074]);c=np.array([sign*.525,1.390,.330])
+        a=np.array([sign*.395,1.465,-.012]);b=np.array([sign*.555,1.155,.038]);c=np.array([sign*.505,1.345,.285])
         d1=dist_segment(p,a,b);d2=dist_segment(p,b,c)
         a1=np.exp(-(d1/.17)**2);a2=np.exp(-(d2/.14)**2)
-        arm=smoothstep((ax-.31)/.195)*correct
-        weights.append((idx[side+'Clavicle'],arm*.16*np.exp(-((p-a)**2).sum(axis=1)/.013)))
+        arm=smoothstep((ax-.28)/.18)*correct
+        weights.append((idx[side+'Clavicle'],arm*.24*np.exp(-((p-a)**2).sum(axis=1)/.013)))
         weights.append((idx[side+'UpperArm'],arm*a1*.94))
         weights.append((idx[side+'LowerArm'],arm*a2*.97))
         weights.append((idx[side+'Hand'],arm*smoothstep((z-.25)/.11)*.35))
@@ -194,56 +303,28 @@ def hand_weights(mesh,world_wrist,side,indices,total,segments):
     return weight_packed([(i,dense[:,i]) for i in range(total)],total)
 
 def refined_face_mesh():
-    # Closed smooth skull with a tapered jaw and a nose built into the surface.
-    m=trimesh.creation.uv_sphere(count=[32,64])
-    v=np.array(m.vertices)
-    y=v[:,2].copy(); x=v[:,0].copy(); z=v[:,1].copy()
-    jaw=.78+.22*smoothstep((y+.9)/.8)
-    v[:,0]=x*.208*jaw;v[:,1]=1.775+y*.234;v[:,2]=.025+z*.170
-    front=smoothstep(z/.6)
-    nose=np.exp(-(v[:,0]/.035)**2-((v[:,1]-1.764)/.052)**2)
-    bridge=np.exp(-(v[:,0]/.024)**2-((v[:,1]-1.805)/.07)**2)
-    v[:,2]+=front*(.047*nose+.013*bridge)
-    m.vertices=v
-    return m
-
-def refined_hair():
-    res=.006
-    axes=[np.arange(a,b,res) for a,b in [(-.25,.255),(1.70,2.09),(-.21,.23)]]
-    x,y,z=axes[0][:,None,None],axes[1][None,:,None],axes[2][None,None,:]
-    field=ellipsoid_sdf(x,y,z,(0,1.81,.005),(.220,.244,.189))
-    # Blend swept strands into the scalp surface; no floating rigid ribbons.
-    for a,b,r in [((-.15,1.977,.113),(.08,1.985,.117),.024),
-                  ((-.13,2.008,.080),(.09,2.015,.080),.021),
-                  ((-.09,2.035,.035),(.10,2.033,.035),.018)]:
-        field=mix_smin(field,capsule_sdf(x,y,z,a,b,r),.025)
-    # One cap, with a clean hairline and no duplicate atlas hair or floating locks.
-    hairline=1.872+.049*np.tanh((z-.035)/.065)+.015*np.sin(x*12)
-    field=np.maximum(field,hairline-y)
-    vv,ff,_,_=marching_cubes(field,0,spacing=(res,res,res))
-    vv+=np.array([a[0] for a in axes])
-    m=trimesh.Trimesh(vertices=vv,faces=ff,process=True)
-    trimesh.smoothing.filter_taubin(m,iterations=3)
-    if m.volume<0:m.invert()
-    return m
+    return create_head()
 
 def centered_from_world(n,g,world_parent):
     """Attach world-space rest mesh below animated parent via inverse rest translation."""
     return g.node(n,parent=world_parent,t=tuple(-g.world(world_parent)[:3,3]))
 
 def build(out,res=.0095):
-    out=Path(out);g=GLB();g.doc['asset']['generator']='SignaLink V5.1 sculpted face and localized finger skinning'
-    mat_skin=g.material('Matte warm skin','#E8AF8D',.79)
-    mat_hair=g.material('Deep charcoal hair','#222833',.68)
-    mat_high=g.material('Hair charcoal light','#2C3039',.79)
+    out=Path(out);g=GLB();g.doc['asset']['generator']='SignaLink V5.32 balanced facial feature proportions'
+    mat_skin=g.material('Matte warm skin','#EAA47E',.60)
+    mat_nose=g.material('Warm softly sculpted nose','#D99070',.90)
+    mat_hair=g.material('Deep charcoal hair','#252932',.52)
+    mat_hair_mid=g.material('Hair layered locks','#22262d',.75)
     mat_jacket=g.material('Uniform teal PBR blazer','#087B80',.83)
-    mat_shirt=g.material('Warm white shirt','#FCFBF7',.80)
+    mat_lapel=g.material('Tailored teal lapels','#0A7479',.82)
     mat_cuff=g.material('White tailored cuffs','#F5F8F7',.85)
-    mat_iris=g.material('Dark glossy eye','#2A2425',.23)
+    mat_iris=g.material('Warm brown glossy eye','#63412E',.38)
     mat_white=g.material('Eye sclera','#FFFAF1',.48)
-    mat_lip=g.material('Soft lips','#B76A57',.7)
+    mat_lip=g.material('Soft lips','#AD5C52',.76)
     mat_mouth=g.material('Mouth interior','#572D30',.9)
-    atlas=g.textured_material('Teal blazer atlas',Path(__file__).with_name('signalink_avatar_v5_blazer_atlas.png'))
+    mat_rim=g.material('Soft dark iris rim','#382B26',.42)
+    mat_pupil=g.material('Pupil','#171311',.60)
+    mat_nostril=g.material('Subtle nostril shade','#975D48',.85)
     root=g.node('AvatarRoot')
     nodes={}
     def bone(name,parent,xyz):
@@ -259,23 +340,25 @@ def build(out,res=.0095):
     hands={}; world_wrist={};fingers={}
     for side,sgn in [('Left',-1),('Right',1)]:
         clav=bone(side+'Clavicle',chest,(sgn*.27,1.49,-.012))
-        upper=bone(side+'UpperArm',clav,(sgn*.405,1.475,-.012))
-        lower=bone(side+'LowerArm',upper,(sgn*.547,1.255,.074))
-        wrist=(sgn*.525,1.390,.330)
+        upper=bone(side+'UpperArm',clav,(sgn*.395,1.465,-.012))
+        lower=bone(side+'LowerArm',upper,(sgn*.555,1.155,.038))
+        wrist=(sgn*.505,1.345,.285)
         hand=bone(side+'Hand',lower,wrist)
         world_wrist[side]=np.asarray(wrist)
         fingers[side]={}
         for fname,(x,lns) in FINGERS.items():
             x=x*(-sgn)
-            previous=hand;parts=[];cum=0
+            previous=hand;parts=[];cum=0;offset=0;length_total=float(np.sum(lns))
             for k,L in enumerate(lns):
                 name=side+fname+['Proximal','Intermediate','Distal'][k]
-                xyz=np.asarray(wrist)+[x,.137+cum,.025]
+                if k:
+                    offset+=FINGER_SPLAY[fname]*(-sgn)*lns[k-1]/length_total
+                xyz=np.asarray(wrist)+[x+offset,.137+cum,.025]
                 nd=bone(name,previous,xyz);previous=nd;parts.append(nd);cum+=L
             fingers[side][fname]=parts
         previous=hand;cum=np.zeros(3);pt=np.array([-sgn*.072,.052,.035])
         parts=[]
-        for k,L in enumerate([.051,.042,.035]):
+        for k,L in enumerate(THUMB_LENGTHS):
             direction=np.array([-sgn*(.68 if k==0 else .51),(.73 if k==0 else .86),(.11 if k==0 else 0)]);direction/=np.linalg.norm(direction)
             nd=bone(side+'Thumb'+['Metacarpal','Proximal','Distal'][k],previous,np.asarray(wrist)+pt)
             previous=nd;parts.append(nd);pt=pt+L*direction
@@ -290,17 +373,39 @@ def build(out,res=.0095):
     # One smoothly unified surface for torso AND both sleeves; NO rigid sleeve meshes.
     jacket=organic_jacket(res)
     ji,jw=jacket_weights(jacket,idcs,total)
-    mi=g.mesh_weighted('ContinuousBlazerBodySleeves',jacket,atlas,ji,jw,uv=np.column_stack((np.clip(.5-jacket.vertices[:,0]/1.16,.02,.98),np.clip((jacket.vertices[:,1]-.920)/.65,0,1))))
+    mi=g.mesh_weighted('ContinuousBlazerBodySleeves',jacket,mat_jacket,ji,jw)
     g.node('Body_SkinnedJacketSleeves',parent=root,mesh=mi,skin=skin_i)
 
     # A narrow three-dimensional lapel seam follows the cloth front silhouette.
-    # The white shirt / lapel design is already represented by the jacket atlas;
-    # broad extra polygons would intersect it, so only restrained edge detail
-    # is added and is skinned to chest + spine (never scene-root rigid parts).
+    # Shirt, collar and lapels follow the torso surface with a small separation;
+    # every garment component is weighted into the same full-body skin.
     def torso_front(x,y):
-        rx=float(np.interp(y,[.89,.95,1.12,1.34,1.44,1.54,1.60],[.316,.324,.340,.358,.357,.247,.12]))
-        rz=float(np.interp(y,[.89,.96,1.12,1.35,1.48,1.59],[.149,.157,.166,.172,.150,.085]))
+        rx=float(np.interp(y,[.78,.84,.95,1.12,1.34,1.44,1.54,1.60],[.294,.303,.324,.340,.358,.357,.247,.12]))
+        rz=float(np.interp(y,[.78,.90,.96,1.12,1.35,1.48,1.59],[.140,.148,.157,.166,.172,.150,.085]))
         return rz*np.sqrt(max(.02,1-(x/rx)**2))+.008
+    shirt_vertices=[];shirt_faces=[]
+    for row,y in enumerate(np.linspace(.785,1.515,18)):
+        width=float(np.interp(y,[.785,1.2,1.515],[.069,.057,.052]))
+        for x in np.linspace(-width,width,9):shirt_vertices.append((x,y,torso_front(x,y)+.003))
+        if row:
+            for k in range(8):
+                a=(row-1)*9+k;b=a+9;shirt_faces.extend([[a,b,a+1],[a+1,b,b+1]])
+    shirt=trimesh.Trimesh(vertices=shirt_vertices,faces=shirt_faces,process=False)
+    hi=smoothstep((shirt.vertices[:,1]-1.05)/.4)
+    ji,jw=weight_packed([(idcs['Spine'],1-hi),(idcs['Chest'],hi)],total)
+    mi=g.mesh_weighted('TailoredWhiteShirt',shirt,mat_cuff,ji,jw)
+    g.node('Shirt_SkinnedMesh',parent=root,mesh=mi,skin=skin_i)
+    for sign,side in [(-1,'Left'),(1,'Right')]:
+        xy=[(.007,1.525),(.078,1.540),(.065,1.455)]
+        v=np.asarray([(sign*x,y,torso_front(x,y)+.009) for x,y in xy])
+        m=trimesh.Trimesh(vertices=v,faces=[[0,1,2]],process=False)
+        ji,jw=weight_packed([(idcs['Chest'],np.ones(len(v)))],total)
+        mi=g.mesh_weighted(side+'ShirtCollar',m,mat_cuff,ji,jw)
+        g.node(side+'_SkinnedCollar',parent=root,mesh=mi,skin=skin_i)
+    button=base.ellipsoid((.047,.995,torso_front(.047,.995)+.010),(.011,.011,.0045),2)
+    ji,jw=weight_packed([(idcs['Spine'],np.ones(len(button.vertices)))],total)
+    mi=g.mesh_weighted('BlazerButton',button,mat_lapel,ji,jw)
+    g.node('Button_SkinnedMesh',parent=root,mesh=mi,skin=skin_i)
     for s,side in [(-1,'Left'),(1,'Right')]:
         # ribbon extending from neck to chest. Two vertices per row.
         centers=[(.143,1.50),(.170,1.43),(.175,1.36),(.174,1.30)]
@@ -317,6 +422,25 @@ def build(out,res=.0095):
         meshid=g.mesh_weighted(side+'_LapelEdge',shape,mat_jacket,ids,w)
         g.node(side+'_SkinnedLapelEdge',parent=root,mesh=meshid,skin=skin_i)
 
+    # Broad, thin lapel panels sit just above the fabric surface so the jacket
+    # reads as tailored at normal viewing size instead of as two piping lines.
+    for sign,side in [(-1,'Left'),(1,'Right')]:
+        outline=[(.060,1.505),(.137,1.515),(.238,1.405),(.118,1.035)]
+        front=np.asarray([[sign*x,y,torso_front(x,y)+.008] for x,y in outline],dtype=np.float32)
+        center=np.mean(front,axis=0);back=front.copy();back[:,2]-=.006
+        back_center=center.copy();back_center[2]-=.006
+        vertices=np.vstack((front,center,back,back_center))
+        faces=[]
+        for k in range(4):
+            nxt=(k+1)%4
+            faces.extend(([k,nxt,4],[5+nxt,5+k,9],[k,5+k,5+nxt],[k,5+nxt,nxt]))
+        panel=trimesh.Trimesh(vertices=vertices,faces=np.asarray(faces),process=True)
+        panel.fix_normals()
+        panel_weight=np.clip((vertices[:,1]-1.02)/.42,.55,.98).astype(np.float32)
+        ids,w=weight_packed([(idcs['Chest'],panel_weight),(idcs['Spine'],1-panel_weight)],total)
+        panel_id=g.mesh_weighted(side+'_TailoredLapelPanel',panel,mat_lapel,ids,w)
+        g.node(side+'_SkinnedTailoredLapelPanel',parent=root,mesh=panel_id,skin=skin_i)
+
     # No second jacket shell: source of V3/V4 surface intersections removed.
 
     # Hands consist of continuous watertight fingers and palm, not segmented capsules.
@@ -326,11 +450,11 @@ def build(out,res=.0095):
         handmi=g.mesh_weighted(side+'_AnatomicContinuousHand',hand_mesh,mat_skin,hji,hjw)
         g.node(side+'_SkinnedHandMesh',parent=root,mesh=handmi,skin=skin_i)
         # Cuff is also weighted to forearm and hand so it follows both joints.
-        w=world_wrist[side];prev=np.asarray([(-1 if side=='Left' else 1)*.547,1.255,.074])
+        w=world_wrist[side];prev=np.asarray([(-1 if side=='Left' else 1)*.555,1.155,.038])
         # Compact tubular shirt cuff following forearm orientation instead of
         # a large capsule, which looked like a detached white ball at the wrist.
         direction=(w-prev)/np.linalg.norm(w-prev)
-        cuff_mesh=trimesh.creation.cylinder(radius=.054,height=.027,sections=32)
+        cuff_mesh=trimesh.creation.cylinder(radius=.067,height=.047,sections=32)
         cuff_mesh.apply_transform(trimesh.geometry.align_vectors([0,0,1], direction))
         cuff_mesh.apply_translation(w-direction*.025)
         along=(np.asarray(cuff_mesh.vertices)-w)@direction
@@ -340,56 +464,67 @@ def build(out,res=.0095):
         g.node(side+'_SkinnedCuff',parent=root,mesh=mi,skin=skin_i)
 
     # Neck skinned from chest -> neck -> head. Face, hair and eyes share head control.
-    neck_mesh=base.capsule((0,1.497,.007),(0,1.651,.023),.095)
+    neck_mesh=anatomical_neck_mesh()
     v=neck_mesh.vertices[:,1];h=smoothstep((v-1.52)/.125)
     ni,nw=weight_packed([(idcs['Chest'],.3*(1-h)),(idcs['Neck'],.7*np.ones(len(v))),(idcs['Head'],.3*h)],total)
     mi=g.mesh_weighted('NeckSkinSmooth',neck_mesh,mat_skin,ni,nw)
     g.node('Neck_SkinnedMesh',parent=root,mesh=mi,skin=skin_i)
     # Every visible facial feature follows the same Head skin transform. Actual
     # geometry replaces the old illustration that duplicated ears/hair on the skull.
-    facial_nodes=[]
-    def feature(name,m,material,morph_index=None,delta=None):
+    facial_morph_names=['BrowLiftTechnical','CheekSmileTechnical','EyeBlinkTechnical','MouthOpenTechnical']
+    facial_nodes={name:[] for name in facial_morph_names}
+    # Scale every facial and rigid head detail around the rig's head pivot;
+    # the bones, bind matrices and animation tracks remain in their original space.
+    head_pivot=np.asarray(CENTER['Head'],dtype=float)
+    head_scale=.94
+    def resize_head_mesh(mesh,preserve_normals=False):
+        # The head scale is uniform, so the facial surface's analytic vertex
+        # normals remain valid. Preserve them for that mesh because Trimesh
+        # invalidates its normal cache when vertex positions change. Other
+        # pieces recalculate their normals from their transformed geometry.
+        normals=np.asarray(mesh.vertex_normals,dtype=np.float64).copy() if preserve_normals else None
+        mesh.vertices=head_pivot+(np.asarray(mesh.vertices)-head_pivot)*head_scale
+        mesh.vertices[:,1]+=.025
+        if normals is not None:mesh.vertex_normals=normals
+        return mesh
+    def feature(name,m,material,morph_index=None,delta=None,animated=True,vertex_colors=None,extra_morphs=None,preserve_normals=False):
+        m=resize_head_mesh(m,preserve_normals=preserve_normals)
+        if delta is not None:delta=delta*head_scale
         num=len(m.vertices); ids=np.tile([idcs['Head'],0,0,0],(num,1));ww=np.tile([1,0,0,0],(num,1))
-        morphs={key:np.zeros((num,3)) for key in ['BrowLiftTechnical','CheekSmileTechnical','EyeBlinkTechnical','MouthOpenTechnical']}
-        if morph_index is not None:morphs[list(morphs)[morph_index]]=delta
-        mi=g.mesh_weighted(name,m,material,ids,ww,morphs=morphs)
+        morph_name=facial_morph_names[morph_index] if animated and morph_index is not None else None
+        morphs={morph_name:delta} if morph_name is not None else {}
+        for morph,change in (extra_morphs or {}).items():morphs[morph]=change*head_scale
+        mi=g.mesh_weighted(name,m,material,ids,ww,morphs=morphs,vertex_colors=vertex_colors)
         node=g.node(name+'_Skinned',parent=root,mesh=mi,skin=skin_i)
-        facial_nodes.append(node)
+        for idx,morph in enumerate(morphs):facial_nodes[morph].append((node,idx,len(morphs)))
         return node
     hm=refined_face_mesh();hv=np.asarray(hm.vertices)
-    d=np.zeros_like(hv);d[:,1]=.008*np.exp(-((abs(hv[:,0])-.10)/.045)**2-((hv[:,1]-1.71)/.04)**2)*smoothstep((hv[:,2]-.10)/.05)
-    face_node=feature('HeadFaceSculpted',hm,mat_skin,1,d)
+    d=np.zeros_like(hv);d[:,1]=.008*np.exp(-((abs(hv[:,0])-.10)/.045)**2-((hv[:,1]-1.755)/.04)**2)*smoothstep((hv[:,2]-.10)/.05)
+    face_colors=np.ones((len(hv),4),dtype=np.float32)
+    blush=np.zeros(len(hv),dtype=np.float32)
+    for sign in (-1,1):
+        blush+=np.exp(-((hv[:,0]-sign*.137)/.064)**2-((hv[:,1]-1.770)/.046)**2)*smoothstep((hv[:,2]-.09)/.06)
+    face_colors[:,1]=1-.020*np.clip(blush,0,1)
+    face_colors[:,2]=1-.016*np.clip(blush,0,1)
+    face_node=feature('HeadFaceSculpted',hm,mat_skin,1,d,vertex_colors=face_colors,extra_morphs={'MouthOpenTechnical':jaw_delta(hv)},preserve_normals=True)
     head_attach=centered_from_world('HeadAttachedDetails',g,head)
-    def hd(name,mesh,material):return g.add_geom(name,mesh,material,head_attach)
+    def hd(name,mesh,material):return g.add_geom(name,resize_head_mesh(mesh),material,head_attach)
     for sign,side in [(-1,'Left'),(1,'Right')]:
-        hd('Ear_'+side,base.ellipsoid((sign*.204,1.758,.012),(.026,.047,.022),3),mat_skin)
-        cx=sign*.080;cy=1.810
-        for name,center,radii,material in [
-            ('Sclera',(cx,cy,.182),(.041,.047,.018),mat_white),
-            ('Iris',(cx,cy,.198),(.022,.030,.007),mat_iris),
-            ('Pupil',(cx,cy,.204),(.012,.021,.004),mat_hair),
-            ('Catchlight',(cx-.007,cy+.012,.208),(.006,.008,.003),mat_white)]:
-            m=base.ellipsoid(center,radii,3);delta=np.zeros_like(m.vertices)
-            delta[:,1]=-(m.vertices[:,1]-cy)*.96
-            feature(side+name,m,material,2,delta)
-        points=[(cx+dx,1.875+.011*(1-(dx/.041)**2),.171) for dx in np.linspace(-.041,.041,8)]
-        m=base.uv_loft(points,[.008]*8,10,2);delta=np.zeros_like(m.vertices);delta[:,1]=.018
-        feature(side+'Brow',m,mat_hair,0,delta)
-    # A continuous smile follows the head surface rather than intersecting it.
-    def face_front(x,y):
-        return .025+.170*np.sqrt(max(.01,1-((y-1.775)/.234)**2-(x/.205)**2))
-    xs=np.linspace(-.057,.057,15)
-    mouthpoints=[(x,1.697+.014*(x/.057)**2,face_front(x,1.697+.014*(x/.057)**2)+.006) for x in xs]
-    mouth=base.uv_loft(mouthpoints,[.004+.003*(1-abs(x)/.057) for x in xs],12,2)
-    delta=np.zeros_like(mouth.vertices);delta[:,1]=-.012
-    feature('MouthSmile',mouth,mat_mouth,3,delta)
-    lowerpoints=[(x,1.690+.014*(x/.052)**2,face_front(x,1.690+.014*(x/.052)**2)+.004) for x in np.linspace(-.052,.052,13)]
-    lip=base.uv_loft(lowerpoints,[.003]*13,10,2);delta=np.zeros_like(lip.vertices);delta[:,1]=-.014
-    feature('LowerLip',lip,mat_lip,3,delta)
-    hd('Hair_ContinuousCap',refined_hair(),mat_hair)
+        hd('Ear_'+side,create_ear(sign),mat_skin)
+    materials={'skin':mat_skin,'white':mat_white,'iris':mat_iris,'pupil':mat_pupil,'rim':mat_rim,
+               'hair':mat_hair_mid,'nostril':mat_nostril,'mouth':mat_mouth,'lip':mat_lip}
+    for name,mesh,key,morph,delta in face_features():
+        feature(name,mesh,materials[key],morph,delta)
+    # One closed, skull-fitted shell: swept volume and grooves are integral.
+    for name,mesh,_role in build_hair(head_surface):
+        hd(name,mesh,mat_hair)
     # Animations: all hold rest at t0 and tEnd, with seamless transitions.
     def quata(x=0,y=0,z=0):return base.qxyz((x,y,z))
-    def keys(poses):return [(float(t),quata(*angles)) for t,angles in poses]
+    def keys(poses):
+        times=np.asarray([t for t,_ in poses]);angles=np.asarray([a for _,a in poses])
+        sample=np.unique(np.r_[times,np.linspace(times[0],times[-1],max(16,int(times[-1]*15)+1))])
+        curve=PchipInterpolator(times,angles,axis=0)
+        return [(float(t),quata(*a)) for t,a in zip(sample,curve(sample))]
     def ease(t):return float(smoothstep((t-.10)/.28)*(1-smoothstep((t-.77)/.18)))
     clipdefs=[('IDLE_BREATH',4.0),('DEMO_OPEN_HAND',2.5),('DEMO_FIST',2.5),('DEMO_POINT',2.5),('DEMO_PINCH',2.5),('DEMO_TWO_HANDS',2.5),('DEMO_WRIST_ROTATION',2.5),('DEMO_FINGER_SPREAD',2.5),('DEMO_FULL_BODY_TEST',3.2),('DEMO_SHOULDER_STRESS',3.5),('DEMO_HEAD_TURN',2.8),('DEMO_ELBOW_STRESS',3.0),('DEMO_WRIST_FLEX',2.8)]
     def track(name,duration):
@@ -445,28 +580,47 @@ def build(out,res=.0095):
             tracks[nodes[part]]=keys(ps)
         g.add_animation(name,tracks)
     for nam,dur in clipdefs:track(nam,dur)
-    # Provisional static handshape studies derived from the visible alphabet
-    # chart, for human review only. They are NOT linked to the LSB catalog.
-    for letter in ('A','B','L'):
+    # Provisional static handshape studies derived visually from the chart.
+    # These remain separate from the greeting catalog and are not validated LSB.
+    for letter,shape in LETTER_HANDSHAPE_STUDIES.items():
         tracks={}
         for finger,arr in fingers['Left'].items():
             for k,node in enumerate(arr):
-                if letter=='A': curl=0.04 if finger=='Thumb' else 0.92
-                elif letter=='B': curl=0.64 if finger=='Thumb' else 0.0
-                else: curl=0.0 if finger in ('Thumb','Index') else 0.92
+                curl=shape['thumb'] if finger=='Thumb' else shape['curls'][finger]
                 angle=curl*([.82,.97,.73][k] if finger!='Thumb' else [.48,.64,.44][k])
-                spread=({'L':-.30,'B':.48}.get(letter,0.)) if finger=='Thumb' and k==0 else 0.
+                spread=(shape['thumbSpread'] if finger=='Thumb' and k==0
+                        else shape['spread'].get(finger,0.) if k==0 else 0.)
                 tracks[node]=keys([(0,(0,0,0)),(.45,(angle,0,spread)),(1.8,(angle,0,spread)),(2.2,(0,0,0))])
+        tracks[nodes['LeftHand']]=keys([
+            (0,(0,0,0)),(.45,shape['wrist']),(1.8,shape['wrist']),(2.2,(0,0,0))])
+        # A one-hand dactylology study should not leave the other raised palm
+        # competing with the target pose. Turn only its palm inward so the
+        # jacket sleeve stays in its natural, undeformed bind pose.
+        # Pronation follows the actual elbow-to-wrist axis, distributed over
+        # forearm and hand instead of a large isolated global-Y wrist twist.
+        axis=world_wrist['Right']-g.world(nodes['RightLowerArm'])[:3,3]
+        axis/=np.linalg.norm(axis)
+        for part,fraction in [('RightLowerArm',.70),('RightHand',.30)]:
+            angles=tuple(Rotation.from_rotvec(axis*(-1.05*fraction)).as_euler('xyz'))
+            tracks[nodes[part]]=keys([(0,(0,0,0)),(.45,angles),(1.8,angles),(2.2,(0,0,0))])
+        for finger,arr in fingers['Right'].items():
+            for k,node in enumerate(arr):
+                curl=.28 if finger=='Thumb' else .34
+                angle=curl*([.82,.97,.73][k] if finger!='Thumb' else [.48,.64,.44][k])
+                tracks[node]=keys([(0,(0,0,0)),(.45,(angle,0,0)),(1.8,(angle,0,0)),(2.2,(0,0,0))])
         g.add_animation('QA_DACTILO_'+letter,tracks)
-        g.doc['animations'][-1]['extras']={'status':'provisional-handshape-study','linguisticValidation':'none','source':'Villca alphabet chart; visual interpretation only'}
+        g.doc['animations'][-1]['extras']={'status':'provisional-handshape-study','handshape':'static','linguisticValidation':'none','source':'Villca alphabet chart; visual interpretation only'}
     for name,index in [('DEMO_BROW_LIFT',0),('DEMO_CHEEK_SMILE',1),('DEMO_EYE_BLINK',2),('DEMO_MOUTH_OPEN',3)]:
         moments=np.array([0.,.45,.8,1.35,1.8],np.float32)
-        weights=np.zeros((5,4),np.float32)
-        weights[:,index]=[0.,.55,1.,.55,0.]
-        anim={'name':name,'samplers':[{'input':g.acc(moments,'SCALAR',extrema=True),
-                                      'output':g.acc(weights.reshape(-1),'SCALAR'),
-                                      'interpolation':'LINEAR'}],
-              'channels':[{'sampler':0,'target':{'node':n,'path':'weights'}} for n in facial_nodes]}
+        weights=np.array([0.,.55,1.,.55,0.],np.float32)
+        morph_name=facial_morph_names[index]
+        anim={'name':name,'samplers':[],'channels':[]}
+        time_accessor=g.acc(moments,'SCALAR',extrema=True)
+        for node,target_index,target_count in facial_nodes[morph_name]:
+            values=np.zeros((len(weights),target_count),np.float32);values[:,target_index]=weights
+            sampler=len(anim['samplers'])
+            anim['samplers'].append({'input':time_accessor,'output':g.acc(values.ravel(),'SCALAR'),'interpolation':'LINEAR'})
+            anim['channels'].append({'sampler':sampler,'target':{'node':node,'path':'weights'}})
         g.doc['animations'].append(anim)
     from retarget_hola import add_hola
     add_hola(g,nodes,Path(__file__).resolve().parents[4]/'public/avatars/signalink_avatar.glb')
@@ -476,11 +630,11 @@ def build(out,res=.0095):
         if 'baseColorTexture' not in pbr:
             rgb=pbr['baseColorFactor'][:3]
             pbr['baseColorFactor'][:3]=[v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4 for v in rgb]
-    g.doc['asset']['copyright']='Procedural SignaLink V5.1 demonstration; LSB motions not linguistically validated.'
-    g.doc['extras']={'project':'SignaLink','version':'v5.1-sculpted-face-rig','scope':'technology and UX QA; not LSB interpretation',
+    g.doc['asset']['copyright']='Procedural SignaLink V5.32 demonstration; LSB motions not linguistically validated.'
+    g.doc['extras']={'project':'SignaLink','version':'v5.32-facial-harmony-refinement','scope':'technology and UX QA; not LSB interpretation',
       'status':'needs-real-device-and-linguistic-validation', 'isValidatedLSB':False,'coordinateSystem':'Y up, +Z forward',
-      'improvements':['single humanoid hierarchy','continuous jacket and sleeves surface','weighted shoulders and elbows','watertight palms and fingers','shared full-body skin','skinned lapels and collar','smoother fingertips and shoulders','four facial technical morph targets'],
-      'limits':['facial morphs are only preliminary, not full LSB nonmanual markers','procedural silhouette, not faithful film-quality sculpt','clips are technical demonstrations']}
+      'improvements':['single humanoid hierarchy','continuous jacket and tapered sleeves with bent elbows','watertight palms and anatomically ordered fingers with splay','restored original cranial and mandibular silhouette without a global lower-face remap','integrated maxillary support and regionally shaped nasal radix, dorsum, rounded tip, alae and downward-facing nostril slits','balanced orbital, temporal, zygomatic and malar planes with softer cheek transitions','closed sculpted pinnae with integrated helix, antihelix, concha, tragus, antitragus and lobule','asymmetric swept quiff with integrated waves and combed grooves','shared full-body skin','reframed blazer texture with extended skinned lapels and hem','24 static one-hand letter studies with support palm turned inward'],
+      'limits':['facial morphs are only preliminary, not full LSB nonmanual markers','chart-derived handshapes are visual approximations','dynamic letters and number signs still need references','procedural mascot sculpt, not a high-fidelity reproduction of the reference','clips are technical demonstrations']}
     # Skinned mesh transforms are ignored by glTF; put them at scene root.
     for i,n in enumerate(g.doc['nodes']):
         if 'skin' in n:
@@ -488,7 +642,7 @@ def build(out,res=.0095):
             g.doc['scenes'][0]['nodes'].append(i)
             g.parents[i]=None
     path=g.save(out)
-    meta={'file':path.name,'bytes':path.stat().st_size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
+    meta={'file':path.name,'version':'v5.32','bytes':path.stat().st_size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
           'nodes':len(g.doc['nodes']),'skins':len(g.doc['skins']),'jointCount':len(rig),'skinnedMeshNames':[n['name'] for n in g.doc['nodes'] if 'skin' in n],
           'clips':[a['name'] for a in g.doc['animations']], 'notValidatedLSB':True,'source':'build_signalink_avatar_v5.py'}
     path.with_suffix('.manifest.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2))

@@ -1217,16 +1217,24 @@ h1, h2, h3, p { margin-top: 0; }
 .avatar-clip-catalog label { font-size: .68rem; font-weight: 650; color: var(--ink); }
 .avatar-clip-catalog input { width: 100%; min-height: 36px; border: 1px solid var(--line); border-radius: 7px; padding: 0 9px; color: var(--ink); }
 .avatar-catalog-tabs { display: flex; gap: 4px; padding: 3px; background: #edf5f4; border-radius: 8px; }
-.avatar-catalog-tabs button { flex: 1; border: 0; background: transparent; padding: 7px; border-radius: 6px; color: var(--brand-strong); cursor: pointer; font-size: .68rem; font-weight: 650; }
+.avatar-catalog-tabs button { flex: 1; min-width: 0; border: 0; background: transparent; padding: 7px 4px; border-radius: 6px; color: var(--brand-strong); cursor: pointer; font-size: .62rem; font-weight: 650; }
 .avatar-catalog-tabs button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px #0d33331c; }
 .avatar-clip-catalog .avatar-catalog-warning { margin: 0; border-radius: 6px; background: #fff6e5; color: #754b0b; padding: 7px; }
 .avatar-catalog-list { display: grid; gap: 3px; max-height: 340px; overflow-y: auto; }
 .avatar-catalog-list button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; border: 0; border-radius: 7px; background: #f8fbfb; padding: 8px; text-align: left; cursor: pointer; color: var(--ink); }
-.avatar-catalog-list button:hover, .avatar-catalog-list button[aria-pressed="true"] { background: #ddf2f0; }
+.avatar-catalog-list button:not(:disabled):hover, .avatar-catalog-list button[aria-pressed="true"] { background: #ddf2f0; }
+.avatar-catalog-list button:disabled { cursor: not-allowed; }
 .avatar-catalog-list button:focus-visible, .avatar-catalog-tabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .avatar-catalog-list button > span:first-child { display: grid; gap: 2px; font-size: .72rem; }
 .avatar-catalog-list small { color: var(--muted); font-size: .62rem; }
 .avatar-catalog-badge { border-radius: 99px; padding: 3px 6px; background: #eef1f4; color: #475467; font-size: .58rem; white-space: nowrap; }
 .avatar-catalog-badge--available { background: #fff0d4; color: #874c09; }
+.avatar-catalog-badge--pending { background: #edf4ff; color: #2457a7; }
+.avatar-catalog-list--symbols { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; max-height: min(42vh, 390px); padding: 2px; }
+.avatar-catalog-list--symbols button { min-height: 66px; display: grid; align-content: center; justify-items: center; gap: 5px; padding: 6px 3px; text-align: center; border: 1px solid #e7eef0; }
+.avatar-catalog-list--symbols button:disabled { opacity: .76; }
+.avatar-catalog-list--symbols button > span:first-child { justify-items: center; font-size: .7rem; }
+.avatar-catalog-list--symbols button > span:first-child strong { font-size: 1.08rem; line-height: 1; }
+.avatar-catalog-list--symbols .avatar-catalog-badge { max-width: 100%; padding: 3px 4px; font-size: .48rem; line-height: 1.1; text-align: center; white-space: normal; }
 .avatar-catalog-empty { padding: 8px; }
 @media (max-width: 760px) { .avatar-modal-grid { grid-template-columns: 1fr; } .avatar-catalog-list { max-height: 180px; } }

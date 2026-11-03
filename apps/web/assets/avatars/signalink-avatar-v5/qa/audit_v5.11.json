@@ -1,0 +1,692 @@
+{
+  "file": "../../../../public/avatars/signalink_avatar_v5_refined.glb",
+  "file_bytes": 9046352,
+  "nodes": 89,
+  "meshes": 44,
+  "mesh_nodes": 44,
+  "skinned_mesh_nodes": 29,
+  "rigid_mesh_nodes": 15,
+  "skins": 1,
+  "skin_joint_counts": [
+    43
+  ],
+  "morph_target_primitives": 18,
+  "root_node_children": {
+    "AvatarRoot": 1,
+    "Body_SkinnedJacketSleeves": 0,
+    "Left_SkinnedLapelEdge": 0,
+    "Right_SkinnedLapelEdge": 0,
+    "Left_SkinnedTailoredLapelPanel": 0,
+    "Right_SkinnedTailoredLapelPanel": 0,
+    "Left_SkinnedHandMesh": 0,
+    "Left_SkinnedCuff": 0,
+    "Right_SkinnedHandMesh": 0,
+    "Right_SkinnedCuff": 0,
+    "Neck_SkinnedMesh": 0,
+    "HeadFaceSculpted_Skinned": 0,
+    "LeftSclera_Skinned": 0,
+    "LeftIris_Skinned": 0,
+    "LeftPupil_Skinned": 0,
+    "LeftCatchlight_Skinned": 0,
+    "LeftUpperEyeLid_Skinned": 0,
+    "LeftLowerEyeLid_Skinned": 0,
+    "LeftBrow_Skinned": 0,
+    "RightSclera_Skinned": 0,
+    "RightIris_Skinned": 0,
+    "RightPupil_Skinned": 0,
+    "RightCatchlight_Skinned": 0,
+    "RightUpperEyeLid_Skinned": 0,
+    "RightLowerEyeLid_Skinned": 0,
+    "RightBrow_Skinned": 0,
+    "MouthInterior_Skinned": 0,
+    "MouthTeeth_Skinned": 0,
+    "UpperLip_Skinned": 0,
+    "LowerLip_Skinned": 0
+  },
+  "rigid_meshes_at_scene_root": [],
+  "skinned_details": [
+    {
+      "node": "Body_SkinnedJacketSleeves",
+      "vertices": 34092,
+      "single_influence_vertices": 12619,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 4,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 37.01
+    },
+    {
+      "node": "Left_SkinnedLapelEdge",
+      "vertices": 8,
+      "single_influence_vertices": 0,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 2,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 0.0
+    },
+    {
+      "node": "Right_SkinnedLapelEdge",
+      "vertices": 8,
+      "single_influence_vertices": 0,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 2,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 0.0
+    },
+    {
+      "node": "Left_SkinnedTailoredLapelPanel",
+      "vertices": 10,
+      "single_influence_vertices": 0,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 2,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 0.0
+    },
+    {
+      "node": "Right_SkinnedTailoredLapelPanel",
+      "vertices": 10,
+      "single_influence_vertices": 0,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 2,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 0.0
+    },
+    {
+      "node": "Left_SkinnedHandMesh",
+      "vertices": 16156,
+      "single_influence_vertices": 11024,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 2,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 68.23
+    },
+    {
+      "node": "Left_SkinnedCuff",
+      "vertices": 66,
+      "single_influence_vertices": 66,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "Right_SkinnedHandMesh",
+      "vertices": 16142,
+      "single_influence_vertices": 11017,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 2,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 68.25
+    },
+    {
+      "node": "Right_SkinnedCuff",
+      "vertices": 66,
+      "single_influence_vertices": 66,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "Neck_SkinnedMesh",
+      "vertices": 162,
+      "single_influence_vertices": 0,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 3,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 0.0
+    },
+    {
+      "node": "HeadFaceSculpted_Skinned",
+      "vertices": 6082,
+      "single_influence_vertices": 6082,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "LeftSclera_Skinned",
+      "vertices": 642,
+      "single_influence_vertices": 642,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "LeftIris_Skinned",
+      "vertices": 642,
+      "single_influence_vertices": 642,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "LeftPupil_Skinned",
+      "vertices": 642,
+      "single_influence_vertices": 642,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "LeftCatchlight_Skinned",
+      "vertices": 642,
+      "single_influence_vertices": 642,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "LeftUpperEyeLid_Skinned",
+      "vertices": 490,
+      "single_influence_vertices": 490,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "LeftLowerEyeLid_Skinned",
+      "vertices": 490,
+      "single_influence_vertices": 490,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "LeftBrow_Skinned",
+      "vertices": 588,
+      "single_influence_vertices": 588,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "RightSclera_Skinned",
+      "vertices": 642,
+      "single_influence_vertices": 642,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "RightIris_Skinned",
+      "vertices": 642,
+      "single_influence_vertices": 642,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "RightPupil_Skinned",
+      "vertices": 642,
+      "single_influence_vertices": 642,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "RightCatchlight_Skinned",
+      "vertices": 642,
+      "single_influence_vertices": 642,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "RightUpperEyeLid_Skinned",
+      "vertices": 490,
+      "single_influence_vertices": 490,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "RightLowerEyeLid_Skinned",
+      "vertices": 490,
+      "single_influence_vertices": 490,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "RightBrow_Skinned",
+      "vertices": 588,
+      "single_influence_vertices": 588,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "MouthInterior_Skinned",
+      "vertices": 429,
+      "single_influence_vertices": 429,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "MouthTeeth_Skinned",
+      "vertices": 50,
+      "single_influence_vertices": 50,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "UpperLip_Skinned",
+      "vertices": 730,
+      "single_influence_vertices": 730,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    },
+    {
+      "node": "LowerLip_Skinned",
+      "vertices": 730,
+      "single_influence_vertices": 730,
+      "invalid_weight_sum_vertices": 0,
+      "maximum_joint_influences": 1,
+      "out_of_range_joints": 0,
+      "single_influence_percent": 100.0
+    }
+  ],
+  "animations": [
+    {
+      "name": "IDLE_BREATH",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_OPEN_HAND",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_FIST",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_POINT",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_PINCH",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_TWO_HANDS",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_WRIST_ROTATION",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_FINGER_SPREAD",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_FULL_BODY_TEST",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_SHOULDER_STRESS",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_HEAD_TURN",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_ELBOW_STRESS",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "DEMO_WRIST_FLEX",
+      "channels": 42,
+      "target_nodes": 42,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    },
+    {
+      "name": "QA_DACTILO_A",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_B",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_C",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_D",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_E",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_F",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_G",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_H",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_I",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_K",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_L",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_M",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_N",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_O",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_P",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_Q",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_R",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_S",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_T",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_U",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_V",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_W",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_X",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "QA_DACTILO_Y",
+      "channels": 32,
+      "target_nodes": 32,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "DEMO_BROW_LIFT",
+      "channels": 2,
+      "target_nodes": 2,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "DEMO_CHEEK_SMILE",
+      "channels": 1,
+      "target_nodes": 1,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "DEMO_EYE_BLINK",
+      "channels": 12,
+      "target_nodes": 12,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "DEMO_MOUTH_OPEN",
+      "channels": 3,
+      "target_nodes": 3,
+      "root_animated": false,
+      "head_animated": false,
+      "torso_animated": false,
+      "shoulders_animated": false
+    },
+    {
+      "name": "HOLA",
+      "channels": 43,
+      "target_nodes": 43,
+      "root_animated": false,
+      "head_animated": true,
+      "torso_animated": true,
+      "shoulders_animated": true
+    }
+  ],
+  "findings": [],
+  "release_gate": "REVIEW_REQUIRED"
+}

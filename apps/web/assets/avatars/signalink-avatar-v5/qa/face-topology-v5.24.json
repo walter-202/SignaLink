@@ -1,0 +1,205 @@
+{
+  "version": "V5.24",
+  "asset": "apps/web/public/avatars/signalink_avatar_v5_refined.glb",
+  "bytes": 13614468,
+  "sha256": "660ddec0be2986f54791cbeef3cadabad3246e40c00eefb4e94399f29e3d14d7",
+  "coordinate_system": "Y up, +Z forward; metres",
+  "surface_model": "one closed head skin with analytic continuous anatomical relief",
+  "regions": [
+    "cranial_vault",
+    "temporal_hollows",
+    "orbicular_orbits",
+    "supraorbital_ridges",
+    "glabella",
+    "zygomatic_arches",
+    "malar_pads",
+    "submalar_hollows",
+    "nasolabial_fat_pads",
+    "tapered_nasolabial_folds",
+    "philtrum",
+    "masseter_planes",
+    "mandibular_angles",
+    "menton_pad",
+    "mental_crease"
+  ],
+  "topology": {
+    "closed_anatomical_surface": true,
+    "cranial_contour_rows": 137,
+    "landmark_rows": 15,
+    "jaw_contour_rows_y_m": [
+      1.595,
+      1.61,
+      1.625,
+      1.635,
+      1.64,
+      1.65,
+      1.658,
+      1.66,
+      1.68,
+      1.69,
+      1.704
+    ],
+    "anatomical_regions": [
+      "cranial_vault",
+      "temporal_hollows",
+      "orbicular_orbits",
+      "supraorbital_ridges",
+      "glabella",
+      "zygomatic_arches",
+      "malar_pads",
+      "submalar_hollows",
+      "nasolabial_fat_pads",
+      "tapered_nasolabial_folds",
+      "philtrum",
+      "masseter_planes",
+      "mandibular_angles",
+      "menton_pad",
+      "mental_crease"
+    ],
+    "facial_relief": "continuous analytic displacement on the closed head surface",
+    "facial_patches": [
+      {
+        "region": "eye",
+        "boundary_vertices": 76,
+        "concentric_contour_loops": 6
+      },
+      {
+        "region": "eye",
+        "boundary_vertices": 76,
+        "concentric_contour_loops": 6
+      },
+      {
+        "region": "nose",
+        "boundary_vertices": 88,
+        "concentric_contour_loops": 6
+      },
+      {
+        "region": "mouth",
+        "boundary_vertices": 94,
+        "concentric_contour_loops": 7
+      }
+    ],
+    "eye_loops_each": 6,
+    "nasal_bridge_loops": 6,
+    "mouth_loops": 7,
+    "facial_patch_inverted_triangles": 0,
+    "patch_mapping": "nested radial rays with strictly decreasing radii"
+  },
+  "measured_relief": {
+    "brow_ridge": [
+      {
+        "x_m": -0.078,
+        "y_m": 1.889,
+        "outward_displacement_mm": 10.59
+      },
+      {
+        "x_m": 0.078,
+        "y_m": 1.889,
+        "outward_displacement_mm": 10.59
+      }
+    ],
+    "zygomatic_arch": [
+      {
+        "x_m": -0.14,
+        "y_m": 1.81,
+        "outward_displacement_mm": 15.19
+      },
+      {
+        "x_m": 0.14,
+        "y_m": 1.81,
+        "outward_displacement_mm": 15.19
+      }
+    ],
+    "temporal_hollow": [
+      {
+        "x_m": -0.158,
+        "y_m": 1.9,
+        "outward_displacement_mm": -1.87
+      },
+      {
+        "x_m": 0.158,
+        "y_m": 1.9,
+        "outward_displacement_mm": -1.87
+      }
+    ],
+    "mandibular_angle": [
+      {
+        "x_m": -0.135,
+        "y_m": 1.658,
+        "outward_displacement_mm": 5.2
+      },
+      {
+        "x_m": 0.135,
+        "y_m": 1.658,
+        "outward_displacement_mm": 5.2
+      }
+    ],
+    "menton": [
+      {
+        "x_m": 0.0,
+        "y_m": 1.608,
+        "outward_displacement_mm": 10.5
+      }
+    ],
+    "nasal_bridge_and_tip": [
+      {
+        "x_m": 0.0,
+        "y_m": 1.852,
+        "outward_displacement_mm": 25.33
+      },
+      {
+        "x_m": 0.0,
+        "y_m": 1.805,
+        "outward_displacement_mm": 39.32
+      },
+      {
+        "x_m": 0.0,
+        "y_m": 1.795,
+        "outward_displacement_mm": 36.28
+      },
+      {
+        "x_m": -0.027,
+        "y_m": 1.77,
+        "outward_displacement_mm": 12.53
+      },
+      {
+        "x_m": 0.027,
+        "y_m": 1.77,
+        "outward_displacement_mm": 12.53
+      }
+    ]
+  },
+  "runtime_meshes": {
+    "HeadFaceSculpted_Skinned": {
+      "vertices": 27007,
+      "triangles": 54010,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume_m3": 0.03263475136479415
+    },
+    "Ear_Left": {
+      "vertices": 3458,
+      "triangles": 6912,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume_m3": 0.00016257636185202414
+    },
+    "Ear_Right": {
+      "vertices": 3458,
+      "triangles": 6912,
+      "watertight": true,
+      "consistent_winding": true,
+      "volume_m3": 0.00016257636185202414
+    }
+  },
+  "tested": {
+    "sampled_animation_poses": 378,
+    "geometry_errors": [],
+    "facial_fold_triangles": 0
+  },
+  "limitations": [
+    "generated topology has not been manually retopologized",
+    "visual similarity has not been scored",
+    "not linguistically validated as LSB"
+  ]
+}

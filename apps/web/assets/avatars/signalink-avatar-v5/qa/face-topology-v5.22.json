@@ -1,0 +1,87 @@
+{
+  "closed_anatomical_surface": true,
+  "winding_consistent": true,
+  "euler_number": 2,
+  "topology": {
+    "closed_anatomical_surface": true,
+    "cranial_contour_rows": 127,
+    "landmark_rows": 15,
+    "jaw_contour_rows_y_m": [
+      1.595,
+      1.61,
+      1.625,
+      1.64,
+      1.65,
+      1.66,
+      1.68,
+      1.704
+    ],
+    "facial_patches": [
+      {
+        "region": "eye",
+        "boundary_vertices": 72,
+        "concentric_contour_loops": 6
+      },
+      {
+        "region": "eye",
+        "boundary_vertices": 72,
+        "concentric_contour_loops": 6
+      },
+      {
+        "region": "nose",
+        "boundary_vertices": 76,
+        "concentric_contour_loops": 6
+      },
+      {
+        "region": "mouth",
+        "boundary_vertices": 94,
+        "concentric_contour_loops": 7
+      }
+    ],
+    "eye_loops_each": 6,
+    "nasal_bridge_loops": 6,
+    "mouth_loops": 7
+  },
+  "vertices": 25125,
+  "triangles": 50246,
+  "runtime_glb": {
+    "file": "apps/web/public/avatars/signalink_avatar_v5_refined.glb",
+    "bytes": 13151004,
+    "sha256": "0ceeca01d85febb4ca74f1342070e6d7175952ef8cad673dd6ad2e0dfc1ecfc4",
+    "vertices": 25125,
+    "triangles": 50246,
+    "primitive_mode": "triangles",
+    "glTF_NORMAL_attribute": "preserved smooth vertex normals"
+  },
+  "neck": {
+    "vertices": 2210,
+    "triangles": 4416,
+    "watertight": true,
+    "winding_consistent": true,
+    "euler_number": 2,
+    "cross_section_rows": 23,
+    "segments_per_row": 96,
+    "integrated_scm_bands": 2
+  },
+  "editable_blender": {
+    "file": "apps/web/assets/avatars/signalink-avatar-v5/signalink_avatar_v5_editable.blend",
+    "vertices": 25125,
+    "edges": 53380,
+    "faces": 28257,
+    "quads": 21989,
+    "triangles": 6268,
+    "shape_keys": 3,
+    "method": "automatic paired-triangle reconstruction for edge-flow inspection; GLB runtime stays triangulated"
+  },
+  "editable_neck": {
+    "file": "apps/web/assets/avatars/signalink-avatar-v5/signalink_avatar_v5_editable.blend",
+    "vertices": 2210,
+    "edges": 4512,
+    "faces": 2304,
+    "quads": 2112,
+    "triangles": 192,
+    "cross_section_rows": 23,
+    "shape_keys": 0
+  },
+  "wireframe_review": "apps/web/assets/avatars/signalink-avatar-v5/qa/v5.22-topology-review.png"
+}

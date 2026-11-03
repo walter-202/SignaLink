@@ -2,12 +2,21 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { DACTYLOLOGY_CATALOG } from "@/features/lsb-catalog/domain/dactylology-catalog";
 import SceneErrorBoundary from "./SceneErrorBoundary";
+import type { AvatarInspectionView } from "./GltfAvatar";
 
 const AvatarScene = dynamic(() => import("./AvatarScene"), {
   ssr: false,
   loading: () => <p className="scene-state">Preparando el visor 3D…</p>,
 });
+
+const INSPECTION_VIEWS: ReadonlyArray<{ value: AvatarInspectionView; label: string }> = [
+  { value: "front", label: "Frente" },
+  { value: "portrait", label: "Rostro" },
+  { value: "three-quarter", label: "Tres cuartos" },
+  { value: "profile", label: "Perfil" },
+];
 
 const MAX_MODEL_SIZE = 25 * 1024 * 1024;
 const V5_MODEL_URL = "/avatars/signalink_avatar_v5_refined.glb";
@@ -20,9 +29,10 @@ export default function AvatarExperience() {
   const [modelUrl, setModelUrl] = useState<string | null>(CONFIGURED_MODEL_URL);
   const [modelName, setModelName] = useState<string | null>(
     CONFIGURED_MODEL_URL === V5_MODEL_URL
-      ? "SignaLink Avatar V5 · prototipo"
+      ? "SignaLink Avatar V5.32 · prototipo"
       : CONFIGURED_MODEL_URL ? "Modelo configurado" : null,
   );
+  const [inspectionView, setInspectionView] = useState<AvatarInspectionView>("front");
   const [seekTime, setSeekTime] = useState(0);
   const [restartToken, setRestartToken] = useState(0);
   const [durations, setDurations] = useState<Record<string, number>>({});
@@ -34,6 +44,10 @@ export default function AvatarExperience() {
   const [fileError, setFileError] = useState("");
   const objectUrlRef = useRef<string | null>(null);
   const isBundledV5 = modelUrl === V5_MODEL_URL;
+  const technicalClipCount = clips.filter((clip) => !clip.startsWith("QA_DACTILO_") && clip !== "HOLA").length;
+  const letterStudyCount = clips.filter((clip) => clip.startsWith("QA_DACTILO_")).length;
+  const movementPendingCount = DACTYLOLOGY_CATALOG.filter((item) => item.readiness === "movement-pending").length;
+  const numberPendingCount = DACTYLOLOGY_CATALOG.filter((item) => item.kind === "number" && item.readiness === "reference-pending").length;
 
   useEffect(() => () => {
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
@@ -42,7 +56,7 @@ export default function AvatarExperience() {
   const handleAnimationsLoaded = useCallback((names: string[]) => {
     setClips(names);
     const requested = new URLSearchParams(window.location.search).get("study")?.toUpperCase();
-    const study = requested && ["A", "B", "L"].includes(requested) ? `QA_DACTILO_${requested}` : "";
+    const study = requested ? `QA_DACTILO_${requested}` : "";
     setSelectedClip((current) => names.includes(current) ? current : names.includes(study) ? study : names[0] ?? "");
     setIsPlaying(false);
   }, []);
@@ -88,9 +102,9 @@ export default function AvatarExperience() {
     <main className="avatar-page avatar-lab-page">
       <header className="page-heading avatar-lab-heading">
         <div>
-          <p className="eyebrow">Prototipo técnico · V5.1</p>
+          <p className="eyebrow">Prototipo técnico · V5.32</p>
           <h1>Laboratorio de avatar 3D</h1>
-          <p>Revisa el encuadre frontal, la malla y las animaciones del rig en el navegador.</p>
+          <p>Revisa los volúmenes, la estructura facial y las animaciones del rig desde ángulos fijos.</p>
         </div>
         <span className="avatar-lab-status-badge">QA de rig · no LSB validado</span>
       </header>
@@ -99,7 +113,7 @@ export default function AvatarExperience() {
         <div
           className="avatar-viewer"
           role="region"
-          aria-label="Vista frontal fija del avatar 3D"
+          aria-label={`Vista fija del avatar 3D: ${INSPECTION_VIEWS.find((view) => view.value === inspectionView)?.label}`}
           data-testid="avatar-lab-viewer"
         >
           <SceneErrorBoundary key={modelUrl ?? "preview"}>
@@ -113,14 +127,15 @@ export default function AvatarExperience() {
               seekTime={seekTime}
               onClipDurations={setDurations}
               autoFrame
+              inspectionView={inspectionView}
               onAnimationsLoaded={handleAnimationsLoaded}
               onPlaybackEnded={handlePlaybackEnded}
             />
           </SceneErrorBoundary>
           <span className="avatar-viewer-label">
-            {isBundledV5 ? "V5 · rig glTF" : modelName ?? "Figura provisional"}
+            {isBundledV5 ? "V5.32 · rig glTF" : modelName ?? "Figura provisional"}
           </span>
-          <p className="viewer-hint">Cámara fija de frente · sin rotación espacial</p>
+          <p className="viewer-hint">Vista fija: {INSPECTION_VIEWS.find((view) => view.value === inspectionView)?.label} · sin giro automático</p>
         </div>
 
         <aside className="avatar-controls avatar-lab-controls" aria-labelledby="avatar-lab-controls-title">
@@ -134,7 +149,7 @@ export default function AvatarExperience() {
 
           <div className="avatar-lab-note" role="note">
             <strong>Prototipo, no traductor</strong>
-            <p>17 clips prueban el rig; tres estudian las posturas A, B y L de la lámina dactilológica. «HOLA» adapta el clip propio. Todas requieren revisión lingüística LSB.</p>
+            <p>{letterStudyCount} posturas de letras se interpretan visualmente desde la lámina y son estudios provisionales. {movementPendingCount} letras requieren clips con trayectoria y {numberPendingCount} números esperan una referencia más clara. «HOLA» sigue siendo una demostración pendiente de revisión LSB.</p>
           </div>
 
           <div className="control-field">
@@ -158,6 +173,19 @@ export default function AvatarExperience() {
           ) : null}
 
           <div className="control-field">
+            <label htmlFor="avatar-inspection-view">Vista de inspección</label>
+            <select
+              id="avatar-inspection-view"
+              value={inspectionView}
+              disabled={!modelUrl}
+              onChange={(event) => setInspectionView(event.currentTarget.value as AvatarInspectionView)}
+            >
+              {INSPECTION_VIEWS.map((view) => <option key={view.value} value={view.value}>{view.label}</option>)}
+            </select>
+            <p className="help-text">Frente conserva el espacio de señas. Las demás vistas permiten inspeccionar cabeza y cuello.</p>
+          </div>
+
+          <div className="control-field">
             <label htmlFor="avatar-animation">Clip técnico</label>
             <select
               id="avatar-animation"
@@ -170,7 +198,7 @@ export default function AvatarExperience() {
               }}
             >
               {clips.length === 0 ? <option value="">Sin clips disponibles</option> : null}
-              {clips.map((clip) => <option key={clip} value={clip}>{clip === "HOLA" ? "HOLA · catálogo, provisional" : clip.startsWith("QA_DACTILO_") ? `${clip.slice(-1)} · estudio dactilológico provisional` : clip}</option>)}
+              {clips.map((clip) => <option key={clip} value={clip}>{clip === "HOLA" ? "HOLA · demostración provisional" : clip.startsWith("QA_DACTILO_") ? `${clip.slice("QA_DACTILO_".length)} · postura visual provisional` : clip}</option>)}
             </select>
             <p className="help-text">La selección no confirma que el movimiento corresponda a una seña.</p>
           </div>
@@ -226,10 +254,9 @@ export default function AvatarExperience() {
           </div>
 
           {isBundledV5 ? (
-            <dl className="avatar-lab-facts" aria-label="Ficha del modelo V5">
+          <dl className="avatar-lab-facts" aria-label="Ficha del modelo V5.32">
               <div><dt>Rig</dt><dd>43 articulaciones · 1 skin</dd></div>
-              <div><dt>Clips técnicos</dt><dd>17 técnicos + 4 estudios provisionales</dd></div>
-              <div><dt>Archivo</dt><dd>6.98 MB</dd></div>
+              <div><dt>Clips y posturas</dt><dd>{technicalClipCount} técnicos · {letterStudyCount} letras provisionales</dd></div>
               <div><dt>Estado</dt><dd>Revisión requerida</dd></div>
             </dl>
           ) : null}

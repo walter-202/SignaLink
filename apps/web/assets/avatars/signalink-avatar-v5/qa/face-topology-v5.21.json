@@ -1,0 +1,57 @@
+{
+  "closed_anatomical_surface": true,
+  "cranial_contour_rows": 125,
+  "landmark_rows": 15,
+  "facial_patches": [
+    {
+      "region": "eye",
+      "boundary_vertices": 72,
+      "concentric_contour_loops": 4
+    },
+    {
+      "region": "eye",
+      "boundary_vertices": 72,
+      "concentric_contour_loops": 4
+    },
+    {
+      "region": "nose",
+      "boundary_vertices": 76,
+      "concentric_contour_loops": 4
+    },
+    {
+      "region": "mouth",
+      "boundary_vertices": 92,
+      "concentric_contour_loops": 4
+    }
+  ],
+  "eye_loops_each": 4,
+  "nasal_bridge_loops": 4,
+  "mouth_loops": 4,
+  "vertices": 24040,
+  "triangles": 48076,
+  "watertight": true,
+  "winding_consistent": true,
+  "euler_number": 2,
+  "runtime_glb": {
+    "file": "apps/web/public/avatars/signalink_avatar_v5_refined.glb",
+    "bytes": 12855972,
+    "sha256": "662bc8e2afa484ae967319abe37d9a2448c9dee17b6e9862a8185f8d8c3bf942",
+    "vertices": 24040,
+    "triangles": 48076,
+    "primitive_mode": "triangles"
+  },
+  "editable_blender": {
+    "file": "apps/web/assets/avatars/signalink-avatar-v5/signalink_avatar_v5_editable.blend",
+    "vertices": 24040,
+    "faces": 27208,
+    "quads": 20868,
+    "triangles": 6340,
+    "quad_reconstruction_threshold_degrees": 12,
+    "shape_keys": [
+      "Basis",
+      "target_0",
+      "target_1"
+    ],
+    "method": "bmesh join_triangles; no vertices or shape keys removed"
+  }
+}

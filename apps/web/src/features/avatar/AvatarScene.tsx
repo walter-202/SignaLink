@@ -3,7 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { Suspense, useCallback } from "react";
 import type { AnimationClip } from "three";
-import GltfAvatar from "./GltfAvatar";
+import GltfAvatar, { type AvatarInspectionView } from "./GltfAvatar";
 import ProvisionalAvatar from "./ProvisionalAvatar";
 
 interface AvatarSceneProps {
@@ -18,6 +18,7 @@ interface AvatarSceneProps {
   onPlaybackEnded: () => void;
   autoFrame?: boolean;
   seekTime?: number;
+  inspectionView?: AvatarInspectionView;
 }
 
 function LoadingFigure() {
@@ -41,6 +42,7 @@ export default function AvatarScene(props: AvatarSceneProps) {
   return (
     <Canvas
       className="avatar-canvas"
+      frameloop={props.isPlaying ? "always" : "demand"}
       dpr={[1, 1.5]}
       camera={{ position: [0, 1.45, 3.3], fov: 18, near: 0.1, far: 50 }}
       onCreated={({ camera }) => camera.lookAt(0, 1.45, 0)}
@@ -52,13 +54,10 @@ export default function AvatarScene(props: AvatarSceneProps) {
       }
     >
       <color attach="background" args={["#edf5f3"]} />
-      <ambientLight intensity={1.6} />
-      <directionalLight position={[3, 5, 4]} intensity={2.1} />
-      <directionalLight
-        position={[-3, 2, -2]}
-        intensity={0.8}
-        color="#a7d6cc"
-      />
+      <ambientLight intensity={1.15} />
+      <directionalLight position={[-3, 4, 5]} intensity={1.75} color="#fff0e2" />
+      <directionalLight position={[3, 2, 5]} intensity={0.9} color="#eaf4ff" />
+      <directionalLight position={[0, 3, -4]} intensity={0.55} color="#ffffff" />
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.025, 0]}
@@ -82,6 +81,7 @@ export default function AvatarScene(props: AvatarSceneProps) {
             onPlaybackEnded={props.onPlaybackEnded}
             autoFrame={props.autoFrame}
             seekTime={props.seekTime}
+            inspectionView={props.inspectionView}
           />
         ) : (
           <ProvisionalAvatar />

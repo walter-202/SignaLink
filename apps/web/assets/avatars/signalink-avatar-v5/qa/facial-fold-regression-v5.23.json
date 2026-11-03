@@ -1,0 +1,14 @@
+{
+  "check": "frontal facial region projected winding, away from silhouette",
+  "previous": {
+    "version": "V5.22",
+    "sha256": "0ceeca01d85febb4ca74f1342070e6d7175952ef8cad673dd6ad2e0dfc1ecfc4",
+    "inverted_triangles": 241
+  },
+  "current": {
+    "version": "V5.23",
+    "sha256": "a23998ba30d3b835469b31bf467a4e44d0cb41226a2a5993e85caa622f39c135",
+    "inverted_triangles": 0
+  },
+  "limitations": "rest frontal surface check, not global collision detection"
+}

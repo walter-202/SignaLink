@@ -87,15 +87,22 @@ describe("AvatarPreview", () => {
     const { AvatarPreview } = await import("./AvatarPreview");
     function Harness() {
       const [value, setValue] = useState(expression());
-      return <AvatarPreview expression={value} dialogCatalog={<button onClick={() => setValue(expression({ id: "chau", spanish: "Chau", animationClipId: "CHAU", animationStatus: "unavailable" }))}>Elegir Chau</button>} />;
+      return <AvatarPreview expression={value} dialogCatalog={<>
+        <button type="button">Mostrar expresiones</button>
+        <div className="lsb-catalog-list">
+          <button type="button" aria-label="Ver ficha de Chau" onClick={() => setValue(expression({ id: "chau", spanish: "Chau", animationClipId: "CHAU", animationStatus: "unavailable" }))}>Elegir Chau</button>
+        </div>
+      </>} />;
     }
     render(<Harness />);
     await user.click(screen.getByRole("button", { name: "Abrir escena 3D" }));
     const dialog = await screen.findByRole("dialog", { name: "Vista 3D de respuesta" });
     await screen.findByTestId("scene");
-    await user.click(within(dialog).getByRole("button", { name: /A Estudio dactilológico/ }));
+    await user.click(within(dialog).getByRole("button", { name: /Letra A; Provisional/ }));
     await waitFor(() => expect(screen.getByTestId("scene")).toHaveAttribute("data-animation", "QA_DACTILO_A"));
-    await user.click(within(dialog).getByRole("button", { name: "Elegir Chau" }));
+    await user.click(within(dialog).getByRole("button", { name: "Mostrar expresiones" }));
+    expect(screen.getByTestId("scene")).toHaveAttribute("data-animation", "QA_DACTILO_A");
+    await user.click(within(dialog).getByRole("button", { name: "Ver ficha de Chau" }));
     await waitFor(() => expect(screen.getByTestId("scene")).toHaveAttribute("data-animation", ""));
     expect(within(dialog).getByText(/no incluye el clip «CHAU»/)).toBeInTheDocument();
   });
@@ -106,13 +113,13 @@ describe("AvatarPreview", () => {
     await user.click(screen.getByRole("button", { name: "Abrir escena 3D" }));
     const dialog = await screen.findByRole("dialog", { name: "Vista 3D de respuesta" });
     await screen.findByTestId("scene");
-    await user.click(within(dialog).getByRole("button", { name: "Dactilología" }));
-    await user.click(within(dialog).getByRole("button", { name: /A Estudio dactilológico/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Abecedario" }));
+    await user.click(within(dialog).getByRole("button", { name: /Letra A; Provisional/ }));
     await waitFor(() => expect(screen.getByTestId("scene")).toHaveAttribute("data-animation", "QA_DACTILO_A"));
     expect(within(dialog).getByText(/A: clip provisional disponible/)).toBeInTheDocument();
     expect(screen.getByText("«Hola»")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Saludos" }));
-    await user.click(within(dialog).getByRole("button", { name: /Chau Saludo documentado/ }));
+    await user.click(within(dialog).getByRole("button", { name: /Chau; Sin clip/ }));
     await waitFor(() => expect(screen.getByTestId("scene")).toHaveAttribute("data-animation", ""));
     expect(within(dialog).getByText(/Chau: no hay clip disponible/)).toBeInTheDocument();
   });

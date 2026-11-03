@@ -1,0 +1,13 @@
+{
+  "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
+  "asset": "apps/web/public/avatars/signalink_avatar_v5_refined.glb",
+  "sha256": "a23998ba30d3b835469b31bf467a4e44d0cb41226a2a5993e85caa622f39c135",
+  "issues": {
+    "numErrors": 0,
+    "numWarnings": 0,
+    "numInfos": 0,
+    "numHints": 0,
+    "messages": [],
+    "truncated": false
+  }
+}

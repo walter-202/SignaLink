@@ -1,0 +1,815 @@
+{
+  "file": "signalink_avatar_v5_refined.glb",
+  "bytes": 14002348,
+  "sha256": "5969f25243f2d282fc7c6cf9608d4b7160f46c786ce2013aea4aa91269202a79",
+  "joint_counts": [
+    43
+  ],
+  "clips": 42,
+  "sampled_poses": 378,
+  "morph_deformation_included": true,
+  "topology": {
+    "Body_SkinnedJacketSleeves": {
+      "watertight": true,
+      "consistent_winding": true,
+      "signed_volume_m3": 0.16657946242956503,
+      "outward_winding": true,
+      "vertices": 34152,
+      "triangles": 68300
+    },
+    "Left_SkinnedHandMesh": {
+      "watertight": true,
+      "consistent_winding": true,
+      "signed_volume_m3": 0.0030314663107029165,
+      "outward_winding": true,
+      "vertices": 16554,
+      "triangles": 33104
+    },
+    "Right_SkinnedHandMesh": {
+      "watertight": true,
+      "consistent_winding": true,
+      "signed_volume_m3": 0.0030316123912376126,
+      "outward_winding": true,
+      "vertices": 16574,
+      "triangles": 33144
+    },
+    "Neck_SkinnedMesh": {
+      "watertight": true,
+      "consistent_winding": true,
+      "signed_volume_m3": 0.0020847827753634183,
+      "outward_winding": true,
+      "vertices": 2210,
+      "triangles": 4416
+    },
+    "HeadFaceSculpted_Skinned": {
+      "watertight": true,
+      "consistent_winding": true,
+      "signed_volume_m3": 0.03310545193583012,
+      "outward_winding": true,
+      "vertices": 29858,
+      "triangles": 59712,
+      "front_projected_inverted_triangles": 0
+    },
+    "Ear_Left": {
+      "watertight": true,
+      "consistent_winding": true,
+      "signed_volume_m3": 0.00016257636185202276,
+      "outward_winding": true,
+      "vertices": 3458,
+      "triangles": 6912
+    },
+    "Ear_Right": {
+      "watertight": true,
+      "consistent_winding": true,
+      "signed_volume_m3": 0.00016257636185202363,
+      "outward_winding": true,
+      "vertices": 3458,
+      "triangles": 6912
+    },
+    "Hair_ContinuousCap": {
+      "watertight": true,
+      "consistent_winding": true,
+      "signed_volume_m3": 0.005116978013318017,
+      "outward_winding": true,
+      "vertices": 36866,
+      "triangles": 73728
+    }
+  },
+  "normals": {
+    "Body_SkinnedJacketSleeves": {
+      "finite": true,
+      "unit_length_max_error": 4.637144468411236e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Shirt_SkinnedMesh": {
+      "finite": true,
+      "unit_length_max_error": 2.9740176543668895e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Left_SkinnedCollar": {
+      "finite": true,
+      "unit_length_max_error": 1.374286906496991e-09,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Right_SkinnedCollar": {
+      "finite": true,
+      "unit_length_max_error": 1.374286906496991e-09,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Button_SkinnedMesh": {
+      "finite": true,
+      "unit_length_max_error": 2.9679363411361237e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Left_SkinnedLapelEdge": {
+      "finite": true,
+      "unit_length_max_error": 2.6272338304877962e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Right_SkinnedLapelEdge": {
+      "finite": true,
+      "unit_length_max_error": 2.6272338304877962e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Left_SkinnedTailoredLapelPanel": {
+      "finite": true,
+      "unit_length_max_error": 2.953798805549468e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Right_SkinnedTailoredLapelPanel": {
+      "finite": true,
+      "unit_length_max_error": 2.953798805549468e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Left_SkinnedHandMesh": {
+      "finite": true,
+      "unit_length_max_error": 4.3010719874558845e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Left_SkinnedCuff": {
+      "finite": true,
+      "unit_length_max_error": 2.931383624726891e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Right_SkinnedHandMesh": {
+      "finite": true,
+      "unit_length_max_error": 4.259439778664387e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Right_SkinnedCuff": {
+      "finite": true,
+      "unit_length_max_error": 2.931383624726891e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Neck_SkinnedMesh": {
+      "finite": true,
+      "unit_length_max_error": 4.717414436861134e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "HeadFaceSculpted_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 4.762916172573739e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Ear_Left": {
+      "finite": true,
+      "unit_length_max_error": 4.0807933254782824e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Ear_Right": {
+      "finite": true,
+      "unit_length_max_error": 4.0807933254782824e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "LeftSclera_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.39429742091113e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "LeftLimbalRing_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.5736680059628156e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "LeftIris_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.125721270702542e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "LeftPupil_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.929232450516906e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "LeftCatchlight_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 2.9928980960214346e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "LeftUpperEyeLid_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.338198317770491e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "LeftLowerEyeLid_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.3703954516184353e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "LeftLashLine_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 4.0151689528755696e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "LeftBrow_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.851861130055312e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "LeftNostril_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.366611633914829e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "RightSclera_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.836428574821582e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "RightLimbalRing_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.51622506666871e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "RightIris_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.928146208309613e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "RightPupil_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.4304669105367225e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "RightCatchlight_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 2.9928980960214346e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "RightUpperEyeLid_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 4.062780767366547e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "RightLowerEyeLid_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.4804767623519695e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "RightLashLine_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.7518938844627314e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "RightBrow_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 4.11405145506194e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "RightNostril_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.366611633914829e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "MouthInterior_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.2655018467053765e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "UpperLip_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.663421088706542e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "LowerLip_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 3.621459421232487e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "MouthTeeth_Skinned": {
+      "finite": true,
+      "unit_length_max_error": 2.9236467247173437e-08,
+      "fraction_opposite_to_geometry": 0.0
+    },
+    "Hair_ContinuousCap": {
+      "finite": true,
+      "unit_length_max_error": 4.633081185367871e-08,
+      "fraction_opposite_to_geometry": 0.0
+    }
+  },
+  "weights": {
+    "Body_SkinnedJacketSleeves": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Shirt_SkinnedMesh": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Left_SkinnedCollar": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Right_SkinnedCollar": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Button_SkinnedMesh": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Left_SkinnedLapelEdge": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Right_SkinnedLapelEdge": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Left_SkinnedTailoredLapelPanel": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Right_SkinnedTailoredLapelPanel": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Left_SkinnedHandMesh": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Left_SkinnedCuff": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Right_SkinnedHandMesh": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Right_SkinnedCuff": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "Neck_SkinnedMesh": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "HeadFaceSculpted_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "LeftSclera_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "LeftLimbalRing_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "LeftIris_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "LeftPupil_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "LeftCatchlight_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "LeftUpperEyeLid_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "LeftLowerEyeLid_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "LeftLashLine_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "LeftBrow_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "LeftNostril_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "RightSclera_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "RightLimbalRing_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "RightIris_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "RightPupil_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "RightCatchlight_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "RightUpperEyeLid_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "RightLowerEyeLid_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "RightLashLine_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "RightBrow_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "RightNostril_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "MouthInterior_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "UpperLip_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "LowerLip_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    },
+    "MouthTeeth_Skinned": {
+      "invalid_weight_vertices": 0,
+      "out_of_range_joint_slots": 0
+    }
+  },
+  "digital_structure": {
+    "Left": {
+      "non_thumb_root_count": 4,
+      "minimum_root_distance_m": 0.04800000000000004,
+      "root_distances": [
+        {
+          "fingers": [
+            "LeftLittleProximal",
+            "LeftRingProximal"
+          ],
+          "distance_m": 0.04999999999999993
+        },
+        {
+          "fingers": [
+            "LeftLittleProximal",
+            "LeftMiddleProximal"
+          ],
+          "distance_m": 0.09799999999999998
+        },
+        {
+          "fingers": [
+            "LeftLittleProximal",
+            "LeftIndexProximal"
+          ],
+          "distance_m": 0.15199999999999997
+        },
+        {
+          "fingers": [
+            "LeftRingProximal",
+            "LeftMiddleProximal"
+          ],
+          "distance_m": 0.04800000000000004
+        },
+        {
+          "fingers": [
+            "LeftRingProximal",
+            "LeftIndexProximal"
+          ],
+          "distance_m": 0.10200000000000004
+        },
+        {
+          "fingers": [
+            "LeftMiddleProximal",
+            "LeftIndexProximal"
+          ],
+          "distance_m": 0.05399999999999999
+        }
+      ],
+      "mesh_digit_contours_65mm_above_knuckles": 4,
+      "expected_contours": 4
+    },
+    "Right": {
+      "non_thumb_root_count": 4,
+      "minimum_root_distance_m": 0.04800000000000004,
+      "root_distances": [
+        {
+          "fingers": [
+            "RightLittleProximal",
+            "RightRingProximal"
+          ],
+          "distance_m": 0.04999999999999993
+        },
+        {
+          "fingers": [
+            "RightLittleProximal",
+            "RightMiddleProximal"
+          ],
+          "distance_m": 0.09799999999999998
+        },
+        {
+          "fingers": [
+            "RightLittleProximal",
+            "RightIndexProximal"
+          ],
+          "distance_m": 0.15199999999999997
+        },
+        {
+          "fingers": [
+            "RightRingProximal",
+            "RightMiddleProximal"
+          ],
+          "distance_m": 0.04800000000000004
+        },
+        {
+          "fingers": [
+            "RightRingProximal",
+            "RightIndexProximal"
+          ],
+          "distance_m": 0.10200000000000004
+        },
+        {
+          "fingers": [
+            "RightMiddleProximal",
+            "RightIndexProximal"
+          ],
+          "distance_m": 0.05399999999999999
+        }
+      ],
+      "mesh_digit_contours_65mm_above_knuckles": 4,
+      "expected_contours": 4
+    }
+  },
+  "feature_attachment": {
+    "LeftSclera_Skinned": {
+      "surface_gap_min_m": -0.003760009881153048,
+      "surface_gap_median_m": 0.004512056290371033,
+      "surface_gap_max_m": 0.005170002702579557,
+      "fraction_in_front_of_skin": 0.9984423676012462,
+      "measurement": "front projection onto rest facial surface; eyes intentionally intersect skin"
+    },
+    "LeftIris_Skinned": {
+      "surface_gap_min_m": -0.003760009881153048,
+      "surface_gap_median_m": 0.006431179643157717,
+      "surface_gap_max_m": 0.006861999753818571,
+      "fraction_in_front_of_skin": 0.9984423676012462,
+      "measurement": "front projection onto rest facial surface; eyes intentionally intersect skin"
+    },
+    "LeftPupil_Skinned": {
+      "surface_gap_min_m": -0.003760009881153048,
+      "surface_gap_median_m": 0.007574370468528879,
+      "surface_gap_max_m": 0.0078019948042488685,
+      "fraction_in_front_of_skin": 0.9984423676012462,
+      "measurement": "front projection onto rest facial surface; eyes intentionally intersect skin"
+    },
+    "RightSclera_Skinned": {
+      "surface_gap_min_m": -0.003760009881153048,
+      "surface_gap_median_m": 0.004512056290371033,
+      "surface_gap_max_m": 0.005170002702579557,
+      "fraction_in_front_of_skin": 0.9984423676012462,
+      "measurement": "front projection onto rest facial surface; eyes intentionally intersect skin"
+    },
+    "RightIris_Skinned": {
+      "surface_gap_min_m": -0.003760009881153048,
+      "surface_gap_median_m": 0.006431179643157689,
+      "surface_gap_max_m": 0.006861999753818571,
+      "fraction_in_front_of_skin": 0.9984423676012462,
+      "measurement": "front projection onto rest facial surface; eyes intentionally intersect skin"
+    },
+    "RightPupil_Skinned": {
+      "surface_gap_min_m": -0.003760009881153048,
+      "surface_gap_median_m": 0.007574370468528879,
+      "surface_gap_max_m": 0.0078019948042488685,
+      "fraction_in_front_of_skin": 0.9984423676012462,
+      "measurement": "front projection onto rest facial surface; eyes intentionally intersect skin"
+    },
+    "MouthInterior_Skinned": {
+      "surface_gap_min_m": 0.00169199698543121,
+      "surface_gap_median_m": 0.0017358947820544646,
+      "surface_gap_max_m": 0.0019889669602109195,
+      "fraction_in_front_of_skin": 1.0,
+      "measurement": "front projection onto rest facial surface; eyes intentionally intersect skin"
+    },
+    "UpperLip_Skinned": {
+      "surface_gap_min_m": 0.0008668768373981672,
+      "surface_gap_median_m": 0.0028609088417980016,
+      "surface_gap_max_m": 0.0048156087157001926,
+      "fraction_in_front_of_skin": 1.0,
+      "measurement": "front projection onto rest facial surface; eyes intentionally intersect skin"
+    },
+    "LowerLip_Skinned": {
+      "surface_gap_min_m": 0.00038204869517974305,
+      "surface_gap_median_m": 0.0029212775410195346,
+      "surface_gap_max_m": 0.0052684466253462015,
+      "fraction_in_front_of_skin": 0.9707903780068728,
+      "measurement": "front projection onto rest facial surface; eyes intentionally intersect skin"
+    },
+    "MouthTeeth_Skinned": {
+      "surface_gap_min_m": 0.0023500026058246026,
+      "surface_gap_median_m": 0.002395982371572597,
+      "surface_gap_max_m": 0.002480419721588134,
+      "fraction_in_front_of_skin": 1.0,
+      "measurement": "front projection onto rest facial surface; eyes intentionally intersect skin"
+    }
+  },
+  "mouth_morph_attachment": {
+    "MouthInterior_Skinned": {
+      "clip": "DEMO_MOUTH_OPEN",
+      "surface_gap_min_m": 0.0010041914877914337,
+      "surface_gap_max_m": 0.0019889669602109195
+    },
+    "UpperLip_Skinned": {
+      "clip": "DEMO_MOUTH_OPEN",
+      "surface_gap_min_m": 0.0008566057059606336,
+      "surface_gap_max_m": 0.0048156087157001926
+    },
+    "LowerLip_Skinned": {
+      "clip": "DEMO_MOUTH_OPEN",
+      "surface_gap_min_m": 0.00038204869517974305,
+      "surface_gap_max_m": 0.0052964852443739
+    },
+    "MouthTeeth_Skinned": {
+      "clip": "DEMO_MOUTH_OPEN",
+      "surface_gap_min_m": 0.00230977204570057,
+      "surface_gap_max_m": 0.002480419721588134
+    }
+  },
+  "animation_volume_ranges": {
+    "Body_SkinnedJacketSleeves": {
+      "rest_volume_m3": 0.16657946509133031,
+      "min_volume_ratio": 0.9740890368282785,
+      "max_volume_ratio": 1.0428074026943646,
+      "min_triangle_area_ratio": 0.10376269390586841,
+      "max_collapsed_triangles": 0,
+      "max_severely_compressed_triangles": 0,
+      "max_volume_at": {
+        "clip": "DEMO_SHOULDER_STRESS",
+        "time_s": 1.75
+      },
+      "min_triangle_area_at": {
+        "clip": "QA_DACTILO_A",
+        "time_s": 0.550000011920929
+      },
+      "min_volume_at": {
+        "clip": "DEMO_ELBOW_STRESS",
+        "time_s": 1.5
+      }
+    },
+    "Left_SkinnedHandMesh": {
+      "rest_volume_m3": 0.0030314665319548643,
+      "min_volume_ratio": 0.9452958402020047,
+      "max_volume_ratio": 1.0076802918125645,
+      "min_triangle_area_ratio": 0.004620429696599897,
+      "max_collapsed_triangles": 0,
+      "max_severely_compressed_triangles": 6,
+      "max_volume_at": {
+        "clip": "QA_DACTILO_L",
+        "time_s": 0.550000011920929
+      },
+      "min_triangle_area_at": {
+        "clip": "QA_DACTILO_S",
+        "time_s": 0.550000011920929
+      },
+      "min_volume_at": {
+        "clip": "HOLA",
+        "time_s": 0.0
+      }
+    },
+    "Right_SkinnedHandMesh": {
+      "rest_volume_m3": 0.0030316125977813357,
+      "min_volume_ratio": 0.9451622541820524,
+      "max_volume_ratio": 1.0038213639024225,
+      "min_triangle_area_ratio": 0.007953283304913397,
+      "max_collapsed_triangles": 0,
+      "max_severely_compressed_triangles": 3,
+      "max_volume_at": {
+        "clip": "DEMO_FINGER_SPREAD",
+        "time_s": 1.25
+      },
+      "min_triangle_area_at": {
+        "clip": "DEMO_POINT",
+        "time_s": 1.25
+      },
+      "min_volume_at": {
+        "clip": "HOLA",
+        "time_s": 0.0
+      }
+    },
+    "Neck_SkinnedMesh": {
+      "rest_volume_m3": 0.0020847824399044894,
+      "min_volume_ratio": 0.9891086195503187,
+      "max_volume_ratio": 1.0000000000000004,
+      "min_triangle_area_ratio": 0.9798201147450327,
+      "max_collapsed_triangles": 0,
+      "max_severely_compressed_triangles": 0,
+      "min_volume_at": {
+        "clip": "DEMO_HEAD_TURN",
+        "time_s": 1.399999976158142
+      },
+      "min_triangle_area_at": {
+        "clip": "DEMO_HEAD_TURN",
+        "time_s": 1.399999976158142
+      },
+      "max_volume_at": {
+        "clip": "IDLE_BREATH",
+        "time_s": 4.0
+      }
+    },
+    "HeadFaceSculpted_Skinned": {
+      "rest_volume_m3": 0.03310545193583007,
+      "min_volume_ratio": 0.999750619674828,
+      "max_volume_ratio": 1.002240027246921,
+      "min_triangle_area_ratio": 0.6249283800038848,
+      "max_collapsed_triangles": 0,
+      "max_severely_compressed_triangles": 0,
+      "max_volume_at": {
+        "clip": "DEMO_MOUTH_OPEN",
+        "time_s": 0.8999999761581421
+      },
+      "min_triangle_area_at": {
+        "clip": "DEMO_MOUTH_OPEN",
+        "time_s": 0.8999999761581421
+      },
+      "min_volume_at": {
+        "clip": "DEMO_CHEEK_SMILE",
+        "time_s": 0.8999999761581421
+      }
+    },
+    "Ear_Left": {
+      "rest_volume_m3": 0.00016257636185202276,
+      "min_volume_ratio": 0.9999999999993998,
+      "max_volume_ratio": 1.0000000000002502,
+      "min_triangle_area_ratio": 0.9999999999978687,
+      "max_collapsed_triangles": 0,
+      "max_severely_compressed_triangles": 0,
+      "min_volume_at": {
+        "clip": "DEMO_FULL_BODY_TEST",
+        "time_s": 1.600000023841858
+      },
+      "min_triangle_area_at": {
+        "clip": "DEMO_FULL_BODY_TEST",
+        "time_s": 0.4000000059604645
+      },
+      "max_volume_at": {
+        "clip": "DEMO_SHOULDER_STRESS",
+        "time_s": 1.3125
+      }
+    },
+    "Ear_Right": {
+      "rest_volume_m3": 0.00016257636185202363,
+      "min_volume_ratio": 0.9999999999996609,
+      "max_volume_ratio": 1.000000000000286,
+      "min_triangle_area_ratio": 0.9999999999980147,
+      "max_collapsed_triangles": 0,
+      "max_severely_compressed_triangles": 0,
+      "min_volume_at": {
+        "clip": "DEMO_HEAD_TURN",
+        "time_s": 2.099999964237213
+      },
+      "min_triangle_area_at": {
+        "clip": "DEMO_HEAD_TURN",
+        "time_s": 1.0499999821186066
+      },
+      "max_volume_at": {
+        "clip": "DEMO_HEAD_TURN",
+        "time_s": 1.399999976158142
+      }
+    },
+    "Hair_ContinuousCap": {
+      "rest_volume_m3": 0.005116978013318017,
+      "min_volume_ratio": 0.9999999999999746,
+      "max_volume_ratio": 1.000000000000038,
+      "min_triangle_area_ratio": 0.9999999957731647,
+      "max_collapsed_triangles": 0,
+      "max_severely_compressed_triangles": 0,
+      "max_volume_at": {
+        "clip": "IDLE_BREATH",
+        "time_s": 3.5
+      },
+      "min_triangle_area_at": {
+        "clip": "DEMO_FULL_BODY_TEST",
+        "time_s": 2.400000035762787
+      },
+      "min_volume_at": {
+        "clip": "DEMO_SHOULDER_STRESS",
+        "time_s": 0.875
+      }
+    }
+  },
+  "errors": [],
+  "observations": [
+    "Left_SkinnedHandMesh: 6 triangles compress below 2% of their rest area in at least one sampled pose; inspect local skin pinching",
+    "Right_SkinnedHandMesh: 3 triangles compress below 2% of their rest area in at least one sampled pose; inspect local skin pinching"
+  ],
+  "geometry_gate": "REVIEW_REQUIRED",
+  "dynamic_physics_simulated": false,
+  "collision_detection_performed": false,
+  "artistic_or_linguistic_validation": false
+}

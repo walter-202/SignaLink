@@ -1,0 +1,88 @@
+{
+  "topology": {
+    "closed_anatomical_surface": true,
+    "cranial_contour_rows": 127,
+    "landmark_rows": 15,
+    "jaw_contour_rows_y_m": [
+      1.595,
+      1.61,
+      1.625,
+      1.64,
+      1.65,
+      1.66,
+      1.68,
+      1.704
+    ],
+    "facial_patches": [
+      {
+        "region": "eye",
+        "boundary_vertices": 72,
+        "concentric_contour_loops": 6
+      },
+      {
+        "region": "eye",
+        "boundary_vertices": 72,
+        "concentric_contour_loops": 6
+      },
+      {
+        "region": "nose",
+        "boundary_vertices": 80,
+        "concentric_contour_loops": 6
+      },
+      {
+        "region": "mouth",
+        "boundary_vertices": 94,
+        "concentric_contour_loops": 7
+      }
+    ],
+    "eye_loops_each": 6,
+    "nasal_bridge_loops": 6,
+    "mouth_loops": 7,
+    "facial_patch_inverted_triangles": 0,
+    "patch_mapping": "nested radial rays with strictly decreasing radii"
+  },
+  "source_surface": {
+    "vertices": 25091,
+    "triangles": 50178,
+    "watertight": true,
+    "consistent_winding": true
+  },
+  "runtime_glb": {
+    "file": "apps/web/public/avatars/signalink_avatar_v5_refined.glb",
+    "sha256": "a23998ba30d3b835469b31bf467a4e44d0cb41226a2a5993e85caa622f39c135",
+    "bytes": 13146400,
+    "watertight": true,
+    "consistent_winding": true,
+    "signed_volume_m3": 0.03273197969952768,
+    "outward_winding": true,
+    "vertices": 25091,
+    "triangles": 50178,
+    "front_projected_inverted_triangles": 0
+  },
+  "source_profile_measurements_m": {
+    "zygomatic_width": 0.38,
+    "jaw_angle_width": 0.292,
+    "interocular_distance": 0.156,
+    "eye_height": 1.846
+  },
+  "artistic_similarity_score": null,
+  "editable_blender": {
+    "HeadFaceSculpted": {
+      "vertices": 25091,
+      "edges": 53100,
+      "faces": 28011,
+      "quads": 22167,
+      "triangles": 5844,
+      "shape_keys": 3
+    },
+    "Neck_SkinnedMesh": {
+      "vertices": 2210,
+      "edges": 4512,
+      "faces": 2304,
+      "quads": 2112,
+      "triangles": 192,
+      "shape_keys": 0
+    }
+  },
+  "editable_blender_file": "apps/web/assets/avatars/signalink-avatar-v5/signalink_avatar_v5_editable.blend"
+}

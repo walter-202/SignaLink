@@ -18,6 +18,8 @@ import {
 } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
+export type AvatarInspectionView = "front" | "portrait" | "three-quarter" | "profile";
+
 interface GltfAvatarProps {
   modelUrl: string;
   animationName: string;
@@ -30,6 +32,7 @@ interface GltfAvatarProps {
   onPlaybackEnded: () => void;
   autoFrame?: boolean;
   seekTime?: number;
+  inspectionView?: AvatarInspectionView;
 }
 
 function setActionPaused(
@@ -52,35 +55,59 @@ export default function GltfAvatar({
   onPlaybackEnded,
   autoFrame = false,
   seekTime,
+  inspectionView = "front",
 }: GltfAvatarProps) {
   const root = useRef<Group>(null);
   const gltf = useGLTF(modelUrl);
   const instance = useMemo(() => clone(gltf.scene), [gltf.scene]);
   const bounds = useMemo(() => new Box3().setFromObject(instance), [instance]);
   const { actions, mixer } = useAnimations(gltf.animations, root);
-  const { camera, size } = useThree();
+  const { camera, invalidate, size } = useThree();
   const action = animationName ? actions[animationName] : undefined;
   const isPlayingRef = useRef(isPlaying);
+  const animationCallbacks = useRef({ onAnimationsLoaded, onClipDurations });
+
+  useEffect(() => {
+    animationCallbacks.current = { onAnimationsLoaded, onClipDurations };
+  }, [onAnimationsLoaded, onClipDurations]);
 
   useLayoutEffect(() => {
     if (!autoFrame || !(camera instanceof PerspectiveCamera) || size.width <= 0 || size.height <= 0 || bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3());
     const dimensions = bounds.getSize(new Vector3());
+    const isHeadView = inspectionView !== "front";
+    if (isHeadView) {
+      // Inspection presets frame the head and neck; the attention view keeps
+      // the full signing space and never receives a different camera angle.
+      const headHeight = Math.min(dimensions.y, 0.66);
+      center.y = bounds.max.y - headHeight * 0.45;
+      center.z = bounds.min.z + headHeight * 0.32;
+      dimensions.set(headHeight * 0.94, headHeight, headHeight * 0.94);
+    } else {
+      // Leave room for fingers and crown in the full frontal signing space.
+      center.y += dimensions.y * 0.075;
+    }
     camera.fov = 32;
     const halfFovTangent = Math.tan(MathUtils.degToRad(camera.fov / 2));
     const aspect = size.width / size.height;
-    const fill = 0.83;
+    const fill = isHeadView ? 0.88 : 0.78;
     const verticalDistance = dimensions.y / (2 * halfFovTangent * fill);
     const horizontalDistance = dimensions.x / (2 * halfFovTangent * aspect * fill);
-    const distance = Math.max(verticalDistance, horizontalDistance) + dimensions.z / 2;
-    camera.position.set(center.x, center.y, center.z + distance);
+    const distance = Math.max(verticalDistance, horizontalDistance) + dimensions.z * (isHeadView ? 0.25 : 0.4);
+    const direction = inspectionView === "profile"
+      ? new Vector3(1, 0, 0)
+      : inspectionView === "three-quarter"
+        ? new Vector3(0.66, 0, 1).normalize()
+        : new Vector3(0, 0, 1);
+    camera.position.copy(center).addScaledVector(direction, distance);
     camera.lookAt(center);
     camera.updateProjectionMatrix();
-  }, [autoFrame, bounds, camera, size.height, size.width]);
+    invalidate();
+  }, [autoFrame, bounds, camera, inspectionView, invalidate, size.height, size.width]);
 
   useEffect(() => {
-    onAnimationsLoaded(gltf.animations);
-    onClipDurations?.(
+    animationCallbacks.current.onAnimationsLoaded(gltf.animations);
+    animationCallbacks.current.onClipDurations?.(
       Object.fromEntries(
         gltf.animations.map((animation) => [
           animation.name,
@@ -88,7 +115,7 @@ export default function GltfAvatar({
         ]),
       ),
     );
-  }, [gltf.animations, onAnimationsLoaded, onClipDurations]);
+  }, [gltf.animations]);
 
   useEffect(() => {
     if (!action) return;
@@ -101,21 +128,24 @@ export default function GltfAvatar({
     action.reset();
     action.play();
     setActionPaused(action, !isPlayingRef.current);
+    invalidate();
     return () => {
       action.stop();
     };
-  }, [action, restartToken]);
+  }, [action, invalidate, restartToken]);
 
   useEffect(() => {
     isPlayingRef.current = isPlaying;
     setActionPaused(action, !isPlaying);
-  }, [action, isPlaying]);
+    invalidate();
+  }, [action, invalidate, isPlaying]);
 
   useEffect(() => {
     if (!action || seekTime === undefined) return;
     action.time = MathUtils.clamp(seekTime, 0, action.getClip().duration);
     mixer.update(0);
-  }, [action, mixer, seekTime]);
+    invalidate();
+  }, [action, invalidate, mixer, seekTime]);
 
   useEffect(() => {
     if (action) action.setEffectiveTimeScale(speed);

@@ -17,7 +17,7 @@ def audit(path):
         for p in g['meshes'][node['mesh']]['primitives']:
             a=p['attributes'];v=read(a['POSITION']);f=read(p['indices']).reshape(-1,3)
             mesh=trimesh.Trimesh(vertices=v,faces=f,process=True)
-            if 'HandMesh' in node['name'] or 'HeadFace' in node['name']:
+            if 'HandMesh' in node['name'] or 'HeadFace' in node['name'] or node['name']=='Hair_ContinuousCap':
                 topology[node['name']]={'watertight':bool(mesh.is_watertight),'consistent_winding':bool(mesh.is_winding_consistent),'vertices':len(v)}
                 assert mesh.is_watertight and mesh.is_winding_consistent,node['name']
             meshes.append((i,v,read(a['JOINTS_0']).astype(int) if 'skin' in node else None,read(a['WEIGHTS_0']) if 'skin' in node else None))
