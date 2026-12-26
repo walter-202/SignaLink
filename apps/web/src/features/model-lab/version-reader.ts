@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import type { comparison } from "./training-models";
 
-type Batch = Parameters<ReturnType<typeof comparison>["append"]>[0];
+type Batch = (Parameters<ReturnType<typeof comparison>["append"]>[0][number] & {sha256:string})[];
 type Meta = {version:number; synthetic:boolean; expected:number};
 export async function readVersion(meta:Meta, consume:(batch:Batch)=>void, signal?:AbortSignal){
  const db=createClient();

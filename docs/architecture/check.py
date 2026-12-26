@@ -83,7 +83,7 @@ def main():
     changed = [k for k in sorted(set(current) | set(expected)) if expected.get(k) != current.get(k)]
     if changed:
         raise SystemExit("Revisar estos diagramas y sus dependencias → " + ", ".join(changed))
-    print("Seis diagramas, enlaces y huellas de Git verificados.")
+    print("Seis diagramas, dos anexos, enlaces y huellas de Git verificados.")
 
 
 if __name__ == "__main__":

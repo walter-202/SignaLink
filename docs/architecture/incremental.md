@@ -1,12 +1,12 @@
 # SignaLink · Preparación del aprendizaje incremental
 
-[Arquitectura completa](README.md) · [Configuración](operacion.md) · [Migración v2](../../supabase/migrations/20261227000100_signalink_incremental_foundations.sql)
+[Arquitectura completa](README.md) · [Configuración](operacion.md) · [Migración v2](../../supabase/migrations/20261226042219_signalink_incremental_foundations.sql)
 
 ![Flujo de datos y límites de la automatización](figures/A-incremental.svg)
 
 ## Qué cambia
 
-Antes, 58 glosas con 10 tomas por glosa no cabían en una sola versión. El nuevo límite operativo es 10 000 tomas aprobadas por versión. No implica que se hayan grabado ni que esa cantidad garantice precisión. Las versiones v1 conservan su formato. Las pruebas de esta rama usaron un PostgreSQL aislado y un cliente de prueba. La migración está preparada para QA y no se aplicó al servicio compartido.
+Antes, 58 glosas con 10 tomas por glosa no cabían en una sola versión. El nuevo límite operativo es 10 000 tomas aprobadas por versión. No implica que se hayan grabado ni que esa cantidad garantice precisión. Las versiones v1 conservan su formato. La migración 20261226042219 está aplicada en Supabase QA. Las pruebas de base y navegador tienen alcances diferentes, detallados a continuación.
 
 | Pregunta | Decisión |
 |---|---|
@@ -43,9 +43,30 @@ node qa/runtime-check.mjs
 | [Escala del comparador](../../apps/web/qa/models-check.mjs) | 10 000 filas sintéticas reutilizadas, omisión del cálculo cuadrático y rechazo de la 10 001. Es una prueba funcional, no una medición de RAM con 10 000 vídeos. |
 | [ONNX v4](../../apps/web/qa/runtime-check.mjs) | SHA-256 verificado. Una entrada artificial fija, WASM de un hilo, 5 llamadas de calentamiento y 30 medidas por corrida. Medianas de 9,6 y 7,7 ms. Percentiles 95 de 13,1 y 21,8 ms. Inicialización de sesión de 793 y 725 ms. Se excluyen descarga, cámara, MediaPipe y render. WebGPU no obtuvo adaptador. |
 
+## Aprendizaje · qué grabar a continuación
+
+![Cómo se calcula el cambio de aciertos y cómo se decide qué revisar](figures/B-aprendizaje.svg)
+
+En Laboratorio → Entrenamiento → Aprendizaje, selecciona el dataset actual, la versión anterior y una meta. **Calcular prioridades** procesa la versión completa, independientemente de los filtros de Cobertura. Con **Sin base** se presenta el estado actual y se omite la comparación. Para repetir el análisis con una versión anterior aún vigente, selecciónala en el control Dataset.
+
+- El [comparador incremental](../../apps/web/src/features/model-lab/training-learning.ts) exige que la base esté contenida en la versión actual con el mismo hash de vídeo, glosa, participante y grupo. Rechaza identidades en grupos distintos y muestras duplicadas. La [vista](../../apps/web/src/features/model-lab/TrainingLearning.tsx) vuelve a comprobar que ambas versiones sigan disponibles antes de presentar los resultados.
+- Cada toma de entrenamiento aporta un vector de 276 valores. Se reconstruye el centroide anterior en memoria y se combina con el bloque nuevo según el tamaño de cada grupo. Por ejemplo, 40 tomas antiguas y 10 nuevas pesan 80 % y 20 %. No se guarda ningún peso entrenado en la PWA.
+- La evaluación usa validación. La comparación entre versiones solo cuenta aciertos sobre las mismas tomas comunes de clases entrenadas en ambas. Un descenso de un acierto ya dispara una alerta. **No es una prueba de significación estadística.** Cuando faltan datos se muestra un guion. Los datos de prueba se excluyen del aprendizaje y del cálculo de prioridades.
+- Se priorizan caídas, glosas sin entrenamiento, confusiones, diversidad de participantes, tomas faltantes y ausencia de validación. Las glosas ausentes de todo el conjunto requieren un catálogo objetivo. La diversidad mínima de dos personas es una regla operativa. La cifra no garantiza representatividad.
+- El algoritmo consume datos ya etiquetados y señala qué revisar. Quedan pendientes la selección por incertidumbre sobre vídeo nuevo, el ajuste neuronal, la publicación de modelos y el retorno a pesos previos. Seleccionar un dataset anterior solo cambia la evaluación del laboratorio.
+
+### Reproducir estas pruebas
+
+Desde la raíz ejecutar `node apps/web/qa/learning-check.mjs` y desde `apps/web` ejecutar `node qa/learning-panel.mjs` con los requisitos de Chromium indicados arriba. La variable `SIGNALINK_CAPTURE=1` habilita capturas sintéticas en el directorio de ejecución. Mantener los archivos locales fuera del commit.
+
+| Entorno | Qué quedó probado | Límite |
+|---|---|---|
+| Supabase QA compartido | [Transacción reversible](../../apps/web/qa/learning-transaction.sql) con dos identidades de prueba, 128 análisis y decisiones, 4 páginas, aislamiento y retiro. Tras revertir quedaron 0 miembros, tomas, versiones y candidatos en el estudio. | Prueba SQL del rol authenticated. Se simuló la versión congelada porque no se subió vídeo. Se comprobó que la congelación real rechaza archivos ausentes. Sin login ni sesión web. Ejecutar solo en QA, como bloque completo. |
+| Chromium 138 | Componente React aislado a 1440 y 390 px, con respuestas simuladas de Supabase. Al añadir 360 tomas artificiales cambió la clasificación de una de dos glosas ficticias. El panel señaló 10/10 → 0/10 sobre las mismas 10 muestras de esa glosa y mantuvo 10/10 en la otra. | El ensayo fuerza un deterioro. No mide el ONNX, el rendimiento de LSB ni una sesión de la PWA completa. |
+
 ## Qué falta antes de activar otra versión
 
-1. Aplicar la migración primero en QA, probar con cuentas desechables y la PWA completa. Repetir el retiro mientras se lee, medir bytes por página, latencia, bloqueo de congelación concurrente y memoria. Conservar v1 para clientes anteriores. Evitar exportar v2 desde un cliente anterior, que solo entiende el JSON completo.
+1. Probar con cuentas desechables, vídeo autorizado y la PWA completa contra QA. Repetir el retiro mientras se lee, medir bytes por página, latencia, bloqueo de congelación concurrente y memoria. Conservar v1 para clientes anteriores. Evitar exportar v2 desde un cliente anterior, que solo entiende el JSON completo.
 2. Reservar personas por grupo y fijar un conjunto de prueba independiente. Medir por glosa, región y dispositivo. Comparar modelos con muestras antiguas autorizadas y nuevas. Retirar de futuros trabajos las tomas revocadas y auditar los modelos derivados.
 3. Entrenar fuera del navegador. El registro de metadatos no sustituye al entrenador, la cola de trabajos, el control de acceso al artefacto ni la validación de resultados. Antes de habilitar un candidato comprobar la procedencia de toda la cadena, la vigencia de permisos, el mapa de clases y la calidad lingüística.
 4. Probar en móviles físicos con la cámara y el avatar. El ensayo de navegador solo sugiere estudiar WebGPU si coincide la primera clase, la diferencia absoluta máxima de logits no supera 0,001 y el p95 baja más del 20 %. Son umbrales exploratorios. Una entrada artificial no certifica paridad. Mantener WASM hasta tener mediciones representativas y una ruta de reversión.

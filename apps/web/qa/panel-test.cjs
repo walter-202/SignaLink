@@ -23,7 +23,7 @@ const trim=u=>u.pathname.replace(/(signalink-studio-qa)\/.*/,"$1/clip");
  page.on('pageerror',e=>{errors.push(e.name);console.log('PageError',e.name,e.message.slice(0,100))})
  await page.route(qa+'/**',async route=>{
    const req=route.request(),u=new URL(req.url());
-   if(u.origin!==qa||!/^\/(auth\/v1\/(token|user|logout|\.well-known\/jwks\.json)|rest\/v1\/(staff_access|studio_members|studio_takes|studio_assessments|studio_versions|rpc\/(studio_analyze|studio_decide|studio_freeze|studio_training_summary|studio_tag_variant))|storage\/v1\/object\/(authenticated\/)?signalink-studio-qa(\/.*)?)$/.test(u.pathname))return route.abort();
+   if(u.origin!==qa||!/^\/(auth\/v1\/(token|user|logout|\.well-known\/jwks\.json)|rest\/v1\/(staff_access|studio_members|studio_takes|studio_assessments|studio_versions|rpc\/(studio_analyze|studio_analyze_v2|studio_decide|studio_freeze|studio_freeze_v2|studio_sample_page|studio_cohort_status|studio_training_summary|studio_tag_variant))|storage\/v1\/object\/(authenticated\/)?signalink-studio-qa(\/.*)?)$/.test(u.pathname))return route.abort();
    try{
     const res=await net.fetch(req,{maxRedirects:0,headers:{...req.headers(),connection:"keep-alive"}});
     const key=[req.method(),trim(u),res.status()];status.push(key);console.log(...key,Date.now());
@@ -64,4 +64,3 @@ const trim=u=>u.pathname.replace(/(signalink-studio-qa)\/.*/,"$1/clip");
    fs.writeFileSync(out+'/result.json',JSON.stringify({passed,mode,browser:b.version(),syntheticDataset:true,viewport:page.viewportSize(),steps,status,errors},null,2));await net.dispose();await b.close()
  }
 })().catch(e=>{console.log('Error',e.name,String(e.message).slice(0,140));process.exitCode=1})
-

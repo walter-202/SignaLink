@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n else 'ANEXO  A',16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  A' if n==0 else 'ANEXO  B'),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -159,3 +159,13 @@ triplet(0,'A-incremental','De una toma revisada al modelo candidato',
  ('C   /   VALIDAR   ·   TRABAJO PENDIENTE ANTES DE PUBLICAR',[
  ('Entrenar fuera','Ejemplos autorizados|antiguos y nuevos',2),('Registrar','Hash, versión, perfil|y mapa de clases',3),('Comparar','WASM y WebGPU|calidad por seña',1),('Aprobación','Revisión lingüística|y plan de reversión',2)])],
  '¿Se conservan las señas anteriores al añadir nuevas personas, regiones y clases?')
+
+triplet(-1,'B-aprendizaje','Cómo detectar una pérdida de aciertos',
+ 'Prueba controlada con 580 tomas artificiales. Los ejemplos de prueba se reservan para otra evaluación.',[
+ ('A   /   COMPROBAR DOS VERSIONES',[
+ ('Base anterior','120 de entrenamiento|20 de validación',1),('Datos nuevos','360 tomas añadidas|al entrenamiento',3),('Identidades','Misma glosa y grupo|por toma anterior',0),('Grupo de prueba','80 tomas excluidas|de la decisión',2)]),
+ ('B   /   ACTUALIZAR CENTROIDES EN MEMORIA',[
+ ('Reloj de la toma','Dos mitades según|el tiempo del vídeo',1),('Vector temporal','138 medias y otras|138 diferencias',3),('Mezclar por clase','Ponderar por cantidad|de tomas de cada lote',0),('Validar','Mismas 20 tomas|en ambos cálculos',1)]),
+ ('C   /   DECIDIR QUÉ REVISAR PRIMERO',[
+ ('Clase A','10 de 10 → 0 de 10|baja provocada',2),('Confusión','El modelo predice B|en lugar de A',2),('Revisión humana','Revisar etiquetas|y diversidad',3),('Atención','El ONNX v4 sigue|sin cambios',0)])],
+ '¿Qué cambió en el nuevo lote y qué personas faltan para validar la corrección?')

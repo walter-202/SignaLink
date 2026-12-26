@@ -34,7 +34,7 @@ Revisar primero el historial de [migraciones](../../supabase/migrations). En una
 4. [20261226014630_signalink_studio_quality_versions.sql](../../supabase/migrations/20261226014630_signalink_studio_quality_versions.sql)
 5. [20261226031024_signalink_training_dashboard.sql](../../supabase/migrations/20261226031024_signalink_training_dashboard.sql)
 
-La rama incremental añade [una migración v2](../../supabase/migrations/20261227000100_signalink_incremental_foundations.sql) y [pruebas separadas](incremental.md). Desplegar SQL antes de los clientes v2 en una instancia de QA. La PWA anterior puede leer v1. Evitar combinar clientes antiguos con nuevas descargas v2.
+La rama incremental añade [una migración v2](../../supabase/migrations/20261226042219_signalink_incremental_foundations.sql) y [pruebas separadas](incremental.md). La migración ya figura en el historial de QA. Aplicar una sola vez antes de desplegar clientes v2 en entornos nuevos. La PWA anterior puede leer v1. Evitar combinar clientes antiguos con nuevas descargas v2.
 
 ## Verificar la rama
 

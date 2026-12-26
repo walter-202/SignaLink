@@ -6,6 +6,22 @@ const norm = (v:string) => typeof v==="string" ? v.normalize("NFC").trim().repla
 const mean = (rows:number[][]) => Array.from({length:138},(_,j)=>rows.reduce((sum,row)=>sum+row[j],0)/rows.length);
 
 
+export function temporalVector(s:Sample){
+   const rows=s.features,t=s.timeMs;
+   if(!Array.isArray(rows)||!rows.length||rows.length>100||
+      rows.some(r=>!Array.isArray(r)||r.length!==138||r.some(n=>!Number.isFinite(n)||Math.abs(n)>1e6))){
+     throw Error("Características inválidas.");
+   }
+   if(t!=null&&(!Array.isArray(t)||t.length!==rows.length||
+      t.some((v,i)=>!Number.isInteger(v)||v<0||v>17000||(i>0&&v<=t[i-1])))){
+     throw Error("Tiempos inválidos.");
+   }
+   const cut=t?(t[0]+t[t.length-1])/2:(rows.length-1)/2;
+   const at=Math.max(1,rows.findIndex((_,i)=>(t?.[i]??i)>cut));
+   const early=mean(rows.slice(0,at)),late=rows.length>1?mean(rows.slice(at)):early;
+   return mean(rows).concat(late.map((v,i)=>v-early[i]));
+}
+
 // Online projection keeps two fixed-size vectors per approved sample.
 // V1 has no clock. Never label index-based timing as a measurement.
 export function comparison(){
@@ -20,20 +36,9 @@ export function comparison(){
    if(owners.has(id)&&owners.get(id)!==s.split){bad="Hay participantes en más de un grupo.";return}
    owners.set(id,s.split);
    if(s.split==="validation")continue;
-   const rows=s.features,t=s.timeMs;
-   if(!Array.isArray(rows)||!rows.length||rows.length>100||
-      rows.some(r=>!Array.isArray(r)||r.length!==138||r.some(n=>!Number.isFinite(n)||Math.abs(n)>1e6))){
-     bad="Características inválidas.";return;
-   }
-   if(t!=null&&(!Array.isArray(t)||t.length!==rows.length||
-      t.some((v,i)=>!Number.isInteger(v)||v<0||v>17000||(i>0&&v<=t[i-1])))){
-     bad="Tiempos inválidos.";return;
-   }
-   if(!t)legacy++;
-   const cut=t?(t[0]+t[t.length-1])/2:(rows.length-1)/2;
-   const at=Math.max(1,rows.findIndex((_,i)=>(t?.[i]??i)>cut));
-   const early=mean(rows.slice(0,at)),late=rows.length>1?mean(rows.slice(at)):early;
-   const x=mean(rows).concat(late.map((v,i)=>v-early[i]));
+   let x:number[];
+   try{x=temporalVector(s)}catch{bad="Características o tiempos inválidos.";return}
+   if(!s.timeMs)legacy++;
    if(s.split==="train")classes.add(label);
    (s.split==="train"?train:test).push({label,x});
   }

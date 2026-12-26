@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexo B · Prioridades de grabación y retrocesos](incremental.md#aprendizaje--qué-grabar-a-continuación)** · [Diagrama de aprendizaje](figures/B-aprendizaje.svg)
+
 **[Anexo A · Cómo preparar el aprendizaje incremental](incremental.md)** · [Diagrama](figures/A-incremental.svg)
 
 La pregunta clave para revisar el sistema es **qué sale del dispositivo y en qué momento**. En una atención, el personal envía texto confirmado. En el estudio, un operador autorizado puede registrar una toma de video para revisión y luego generar un dataset. La atención no alimenta automáticamente el estudio.
