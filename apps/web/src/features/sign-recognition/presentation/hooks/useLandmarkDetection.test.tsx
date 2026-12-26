@@ -232,3 +232,32 @@ it("suspends offscreen preview, keeps foreground capture and invalidates a quick
   expect(pending.size).toBe(0);
 });
 
+
+it("backs off after four empty previews but delivers active frames immediately at 33 ms", async () => {
+  const video = document.createElement("video");
+  Object.defineProperties(video, { readyState: { value: 4 }, videoWidth: { value: 640 }, currentTime: { value: 0, writable: true } });
+  let scheduled!: VideoFrameRequestCallback;
+  video.requestVideoFrameCallback = vi.fn(callback => { scheduled = callback; return 1; });
+  video.cancelVideoFrameCallback = vi.fn();
+  const detector: LandmarkDetector = {
+    initialize: vi.fn(async () => undefined), close: vi.fn(), isReady: () => true,
+    detect: vi.fn((_video, timestampMs) => ({ timestampMs, pose: null, leftHand: null, rightHand: null })),
+  };
+  const factory = () => detector;
+  const wrapper = ({ children }: { children: ReactNode }) => <SignRecognitionContext.Provider value={factory}>{children}</SignRecognitionContext.Provider>;
+  const extractFeatures = vi.fn(() => new Float32Array(138));
+  const onFrame = vi.fn();
+  const { result, rerender, unmount } = renderHook(({ captureActive }) => useLandmarkDetection({
+    video, enabled: true, captureActive, frameIntervalMs: 33, previewIntervalMs: 100, onFrame, extractFeatures,
+  }), { wrapper, initialProps: { captureActive: false } });
+  await waitFor(() => expect(result.current.status).toBe("ready"));
+  const tick = (now: number) => { video.currentTime = now / 1000; scheduled(now, {} as VideoFrameCallbackMetadata); };
+  act(() => { for (let i = 0; i < 10000; i += 10) tick(i); });
+  expect(detector.detect).toHaveBeenCalledTimes(42);
+  expect(onFrame).not.toHaveBeenCalled();
+  rerender({captureActive:true});
+  act(() => { for(let i = 0; i < 30; i++) tick(10000 + 33 * i); });
+  expect(onFrame).toHaveBeenCalledTimes(30);
+  expect(detector.initialize).toHaveBeenCalledOnce();
+  unmount();
+});

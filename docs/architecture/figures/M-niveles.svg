@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="DejaVu Sans, sans-serif" role="img">
+<title>Cómo elegir un modelo sin perder lo básico</title><desc>Los niveles fijan el vocabulario mínimo. El equipo solo influye al comparar opciones que cumplen el nivel.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#456176"/></marker></defs>
+<rect x="0" y="0" width="1200" height="820" rx="0" fill="#fcfdfd" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1200" height="8" rx="0" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="45" y="49" font-size="15" font-weight="700" fill="#08766f" text-anchor="start">SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA</text>
+<text x="1153" y="49" font-size="16" font-weight="700" fill="#456176" text-anchor="end">ANEXO  M</text>
+<text x="43" y="101" font-size="37" font-weight="700" fill="#142f47" text-anchor="start">Cómo elegir un modelo sin perder lo básico</text>
+<text x="45" y="138" font-size="19" font-weight="400" fill="#456176" text-anchor="start">Los niveles fijan el vocabulario mínimo. El equipo solo influye al comparar opciones que cumplen el nivel.</text>
+<text x="46" y="191" font-size="16" font-weight="700" fill="#456176" text-anchor="start">A   /   COBERTURA ACUMULATIVA   ·   SALIDAS DEL MODELO ACTUAL</text>
+<rect x="48" y="236" width="280" height="116" rx="12" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
+<text x="188.0" y="268" font-size="19" font-weight="700" fill="#08766f" text-anchor="middle">1 · Básico</text>
+<text x="188.0" y="296" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">28 letras, 10 números,</text>
+<text x="188.0" y="320" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">4 fórmulas y espacio · 43</text>
+<rect x="407" y="236" width="285" height="116" rx="12" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
+<text x="549.5" y="268" font-size="19" font-weight="700" fill="#315eaa" text-anchor="middle">2 · Presentación</text>
+<text x="549.5" y="296" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Básico + 6 etiquetas</text>
+<text x="549.5" y="320" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">personales · 49</text>
+<rect x="792" y="180" width="362" height="108" rx="12" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
+<text x="973.0" y="212" font-size="19" font-weight="700" fill="#7444a0" text-anchor="middle">3 · Profesiones</text>
+<text x="973.0" y="240" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Nivel 2 + 6 profesiones · 55</text>
+<rect x="792" y="302" width="362" height="108" rx="12" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
+<text x="973.0" y="334" font-size="19" font-weight="700" fill="#7444a0" text-anchor="middle">3 · Ciudades</text>
+<text x="973.0" y="362" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Nivel 2 + 3 ciudades · 52</text>
+<path d="M333,293 L402,293" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M697,293 L741,293" stroke="#456176" stroke-width="2"/>
+<path d="M741,233 L741,356" stroke="#456176" stroke-width="2"/>
+<path d="M741,233 L787,233" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M741,356 L787,356" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="49" y="390" font-size="19" font-weight="700" fill="#142f47" text-anchor="start">General reúne las dos secciones y las 58 etiquetas de v4.</text>
+<text x="46" y="454" font-size="16" font-weight="700" fill="#456176" text-anchor="start">B   /   SELECCIÓN EN LA CÁMARA   ·   ANTES DE CAPTURAR</text>
+<rect x="48.0" y="469" width="248.25" height="109" rx="12" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
+<text x="172.125" y="501" font-size="19" font-weight="700" fill="#315eaa" text-anchor="middle">Elegir nivel</text>
+<text x="172.125" y="529" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">La persona decide</text>
+<text x="172.125" y="553" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">qué necesita</text>
+<rect x="333.25" y="469" width="248.25" height="109" rx="12" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
+<text x="457.375" y="501" font-size="19" font-weight="700" fill="#08766f" text-anchor="middle">Filtrar</text>
+<text x="457.375" y="529" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">LSB habilitado y</text>
+<text x="457.375" y="553" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">cobertura completa</text>
+<path d="M301.25,524 L328.25,524" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="618.5" y="469" width="248.25" height="109" rx="12" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
+<text x="742.625" y="501" font-size="19" font-weight="700" fill="#7444a0" text-anchor="middle">Ordenar</text>
+<text x="742.625" y="529" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Priorizar validación,</text>
+<text x="742.625" y="553" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">luego cobertura o peso</text>
+<path d="M586.5,524 L613.5,524" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="903.75" y="469" width="248.25" height="109" rx="12" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
+<text x="1027.875" y="501" font-size="19" font-weight="700" fill="#a55712" text-anchor="middle">Usar uno</text>
+<text x="1027.875" y="529" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Sin cambiar de modelo</text>
+<text x="1027.875" y="553" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">durante una seña</text>
+<path d="M871.75,524 L898.75,524" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="47" y="612" width="1105" height="86" rx="12" fill="#e3f5ef" stroke="none" stroke-width="1.5"/>
+<text x="68" y="646" font-size="18" font-weight="700" fill="#08766f" text-anchor="start">Hoy hay un solo archivo. Cambiar el nivel conserva las 58 salidas y no genera una nueva descarga.</text>
+<text x="68" y="677" font-size="17" font-weight="400" fill="#142f47" text-anchor="start">Próxima prioridad para revisión lingüística y entrenamiento del básico ampliado · SÍ, NO y AYUDA.</text>
+<rect x="42" y="733" width="1116" height="61" rx="12" fill="#152f46" stroke="none" stroke-width="1.5"/>
+<text x="63" y="770" font-size="15" font-weight="700" fill="#8fe4cf" text-anchor="start">PARA REVISAR</text>
+<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">V4 es experimental. La cobertura del catálogo no mide la exactitud de cada seña.</text>
+</svg>

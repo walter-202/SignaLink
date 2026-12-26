@@ -14,7 +14,7 @@
 <text x="172.125" y="284" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">permiso explícito</text>
 <rect x="333.25" y="200" width="248.25" height="109" rx="12" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
 <text x="457.375" y="232" font-size="19" font-weight="700" fill="#315eaa" text-anchor="middle">Ritmo objetivo</text>
-<text x="457.375" y="260" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Vista de 5 o 10 Hz</text>
+<text x="457.375" y="260" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Vista de 4, 5 o 10 Hz</text>
 <text x="457.375" y="284" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">captura cada 33 ms</text>
 <path d="M301.25,255 L328.25,255" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="618.5" y="200" width="248.25" height="109" rx="12" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>

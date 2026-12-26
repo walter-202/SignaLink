@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKL'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLM'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -66,7 +66,7 @@ triplet(1,'01-sistema','Qué procesa cada parte de SignaLink',
 
 begin(2,'De la cámara a 138 valores por cuadro','MediaPipe identifica puntos. El preprocesador de LSB transforma sus coordenadas antes de llamar al clasificador.')
 lane(169,'A   /   ADQUISICIÓN Y DETECCIÓN',[
- ('Cámara','Video frontal|permiso explícito',1),('Ritmo objetivo','Vista de 5 o 10 Hz|captura cada 33 ms',1),('Holistic','Worker opcional|o hilo principal',0),('Puntos visibles','Hasta 21 por mano|y 33 de postura',0)])
+ ('Cámara','Video frontal|permiso explícito',1),('Ritmo objetivo','Vista de 4, 5 o 10 Hz|captura cada 33 ms',1),('Holistic','Worker opcional|o hilo principal',0),('Puntos visibles','Hasta 21 por mano|y 33 de postura',0)])
 txt(46,362,'B   /   ORDEN EXACTO DEL VECTOR   ·   ÍNDICES DESDE CERO',16,muted,True)
 x=48
 for j,(n,c,l,idx) in enumerate([(42,1,'XY derecha','0–41'),(21,0,'Distancias','42–62'),(12,2,'Ángulos','63–74'),(42,1,'XY izquierda','75–116'),(21,0,'Distancias','117–137')]):
@@ -310,3 +310,24 @@ txt(47,602,'RAM es el pico observado del proceso de renderizado, incluida la bib
 box(46,638,1108,65,tints[2],r=12)
 txt(66,678,'El compacto INT8 ahorra 5 027 bytes. La clase QA-1 pierde aciertos en tres de los seis conjuntos.',18,colors[2],True)
 finish('L-medicion','El compacto FP32 merece una prueba con LSB real y teléfonos físicos. No se activó en atención.')
+
+begin(-12,'Cómo elegir un modelo sin perder lo básico',
+ 'Los niveles fijan el vocabulario mínimo. El equipo solo influye al comparar opciones que cumplen el nivel.')
+txt(46,191,'A   /   COBERTURA ACUMULATIVA   ·   SALIDAS DEL MODELO ACTUAL',16,muted,True)
+tile(48,236,280,116,'1 · Básico','28 letras, 10 números,|4 fórmulas y espacio · 43'.split('|'),0)
+tile(407,236,285,116,'2 · Presentación','Básico + 6 etiquetas|personales · 49'.split('|'),1)
+tile(792,180,362,108,'3 · Profesiones',['Nivel 2 + 6 profesiones · 55'],3)
+tile(792,302,362,108,'3 · Ciudades',['Nivel 2 + 3 ciudades · 52'],3)
+line(333,293,402,293,end=True)
+line(697,293,741,293)
+line(741,233,741,356)
+line(741,233,787,233,end=True)
+line(741,356,787,356,end=True)
+txt(49,390,'General reúne las dos secciones y las 58 etiquetas de v4.',19,ink,True)
+lane(438,'B   /   SELECCIÓN EN LA CÁMARA   ·   ANTES DE CAPTURAR',[
+ ('Elegir nivel','La persona decide|qué necesita',1),('Filtrar','LSB habilitado y|cobertura completa',0),
+ ('Ordenar','Priorizar validación,|luego cobertura o peso',3),('Usar uno','Sin cambiar de modelo|durante una seña',2)])
+box(47,612,1105,86,tints[0],r=12)
+txt(68,646,'Hoy hay un solo archivo. Cambiar el nivel conserva las 58 salidas y no genera una nueva descarga.',18,colors[0],True)
+txt(68,677,'Próxima prioridad para revisión lingüística y entrenamiento del básico ampliado · SÍ, NO y AYUDA.',17)
+finish('M-niveles','V4 es experimental. La cobertura del catálogo no mide la exactitud de cada seña.')

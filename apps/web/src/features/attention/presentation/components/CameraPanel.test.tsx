@@ -301,6 +301,22 @@ describe("CameraPanel continuous recognition", () => {
     expect(useAttentionStore.getState().continuousCapture).toBe(true);
   });
 
+  it("keeps the reference and its existing vocabulary when selecting a smaller section", async () => {
+    const user = userEvent.setup();
+    renderCamera();
+    await screen.findByText(/referencia v4 listo/);
+    await user.click(screen.getByRole("button", { name: "Ajustes de captura" }));
+    const level = screen.getByLabelText("Nivel y sección");
+    expect(level).toHaveValue("general");
+    await user.selectOptions(level, "basic");
+    expect(screen.getByText(/Cubre las 43 etiquetas requeridas/)).toHaveTextContent(/las 58 del modelo/);
+    expect(screen.getByText(/Aún faltan SÍ, NO, AYUDA/)).toBeInTheDocument();
+    await user.selectOptions(level, "places");
+    expect(screen.getByText(/Cubre las 52 etiquetas requeridas/)).toBeInTheDocument();
+    expect(classifierMocks.initialize).toHaveBeenCalledOnce();
+    expect(classifierMocks.close).not.toHaveBeenCalled();
+  });
+
   it("switches through the injected runtime and uses a 16-frame window and its 80% threshold", async () => {
     classifierMocks.classify.mockResolvedValueOnce({ label: "YO", classIndex: 43, confidence: 0.7 });
     const user = userEvent.setup();
@@ -321,6 +337,7 @@ describe("CameraPanel continuous recognition", () => {
     expect(classifierMocks.classify.mock.calls[0]?.[0]).toHaveLength(16);
     expect(useAttentionStore.getState().captureText).toBe("");
     await user.click(screen.getByRole("button", { name: "Ajustes de captura" }));
+    expect(screen.getByLabelText("Nivel y sección")).toBeDisabled();
     expect(screen.getByLabelText("Modelo de reconocimiento")).toBeDisabled();
     expect(screen.getByLabelText("Motor de landmarks")).toBeDisabled();
   });

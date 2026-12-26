@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { previewCadence } from "../../application/preview-cadence";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RecognitionPerformance } from "../../application/recognition-performance";
 import {
@@ -102,6 +103,8 @@ export function useLandmarkDetection({
     let lastTimestampMs = 0;
     let lastVideoTime = -1;
     let detecting = false;
+    let samplingMode = modeRef.current;
+    let preview = previewCadence(previewIntervalMs);
     const sourceVideo = video;
     const useVideoFrames = typeof sourceVideo.requestVideoFrameCallback === "function"
       && typeof sourceVideo.cancelVideoFrameCallback === "function";
@@ -157,7 +160,12 @@ export function useLandmarkDetection({
       schedule();
       const sampleGeneration = generation;
       const mode = modeRef.current;
-      const cadence = mode.captureActive ? frameIntervalMs : Math.max(previewIntervalMs, frameIntervalMs);
+      if (mode !== samplingMode) {
+        samplingMode = mode;
+        preview = previewCadence(previewIntervalMs);
+        lastDetectionAt = Number.NEGATIVE_INFINITY;
+      }
+      const cadence = mode.captureActive ? frameIntervalMs : Math.max(preview.interval(), frameIntervalMs);
       if (now - lastDetectionAt < cadence) return;
       if (sourceVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
       if (sourceVideo.videoWidth === 0 || sourceVideo.currentTime === lastVideoTime) return;
@@ -194,6 +202,7 @@ export function useLandmarkDetection({
           return;
         }
         if (!mode.captureActive) {
+          preview.observe(Boolean(frame.leftHand?.length || frame.rightHand?.length), detectedAt - detectionStartedAt);
           // Keep capture telemetry independent of the preview rate.
           previousFrameAt = null;
           lastPreviewAt = now;

@@ -22,6 +22,7 @@ import {
   LandmarkOverlay,
   useLandmarkDetection,
 } from "@/features/sign-recognition";
+import { covers, levels, levelIds, recommend, type Level } from "@/features/sign-recognition/application/recognition-levels";
 import { formatMiB } from "@/features/sign-recognition/domain/model-catalog";
 import { useRecognitionModel, useLandmarkRuntime, type LandmarkRuntimeMode } from "@/features/sign-recognition/presentation/SignRecognitionContext";
 import { BrowserResponsivenessMonitor } from "@/features/sign-recognition/infrastructure/browser-responsiveness-monitor";
@@ -52,6 +53,8 @@ export function CameraPanel({ camera }: CameraPanelProps) {
   const { model, models, selectModel } = useRecognitionModel();
   const landmarkRuntime = useLandmarkRuntime();
   const { manifest } = model;
+  const [level, setLevel] = useState<Level>(() =>
+    covers(manifest, "general") ? "general" : [...levelIds].reverse().find(id => covers(manifest, id)) ?? "general");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [modelLoadStatus, setModelLoadStatus] = useState<ModelLoadStatus>("idle");
   const [loadedModelKey, setLoadedModelKey] = useState<string | null>(null);
@@ -78,6 +81,18 @@ export function CameraPanel({ camera }: CameraPanelProps) {
   const captureStatus = useAttentionStore((state) => state.captureStatus);
   const captureProgress = useAttentionStore((state) => state.captureProgress);
   const continuousCapture = useAttentionStore((state) => state.continuousCapture);
+  const locked = continuousCapture || captureStatus === "capturing" || captureStatus === "processing"
+    || captureStatus === "reviewing" || modelLoadStatus === "loading";
+  const available = models.filter(item => covers(item, level));
+  const required = levels[level];
+  const pending = ["SÍ", "NO", "AYUDA"].filter(label => !manifest.labels.includes(label));
+  function changeLevel(next: Level) {
+    if (locked || !levelIds.includes(next)) return;
+    const best = recommend(models, next, previewInterval() >= 200);
+    if (!best) return;
+    if (best.id !== manifest.id) selectModel(best.id);
+    setLevel(next);
+  }
   const startContinuousCapture = useAttentionStore((state) => state.startContinuousCapture);
   const appendModelCapture = useAttentionStore((state) => state.appendModelCapture);
   const resumeContinuousCapture = useAttentionStore((state) => state.resumeContinuousCapture);
@@ -620,17 +635,33 @@ export function CameraPanel({ camera }: CameraPanelProps) {
         description="El reconocimiento se ejecuta en este dispositivo."
       >
         <div className="camera-settings-block">
+          <label className="field-label" htmlFor="recognition-level">Nivel y sección</label>
+          <select id="recognition-level" className="native-select" value={level} disabled={locked}
+            onChange={event => changeLevel(event.currentTarget.value as Level)} aria-describedby="level-coverage">
+            {levelIds.map(id => <option key={id} value={id} disabled={!recommend(models, id, false)}>
+              {levels[id].title}
+            </option>)}
+          </select>
+          <p id="level-coverage" className="help-text" aria-live="polite">
+            {required.detail} {covers(manifest, level)
+              ? `Cubre las ${required.labels.length} etiquetas requeridas. Siguen disponibles las ${manifest.labels.length} del modelo, incluido el espacio.`
+              : "El modelo no cubre este nivel."}
+          </p>
+          {pending.length > 0 && <p className="help-text">Aún faltan {pending.join(", ")} en cámara. Puedes escribirlas.</p>}
           <label className="field-label" htmlFor="recognition-model">Modelo de reconocimiento</label>
           <select
             id="recognition-model"
             className="native-select"
             value={manifest.id}
-            disabled={models.length < 2 || continuousCapture || captureStatus === "reviewing" || modelLoadStatus === "loading"}
-            onChange={(event) => selectModel(event.currentTarget.value)}
+            disabled={available.length < 2 || locked}
+            onChange={event => {
+              const id = event.currentTarget.value;
+              if (!locked && available.some(item => item.id === id)) selectModel(id);
+            }}
           >
-            {models.map((item) => <option key={item.id} value={item.id} disabled={!item.executionApproved}>{item.name} · v{item.version}</option>)}
+            {available.map((item) => <option key={item.id} value={item.id}>{item.name} · v{item.version}</option>)}
           </select>
-          <p className="help-text">{models.length < 2 ? "Solo hay un modelo disponible en esta instalación." : "Detén la captura y resuelve la transcripción antes de cambiar de modelo."}</p>
+          <p className="help-text">{available.length < 2 ? "Solo hay un modelo disponible para este nivel." : "Al elegir una sección se recomienda un modelo compatible. Puedes cambiarlo fuera de captura y revisión."}</p>
           <p className="camera-model-name">
             <strong>{manifest.name}</strong> · v{manifest.version} · {formatMiB(manifest.modelBytes)}
           </p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { recommend } from "../application/recognition-levels";
 import { createBrowserRecognitionRuntime } from "../infrastructure/browser-recognition-runtime";
 import type { RecognitionRuntime } from "../application/ports/recognition-runtime";
 import { BrowserLandmarkDetector } from "../infrastructure/browser-landmark-detector";
@@ -27,7 +28,10 @@ export function SignRecognitionProvider({
 }: SignRecognitionProviderProps) {
   const runtime = useMemo(() => suppliedRuntime ?? createBrowserRecognitionRuntime(), [suppliedRuntime]);
   const models = useMemo(() => runtime.listModels(), [runtime]);
-  const [modelId, setModelId] = useState(() => initialModelId ?? models[0]?.id ?? "");
+  const [modelId, setModelId] = useState(() => initialModelId
+    ?? recommend(models, "general", false)?.id
+    ?? recommend(models, "basic", false)?.id
+    ?? (suppliedRuntime ? models[0]?.id : undefined) ?? "");
   const model = useMemo(() => runtime.resolveModel(modelId), [runtime, modelId]);
   const selectModel = useCallback((id: string) => {
     runtime.resolveModel(id); // Fail closed before changing selection or starting a download.

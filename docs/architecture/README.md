@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexo M · Selección automática por nivel](#niveles)** · [Diagrama](figures/M-niveles.svg)
+
 **[Anexos K y L · Rendimiento en el navegador](entrenador.md#rendimiento-en-el-navegador)** · [Destilación e INT8](figures/K-destilacion.svg) · [Medición](figures/L-medicion.svg)
 
 **[Anexos I y J · Aprendizaje activo y memoria adaptativa](entrenador.md#aprendizaje-activo-y-memoria-adaptativa)** · [Flujo](figures/I-activo.svg) · [Comparación](figures/J-comparacion.svg)
@@ -50,7 +52,7 @@ La pregunta clave para revisar el sistema es **qué sale del dispositivo y en qu
 ![Descomposición del vector de 138 características](figures/02-entrada.svg)
 
 1. [Cámara](../../apps/web/src/features/camera/infrastructure/browser-camera-service.ts) solicita video frontal sin micrófono tras la acción de la persona. Se necesita HTTPS o localhost. Con permiso denegado sigue disponible la escritura.
-2. [CameraPanel](../../apps/web/src/features/attention/presentation/components/CameraPanel.tsx) limita la vista previa a unos 10 Hz. Usa 5 Hz si el navegador declara ahorro de datos, hasta cuatro núcleos o hasta 4 GB. Durante la captura pide 33 ms por cuadro. Es un objetivo. El tiempo efectivo depende de la cámara, la copia del fotograma y la inferencia.
+2. [CameraPanel](../../apps/web/src/features/attention/presentation/components/CameraPanel.tsx) limita la vista previa a unos 10 Hz. Usa 5 Hz si el navegador declara ahorro de datos, hasta cuatro núcleos o hasta 4 GB. La [cadencia adaptativa](../../apps/web/src/features/sign-recognition/application/preview-cadence.ts) pasa a 4 Hz tras cuatro observaciones seguidas sin manos. Recupera la frecuencia anterior cuando detecta una mano. Dos detecciones de al menos 70 ms limitan la vista a 5 Hz hasta acumular seis por debajo de 45 ms. Durante la captura se omite esta reducción y v4 pide 33 ms por cuadro. Es un objetivo. El tiempo efectivo depende de la cámara, la copia del fotograma y la inferencia.
 3. [Detector](../../apps/web/src/features/sign-recognition/infrastructure/browser-landmark-detector.ts) intenta un Worker cuando está habilitado y hay soporte. El [Worker](../../apps/web/src/features/sign-recognition/infrastructure/holistic.worker.ts) recibe un ImageBitmap transferible y devuelve coordenadas de manos y postura. Cierra el bitmap tras procesarlo. La inicialización puede volver al hilo principal. GPU y CPU son delegados de Holistic. ONNX se ejecuta por separado.
 4. [Preprocesamiento](../../apps/web/src/features/sign-recognition/domain/landmarks.ts) mantiene el orden derecho, postura, izquierdo del contrato `lsb-v4-138-v1`. Usa X e Y relativas al mínimo de cada mano, distancia de cada punto a la nariz y ángulos de postura respecto a la nariz. Si falta esta referencia se usa (0,5, 0,2). El vector se inicializa con ceros. No incorpora profundidad ni expresiones faciales.
 5. El [segmentador](../../apps/web/src/features/sign-recognition/application/continuous-sign-segmenter.ts) usa dos pasos de movimiento con umbral 0,012 y espera reposo a 0,006 durante 350 ms o un máximo de 1 200 ms antes de rearmarse. Una seña estática puede tener dificultades para activar esta regla. En cambio, el control de calidad del estudio considera el movimiento solo informativo.
@@ -77,6 +79,27 @@ Se inspeccionó el grafo del [artefacto ONNX](../../apps/web/public/models/lsb-r
 **Por qué importa la forma.** Hay 8 × 138 × 138 = 152 352 puntuaciones por bloque. Una matriz completa en float32 ocuparía 609 408 bytes. Es una estimación de almacenamiento de un tensor, no una medición de RAM. La entrada reutilizable de 4 140 float32 ocupa 16 560 bytes. Sustituir la atención por una matriz temporal de 30 × 30 cambiaría el modelo y exigiría validar nuevos pesos. El nombre Transformer tampoco implica que use BERT ni que traduzca una conversación.
 
 **Decisión visible.** El [registro](../../apps/web/src/features/sign-recognition/infrastructure/browser-recognition-runtime.ts) enlaza únicamente el modelo LSB v4 con el preprocesador aprobado. Se comprueba la identidad del archivo y ONNX Runtime Web usa WASM con un hilo. El [manifiesto](../../apps/web/src/features/sign-recognition/domain/model-catalog.ts) exige confianza ≥ 0,50 y margen mínimo 0. El margen actual no descarta dos clases casi empatadas. La [política](../../apps/web/src/features/sign-recognition/application/model-capture-policy.ts) comprueba ID y versión y evita repeticiones de la misma etiqueta dentro de 900 ms. Un valor de 0,50 no equivale a una tasa de acierto del 50 %. Para calibrarlo, medir aceptación falsa, rechazo y repeticiones intencionales por clase.
+
+<a id="niveles"></a>
+### Selección automática por nivel
+
+![Decisión de cobertura, validación y recursos](figures/M-niveles.svg)
+
+En **Atención → Ajustes de captura → Nivel y sección** la persona indica el vocabulario que necesita. General conserva toda la cobertura de v4. La dificultad aquí representa el alcance de una tarea. Clasificar la complejidad motora de cada seña exige evaluación con personas usuarias de LSB. Una seña imprescindible debe seguir en el básico aunque su movimiento sea complejo.
+
+| Sección | Cobertura mínima | Qué añade |
+|---|---:|---|
+| 1 · Básico | 43 | 28 letras, 1 a 10, HOLA, BUENOS DIAS, GRACIAS, POR FAVOR y espacio |
+| 2 · Presentación personal | 49 | YO, NOMBRE, ES, MI, TRABAJO, VIVO |
+| 3 · Profesiones | 55 | Nivel 2 y seis profesiones |
+| 3 · Ciudades | 52 | Nivel 2 y La Paz, Sucre, Cochabamba |
+| General | 58 | Ambas secciones y los niveles inferiores |
+
+**Regla del [selector](../../apps/web/src/features/sign-recognition/application/recognition-levels.ts).** La lista parte del registro compatible. Se exige LSB, permiso de ejecución y cada etiqueta exacta. El espacio sirve para el deletreo. Se prefieren modelos validados. La excepción experimental automática es la referencia v4 identificada por ID, versión y huella. Si faltan candidatos para un nivel se deshabilita esa opción. Al abrir se busca General y, si falta, un modelo que cubra el básico. Al cambiar de nivel, ahorro de datos, cuatro núcleos o menos o hasta 4 GB declarados favorecen el archivo menor entre candidatos de igual estado. En otros equipos se favorece mayor cobertura y luego menor tamaño. Son indicios de recursos. Los bytes no predicen latencia. Se preserva la selección manual entre modelos habilitados que cubren el nivel. Durante carga, captura, procesamiento y revisión el selector queda bloqueado.
+
+**Un modelo a la vez.** Hoy todos los niveles usan v4. No se recortan logits, no se reduce el archivo y no se cargan clasificadores en paralelo. Se evita reiniciar el modelo si su ID sigue siendo el mismo. Los ONNX de prueba del laboratorio quedan fuera del registro. La comprobación de cobertura solo garantiza etiquetas presentes.
+
+**Ampliación propuesta.** SÍ, NO y AYUDA faltan en v4. Acordar glosas, variantes y prioridades con personas sordas y revisores de LSB. Grabar y etiquetar ejemplos, separar participantes, evaluar por etiqueta y probar el rechazo de señas desconocidas. Para graduar dificultad, registrar una o dos manos, movimiento, oclusiones y rasgos no manuales. Señales faciales o gramática fuera del contrato actual requieren una revisión del extractor. Antes de ampliar el conjunto obligatorio, disponer de un modelo de respaldo que también lo cumpla. Incorporar las nuevas etiquetas al contrato y a las pruebas de regresión de todos los niveles. Salud y trámites podrían ser próximas secciones independientes del nivel 3.
 
 <a id="atencion"></a>
 ## 4. Atención, respuesta visual e historial
