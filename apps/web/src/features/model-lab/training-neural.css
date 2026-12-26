@@ -7,7 +7,13 @@
 .slab .nn .nn-base{margin-right:auto}
 .slab .nn .nn-base select{max-width:100%;min-width:0}
 .slab .nn label{color:#163450;font-size:13px;font-weight:600;min-width:0;margin:0}
-.slab .nn .nn-form{padding:10px 0 16px}
+.slab .nn .nn-form{padding:10px 0 16px;flex-wrap:wrap}
+.slab .nn .nn-form label{flex-shrink:0;max-width:100%}
+.slab .nn .nn-memory{background:#edf5fc;border-radius:12px;padding:14px 16px;margin:16px 0}
+.slab .nn .nn-memory p{margin:4px 0}
+.slab .nn .nn-memory meter{display:block;width:100%;height:16px;margin:7px 0}
+.slab .nn .nn-grid.nn-resources div{color:#14314a;background:#f0f5fa}
+.slab .nn .nn-grid.nn-resources dd{font-size:17px;color:#14314a}
 .slab .nn .nn-form input{width:72px;margin:0}
 .slab .nn .nn-form button{flex:none}
 .slab .nn .nn-history{margin:12px 0;border-top:1px solid #dce7eb;padding-top:20px}
@@ -22,7 +28,7 @@
 @media(max-width:800px){
  .slab .tr .tr-tabs button:last-child:nth-child(even){grid-column:auto}
  .slab .nn .nn-form{display:grid;grid-template-columns:auto auto}
- .slab .nn .nn-base{grid-column:1/-1;flex-wrap:wrap}
+ .slab .nn .nn-base,.slab .nn .nn-sampling,.slab .nn .nn-quota{grid-column:1/-1;flex-wrap:wrap}
  .slab .nn .nn-form input{width:60px}
  .slab .nn .nn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .slab .nn .nn-grid div{padding:11px}

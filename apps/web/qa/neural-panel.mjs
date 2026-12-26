@@ -67,6 +67,10 @@ export function createClient(){
     jobs.unshift(make(params.p_epochs));
     return {data:jobs[0].id};
    }
+   if(name==="studio_nn_enqueue_replay"&&params.p_version===3&&params.p_parent_id==="job1"&&params.p_epochs===10&&params.p_limit===2){
+    jobs.unshift({...make(params.p_epochs),version:3,parent_id:params.p_parent_id,replay_limit:params.p_limit});
+    return {data:jobs[0].id};
+   }
    if(name==="studio_nn_enqueue_incremental"&&params.p_version===3&&params.p_parent_id==="job1"&&params.p_epochs===10){
     jobs.unshift({...make(params.p_epochs),version:3,parent_id:params.p_parent_id});
     return {data:jobs[0].id};
@@ -152,11 +156,16 @@ try{
   await history.selectOption("job1");
   if(!folder){
    const base=page.getByLabel("Pesos iniciales",{exact:true});
+   const mode=page.getByLabel("Tomas anteriores",{exact:true});
+   const limit=page.getByLabel("Máximo por seña",{exact:true});
+   assert.equal(await mode.count(),0);
    assert.equal(await base.locator("option").count(),1);
    await page.getByLabel("Dataset").selectOption("3");
    await base.selectOption("job1");
    assert.equal(await base.locator("option").count(),2);
    await page.getByText(/Entrenamiento incremental/).waitFor();
+   assert.equal(await mode.inputValue(),"all");
+   assert.equal(await limit.count(),0);
    await queue.click();
    await cancel.waitFor();
    const comparison=page.getByTestId("nn-comparison");
@@ -201,12 +210,59 @@ try{
    await refresh.click();
    await page.getByText(/Sin regresiones/).waitFor();
    assert.equal(await newClasses.count(),0);
-   await page.evaluate(()=>{window.jobs[0].metrics.comparison.samples=0;window.baseFailure=true});
+   await mode.selectOption("replay");
+   for(const number of ["0","65","2.5",""]){
+    await limit.fill(number);
+    assert.ok(await queue.isDisabled());
+   }
+   for(const number of ["1","64","2"]){
+    await limit.fill(number);
+    assert.ok(await queue.isEnabled());
+   }
+   await base.selectOption("");
+   assert.equal(await mode.count(),0);
+   assert.equal(await limit.count(),0);
+   await base.selectOption("job1");
+   assert.equal(await mode.inputValue(),"all");
+   await mode.selectOption("replay");
+   await limit.fill("2");
+   await queue.click();
+   await cancel.waitFor();
+   assert.equal(await page.evaluate(()=>window.jobs[0].replay_limit),2);
+   await page.evaluate(sha=>{
+    const previous=window.jobs[1].metrics;
+    const replay={limit:2,available:24,retained:4,added:1,used:5,selection_sha256:sha};
+    const resources={steps:10,train_tensor_bytes:82800,fit_ms:128.5,cpu_ms:170};
+    Object.assign(window.jobs[0],{status:"succeeded",model_sha256:sha,metrics:{...previous,replay,resources}});
+   },sha);
+   await refresh.click();
+   const memory=page.getByTestId("nn-replay");
+   const usage=page.getByTestId("nn-resources");
+   assert.match(await memory.innerText(),/5 de 25/);
+   assert.match(await memory.innerText(),/4 de 24/);
+   assert.match(await memory.innerText(),/80\s*% menos tomas/);
+   await page.getByText(/Entrenamiento disponible · 25/).waitFor();
+   assert.match(await usage.innerText(),/170 ms/);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(process.env.SIGNALINK_CAPTURE==="1")await page.screenshot({path:"neural-replay-"+width+".png",fullPage:true});
+   const exported=JSON.parse(await file(btn("Etiquetas y métricas JSON")));
+   assert.equal(exported.metrics.replay.selection_sha256,sha);
+   assert.equal(exported.metrics.resources.steps,10);
+   await history.selectOption("job2");
+   assert.equal(await memory.count(),0);
+   await history.selectOption("job3");
+   await page.evaluate(()=>{
+    window.jobs[0].metrics.replay.used=4;
+    window.jobs[0].metrics.resources.cpu_ms=-1;
+    window.jobs[0].metrics.comparison.samples=0;window.baseFailure=true;
+   });
    await refresh.click();
    await page.getByText(/Comparación incompleta/).waitFor();
+   await page.getByText(/Recuento de memoria inválido/).waitFor();
+   assert.equal(await usage.count(),0);
    await page.getByText(/No se pudieron consultar las revisiones/).waitFor();
    assert.ok(await queue.isDisabled());
-   await page.evaluate(()=>{window.baseFailure=false;window.jobs[1].status="withdrawn"});
+   await page.evaluate(()=>{window.baseFailure=false;window.jobs.find(j=>j.id==="job1").status="withdrawn"});
    await refresh.click();
    await page.getByText(/La revisión base ya no/).waitFor();
    assert.ok(await queue.isDisabled());
@@ -222,6 +278,6 @@ try{
   assert.equal(await download.count(),0);
   assert.deepEqual(errors,[]);
   await page.close();
-  console.log({width,sha,realFile:Boolean(folder),result:"OK · grupos, épocas, cola, cancelación, métricas, descarga, SHA, historial, retiro"+(folder?"":", base, regresiones, señas nuevas, comparación incompleta")});
+  console.log({width,sha,realFile:Boolean(folder),result:"OK · grupos, épocas, cola, cancelación, métricas, descarga, SHA, historial, retiro"+(folder?"":", base, regresiones, señas nuevas, comparación incompleta, memoria, recursos")});
  }
 }finally{await browser.close();rmSync(temp,{recursive:true,force:true})}

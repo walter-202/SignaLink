@@ -5,6 +5,7 @@ import io
 import json
 import re
 import unicodedata
+import time
 
 import numpy as np
 import onnx
@@ -190,7 +191,7 @@ def comparison(labels, ref_ids, truth, before, after):
                 regressions=losses, regressed=bool(losses) or any(b[k]+1e-12 < a[k] for k in a))
 
 
-def train(rows, epochs, *, version, synthetic, pulse=lambda: None, parent=None):
+def train(rows, epochs, *, version, synthetic, pulse=lambda: None, parent=None, replay=None):
     require(type(epochs) is int and 1 <= epochs <= 30, "Épocas inválidas")
     torch.set_num_threads(2)
     torch.manual_seed(SEED)
@@ -198,20 +199,25 @@ def train(rows, epochs, *, version, synthetic, pulse=lambda: None, parent=None):
     splits, labels, data_hash, legacy = prepare(rows)
     train_x, train_y = splits["train"]
     val_x, val_y = splits["validation"]
+    if replay is not None:
+        require(parent and replay["used"] == len(train_y) and replay["available"] == parent[1]["train"],
+                "Memoria inconsistente")
     net = TemporalNet(train_x, len(labels))
     if parent is None:
         optimizer = torch.optim.AdamW(net.parameters(), lr=0.005)
     else:
         base, ref_ids = restore_parent(parent, net, labels, version, synthetic)
-        # Rehearse all original training examples, adapting shared layers more slowly.
+        # Rehearse selected training examples, adapting shared layers more slowly.
         optimizer = torch.optim.AdamW([
             {"params": list(net.project.parameters()) + list(net.temporal[0].parameters()), "lr": 0.001},
             {"params": net.temporal[4].parameters(), "lr": 0.005},
         ])
     loss_fn = nn.CrossEntropyLoss()
     best, weights, history = float("inf"), None, []
+    fit = cpu = steps = 0
     for epoch in range(1, epochs+1):
         pulse()
+        start, cpu_start = time.perf_counter_ns(), time.process_time_ns()
         net.train()
         running = 0.
         for idx in torch.randperm(len(train_y)).split(32):
@@ -221,6 +227,7 @@ def train(rows, epochs, *, version, synthetic, pulse=lambda: None, parent=None):
             loss.backward()
             nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             optimizer.step()
+            steps += 1
             running += loss.item()*len(idx)
         net.eval()
         with torch.no_grad():
@@ -228,6 +235,8 @@ def train(rows, epochs, *, version, synthetic, pulse=lambda: None, parent=None):
         history.append({"epoch": epoch, "train_loss": running/len(train_y), "val_loss": val_loss})
         if val_loss < best:
             best, best_epoch, weights = val_loss, epoch, copy.deepcopy(net.state_dict())
+        fit += time.perf_counter_ns() - start
+        cpu += time.process_time_ns() - cpu_start
     require(weights is not None, "Validación fallida")
     pulse()
     net.load_state_dict(weights)
@@ -258,5 +267,10 @@ def train(rows, epochs, *, version, synthetic, pulse=lambda: None, parent=None):
             previous = ref_ids[base(test_x).argmax(1)]
         report.update(parent_revision=parent[1]["revision"], parent_sha256=parent[1]["sha256"],
                       comparison=comparison(labels, ref_ids, test_y, previous, pred))
+    report["resources"] = dict(steps=steps, train_tensor_bytes=train_x.numel()*train_x.element_size(),
+                               fit_ms=round(fit/1e6, 3), cpu_ms=round(cpu/1e6, 3))
+    if replay is not None:
+        # 'train' is the immutable snapshot count required by studio_nn_finish.
+        report.update(train=replay["available"] + replay["added"], replay=replay)
     json.dumps(report, allow_nan=False)
     return model, report

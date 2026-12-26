@@ -67,6 +67,8 @@ try{
      [url,env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,env.SIGNALINK_TRAINER_EMAIL,env.SIGNALINK_TRAINER_PASSWORD]),"ok");
    const btn=name=>page.getByRole("button",{name,exact:true});
    const incremental=env.SIGNALINK_INCREMENTAL==="1";
+   const replay=env.SIGNALINK_REPLAY==="1";
+   assert(!replay||incremental,"SIGNALINK_REPLAY requires SIGNALINK_INCREMENTAL=1");
    const submit=width===1440&&!env.SIGNALINK_READ_ONLY;
    const dataset=page.getByLabel("Dataset",{exact:true});
    if(incremental)await dataset.selectOption("1");
@@ -85,10 +87,14 @@ try{
     if(child){
      await dataset.selectOption("2");
      await page.getByLabel("Pesos iniciales",{exact:true}).selectOption(parent.id);
+     if(replay){
+      await page.getByLabel("Tomas anteriores",{exact:true}).selectOption("replay");
+      await page.getByLabel("Máximo por seña",{exact:true}).fill("2");
+     }
     }
+    if(submit)await page.getByText("Sin trabajos en esta página.").waitFor();
+    if(submit||incremental)await page.getByLabel("Épocas").fill(String(epochs));
     if(submit){
-     await page.getByText("Sin trabajos en esta página.").waitFor();
-     await page.getByLabel("Épocas").fill(String(epochs));
      if(!incremental){
       await btn("Poner en cola").click();
       await btn("Cancelar trabajo").click();
@@ -118,6 +124,17 @@ try{
      assert.equal(m.architecture,"temporal-conv-16/v1");
      assert([m.accuracy,m.macro_f1].every(v=>Number.isFinite(v)&&v>=0&&v<=1));
      if(child){
+      if(replay){
+       const r=m.replay;
+       assert.deepEqual([r.limit,r.available,r.retained,r.added,r.used],[2,18,6,6,12]);
+       assert.match(r.selection_sha256,/^[0-9a-f]{64}$/);
+       const summary=page.getByTestId("nn-replay");
+       await summary.waitFor();
+       assert.match(await summary.innerText(),/12 de 24/);
+       const usage=page.getByTestId("nn-resources");
+       await usage.waitFor();
+       assert(m.resources.fit_ms>=0&&m.resources.cpu_ms>=0&&m.resources.steps===epochs);
+      }else assert(!m.replay);
       assert.equal(meta.parent_id,parent.id);
       assert.equal(m.parent_sha256,parent.sha256);assert.equal(m.parent_revision,parent.revision);
       assert.notEqual(meta.sha256,parent.sha256);
@@ -159,7 +176,7 @@ try{
     assert.deepEqual(top.map(i=>meta.labels[i]),expected);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     if(env.SIGNALINK_CAPTURE==="1"){
-     const name=child?"live-incremental-":"live-neural-";
+     const name=child?(replay?"live-replay-":"live-incremental-"):"live-neural-";
      await page.screenshot({path:name+width+".png",fullPage:true});
     }
     console.log({width,sha:meta.sha256,revision:meta.revision,top,regressed:m.comparison?.regressed});

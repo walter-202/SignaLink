@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="DejaVu Sans, sans-serif" role="img">
+<title>Costo de procesar la misma actualización</title><desc>Medianas de tres ejecuciones por método en CPU. Datos sintéticos y 12 épocas. Menor es mejor.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#456176"/></marker></defs>
+<rect x="0" y="0" width="1200" height="820" rx="0" fill="#fcfdfd" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1200" height="8" rx="0" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="45" y="49" font-size="15" font-weight="700" fill="#08766f" text-anchor="start">SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA</text>
+<text x="1153" y="49" font-size="16" font-weight="700" fill="#456176" text-anchor="end">ANEXO  H</text>
+<text x="43" y="101" font-size="37" font-weight="700" fill="#142f47" text-anchor="start">Costo de procesar la misma actualización</text>
+<text x="45" y="138" font-size="19" font-weight="400" fill="#456176" text-anchor="start">Medianas de tres ejecuciones por método en CPU. Datos sintéticos y 12 épocas. Menor es mejor.</text>
+<rect x="46" y="170" width="542" height="252" rx="14" fill="white" stroke="#d4e3e7" stroke-width="1.5"/>
+<text x="64" y="205" font-size="21" font-weight="700" fill="#142f47" text-anchor="start">Tiempo transcurrido</text>
+<text x="64" y="246" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Desde cero</text>
+<rect x="215" y="231" width="246.0" height="18" rx="4" fill="#315eaa" stroke="none" stroke-width="1.5"/>
+<text x="570" y="246" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">2093,1 ms</text>
+<text x="64" y="293" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Todos + pesos</text>
+<rect x="215" y="278" width="231.19830862551711" height="18" rx="4" fill="#7444a0" stroke="none" stroke-width="1.5"/>
+<text x="570" y="293" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">1967,1 ms</text>
+<text x="64" y="340" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Memoria + pesos</text>
+<rect x="215" y="325" width="73.07466388071114" height="18" rx="4" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="570" y="340" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">621,8 ms</text>
+<text x="64" y="399" font-size="16" font-weight="700" fill="#08766f" text-anchor="start">Memoria frente a empezar de cero   -70,3 %</text>
+<rect x="612" y="170" width="542" height="252" rx="14" fill="white" stroke="#d4e3e7" stroke-width="1.5"/>
+<text x="630" y="205" font-size="21" font-weight="700" fill="#142f47" text-anchor="start">Tiempo de CPU</text>
+<text x="630" y="246" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Desde cero</text>
+<rect x="781" y="231" width="246.0" height="18" rx="4" fill="#315eaa" stroke="none" stroke-width="1.5"/>
+<text x="1136" y="246" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">3557,0 ms</text>
+<text x="630" y="293" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Todos + pesos</text>
+<rect x="781" y="278" width="229.6959195956514" height="18" rx="4" fill="#7444a0" stroke="none" stroke-width="1.5"/>
+<text x="1136" y="293" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">3321,3 ms</text>
+<text x="630" y="340" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Memoria + pesos</text>
+<rect x="781" y="325" width="72.68054261207251" height="18" rx="4" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="1136" y="340" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">1050,9 ms</text>
+<text x="630" y="399" font-size="16" font-weight="700" fill="#08766f" text-anchor="start">Memoria frente a empezar de cero   -70,5 %</text>
+<rect x="46" y="442" width="542" height="252" rx="14" fill="white" stroke="#d4e3e7" stroke-width="1.5"/>
+<text x="64" y="477" font-size="21" font-weight="700" fill="#142f47" text-anchor="start">Pico de memoria del proceso</text>
+<text x="64" y="518" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Desde cero</text>
+<rect x="215" y="503" width="245.95733828435024" height="18" rx="4" fill="#315eaa" stroke="none" stroke-width="1.5"/>
+<text x="570" y="518" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">382,9 MiB</text>
+<text x="64" y="565" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Todos + pesos</text>
+<rect x="215" y="550" width="246.0" height="18" rx="4" fill="#7444a0" stroke="none" stroke-width="1.5"/>
+<text x="570" y="565" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">382,9 MiB</text>
+<text x="64" y="612" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Memoria + pesos</text>
+<rect x="215" y="597" width="215.8431860609832" height="18" rx="4" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="570" y="612" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">336,0 MiB</text>
+<text x="64" y="671" font-size="16" font-weight="700" fill="#08766f" text-anchor="start">Memoria frente a empezar de cero   -12,2 %</text>
+<rect x="612" y="442" width="542" height="252" rx="14" fill="white" stroke="#d4e3e7" stroke-width="1.5"/>
+<text x="630" y="477" font-size="21" font-weight="700" fill="#142f47" text-anchor="start">Tensor de entrenamiento</text>
+<text x="630" y="518" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Desde cero</text>
+<rect x="781" y="503" width="246.0" height="18" rx="4" fill="#315eaa" stroke="none" stroke-width="1.5"/>
+<text x="1136" y="518" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">29,1 MiB</text>
+<text x="630" y="565" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Todos + pesos</text>
+<rect x="781" y="550" width="246.0" height="18" rx="4" fill="#7444a0" stroke="none" stroke-width="1.5"/>
+<text x="1136" y="565" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">29,1 MiB</text>
+<text x="630" y="612" font-size="16" font-weight="400" fill="#456176" text-anchor="start">Memoria + pesos</text>
+<rect x="781" y="597" width="49.2" height="18" rx="4" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="1136" y="612" font-size="15" font-weight="700" fill="#142f47" text-anchor="end">5,8 MiB</text>
+<text x="630" y="671" font-size="16" font-weight="700" fill="#08766f" text-anchor="start">Memoria frente a empezar de cero   -80,0 %</text>
+<rect x="42" y="733" width="1116" height="61" rx="12" fill="#152f46" stroke="none" stroke-width="1.5"/>
+<text x="63" y="770" font-size="15" font-weight="700" fill="#8fe4cf" text-anchor="start">PARA REVISAR</text>
+<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">Incluye generación local, ajuste, prueba y ONNX. Excluye red, inicio y creación del modelo base.</text>
+</svg>

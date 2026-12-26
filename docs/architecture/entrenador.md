@@ -79,7 +79,7 @@ python model-lab/neural/qa/replay.py render salida-qa --epochs 20 > ensayo-priva
 1. En **Red neuronal** abre un dataset más reciente. **Pesos iniciales** permite comenzar desde cero o elegir entre las últimas 100 revisiones completadas de versiones anteriores de la misma arquitectura, cuenta y modo. La opción de origen se vuelve a validar al poner el trabajo en cola. Si el dataset está ocupado, actualiza y reintenta.
 2. La [cola incremental](../../supabase/migrations/20261226053411_signalink_training_incremental_weights.sql) exige la misma extracción y muestreo. La versión nueva conserva cada toma anterior con su huella, glosa, persona, partición y revisión. Debe añadir al menos una toma de entrenamiento. Una persona no puede aparecer en grupos diferentes. Para corregir una etiqueta que invalida el origen, crea una base nueva con datos vigentes.
 3. El trabajador consulta el informe y descarga el ONNX de origen. Verifica identidad, revisión, SHA-256, arquitectura, dimensiones y valores finitos. Lee ocho tensores float32 del formato exportado por este entrenador. No ejecuta el grafo recibido. Reutiliza normalización, proyección y convolución. Alinea la capa de salida por glosa normalizada, incluso si la nueva clase cambia el orden alfabético. Inicializa solo las filas adicionales. Un exportador que cambie los nombres o formatos de los tensores requiere una adaptación comprobada.
-4. Se reinicia AdamW. La proyección y convolución se ajustan a 0,001 y el clasificador a 0,005. Se vuelven a presentar todas las tomas autorizadas de entrenamiento, incluidas las originales. Esto reduce el riesgo de olvido y mantiene el costo por época proporcional al volumen acumulado. Medir duración y calidad contra una ejecución desde cero antes de atribuirle ahorro. Un cambio importante del extractor o la distribución puede exigir recalcular la normalización desde una base nueva.
+4. Se reinicia AdamW. La proyección y convolución se ajustan a 0,001 y el clasificador a 0,005. Por defecto se vuelven a presentar todas las tomas autorizadas de entrenamiento, incluidas las originales. Se puede limitar el histórico con la [memoria representativa](#memoria-representativa). Esto reduce el riesgo de olvido y mantiene el costo por época proporcional al volumen acumulado. Medir duración y calidad contra una ejecución desde cero antes de atribuirle ahorro. Un cambio importante del extractor o la distribución puede exigir recalcular la normalización desde una base nueva.
 5. La [validación SQL](../../supabase/migrations/20261226053733_signalink_training_incremental_guard.sql) comprueba los recuentos por glosa, exactitud, alertas e identidad de la revisión de origen. El informe conserva su revisión y SHA-256. El servidor carece de las predicciones individuales para recalcular el F1. Si se retira la versión de origen se retiran las revisiones derivadas y se eliminan sus artefactos del servidor. Conservar un inventario privado de las copias descargadas.
 
 ### Lectura de la comparación
@@ -118,3 +118,47 @@ python model-lab/neural/qa/incremental_replay.py render r1 r2 > ensayo-increment
 ```
 
 Ejecutar el SQL generado completo solo en QA. No guardar ese archivo en Git. Para la prueba web configurar la cuenta desechable con ambas versiones sintéticas y sin historial, siguiendo las variables del ensayo de sesión anterior. Desde apps/web usar `SIGNALINK_INCREMENTAL=1 node qa/neural-live.mjs`. Ejecutar el trabajador con `--simulation` al recibir cada uno de los dos avisos `READY_FOR_WORKER`. Verificar los cierres de sesión y eliminar la cuenta y sus datos al terminar.
+
+## Memoria representativa
+
+![Selección por persona y región](figures/G-memoria.svg)
+
+En **Red neuronal** elige un origen en **Pesos iniciales**. En **Tomas anteriores** puedes conservar el histórico completo o elegir la memoria y definir **Máximo por seña** entre 1 y 64. El modo completo sigue siendo el predeterminado. El límite es por seña anterior y por actualización, no por participante. Los datos retirados dejan de estar disponibles.
+
+El [selector](../../model-lab/neural/rehearsal.py) reconstruye la memoria con los resúmenes autorizados de ambas versiones. Dentro de cada seña selecciona primero a la persona con menos apariciones en la memoria de esa seña, luego la región menos representada y por último el menor SHA-256. Esta regla estable es una aproximación a la diversidad demográfica. Puede omitir variantes de movimiento, expresiones o personas cuando el límite es bajo. La selección se calcula de nuevo en cada revisión y una toma omitida puede volver a entrar. No se guarda otra colección de vectores.
+
+Se conservan todas las tomas nuevas, incluso las que corresponden a señas conocidas, y todas las de validación y prueba. La [lectura selectiva](../../supabase/migrations/20261226141933_signalink_training_replay.sql) devuelve hasta 32 secuencias por llamada. Mantiene el orden solicitado y comprueba cuenta, trabajo en ejecución, vigencia, fuentes y autorización de cada toma. La base verifica las cantidades declaradas. La huella del conjunto de entrenamiento es una declaración del trabajador. El servidor no observa cada actualización de pesos.
+
+El JSON conserva en `train` el total disponible. `replay.used` cuenta las tomas realmente utilizadas en cada época. `selection_sha256` identifica el conjunto ordenado de hashes de esas tomas y `dataset_sha256` resume el contenido leído, incluidos validación y prueba. La tarjeta del panel mide las épocas, validación y copia del mejor estado. Excluye las consultas de estado anteriores a cada época, la lectura, la preparación y la exportación.
+
+### Resultados en CPU
+
+![Comparación del tiempo y la memoria de las tres estrategias](figures/H-recursos.svg)
+
+| Mediana de tres ejecuciones | Desde cero | Pesos y todos los datos | Pesos y memoria |
+|---|---:|---:|---:|
+| Tiempo local total | 2,093 s | 1,967 s | 0,622 s |
+| Tiempo de CPU acumulado | 3,557 s | 3,321 s | 1,051 s |
+| Máximo residente del proceso | 382,9 MiB | 382,9 MiB | 336,0 MiB |
+| Tensor de entrenamiento | 29,06 MiB | 29,06 MiB | 5,81 MiB |
+| Secuencias leídas | 2 040 | 2 040 | 568 |
+| Pasos de optimización | 696 | 696 | 144 |
+| Exactitud y F1 macro sintéticos | 1 y 1 | 1 y 1 | 1 y 1 |
+
+Con 16 ejemplos anteriores por seña, el tiempo local bajó un **70,3 %** frente a empezar de cero y un **68,4 %** frente a usar pesos con todos los datos. La CPU acumulada bajó un 70,5 % y el pico residente un 12,2 % frente a empezar de cero. El tensor de entrenamiento se redujo un 80 %. El proceso también usa memoria para PyTorch, ONNX, el optimizador y las muestras reservadas. Se solicitaron 72,2 % menos secuencias. Los metadatos y las llamadas tienen su propio costo. No se midieron bytes reales de red, latencia de Supabase ni costos monetarios.
+
+**Método.** Linux x86-64, Python 3.12, PyTorch 2.6.0 CPU, dos hilos, lotes de 32 y 12 épocas. El [ensayo](../../model-lab/neural/benchmark_replay.py) alterna el orden de las tres estrategias en tres rondas con procesos independientes. Cada proceso realiza un calentamiento corto y descarta sus pesos. La medición incluye selección, carga de los pesos cuando procede, generación local de características, preparación, entrenamiento, evaluación y exportación verificada. Excluye el arranque, el calentamiento y la creación única de la base. El pico VmHWM abarca toda la vida del proceso, incluido el calentamiento. [Resultados de cada ejecución](replay-benchmark.json).
+
+Las diez clases artificiales son fáciles de separar. Todos los métodos acertaron las 100 pruebas. Esta prueba mide costo computacional y comprueba el funcionamiento del flujo. Para decidir el límite real, medir con participantes independientes, diferentes regiones y clases difíciles. Elegir el límite en validación y reservar una prueba externa. Una regresión por seña requiere inspección aunque mejore el promedio.
+
+### Reproducir de forma aislada
+
+Con las dependencias del entrenador y desde la raíz, usar directorios de salida nuevos. La última orden utiliza las versiones sintéticas del ensayo incremental anterior y su modelo r1.
+
+```sh
+python -m unittest discover -s model-lab/neural
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=2 python model-lab/neural/benchmark_replay.py medicion
+python model-lab/neural/worker.py --simulation --fixture entrada/v2.json --previous-fixture entrada/v1.json --parent r1 --epochs 12 --replay-limit 2 --out memoria
+```
+
+El caso pequeño emplea 6 de las 18 tomas históricas y las 6 nuevas. El grupo de prueba conserva sus 8 secuencias. Los dos modos hacen un solo paso por época porque caben en un lote. No extrapolar el ahorro del ensayo grande a esa escala.

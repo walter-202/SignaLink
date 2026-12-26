@@ -11,6 +11,7 @@ import time
 from urllib.parse import urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
+from rehearsal import select_replay
 from train_lsb import SCHEMA, require, train
 
 
@@ -90,15 +91,28 @@ def process(db, simulation):
         header = db.rpc("studio_training_summary", p_version=version)
         require(header and header["version"] == version and header["synthetic"] is simulation,
                 "Versión no disponible")
-        expected = {r["sha256"]: r for r in header["samples"]}
-        require(1 <= len(expected) <= 10000 and len(expected) == len(header["samples"]),
+        parent = read_parent(db, job)
+        samples, replay = header["samples"], None
+        if job.get("replay_limit") is not None:
+            require(parent is not None, "Se necesita la revisión de origen")
+            prior = db.rpc("studio_training_summary", p_version=parent[1]["dataset"])
+            require(prior and prior["synthetic"] is simulation and prior["version"] == parent[1]["dataset"],
+                    "Versión de origen no disponible")
+            samples, replay = select_replay(prior["samples"], samples, job["replay_limit"])
+        expected = {r["sha256"]: r for r in samples}
+        require(1 <= len(expected) <= 10000 and len(expected) == len(samples),
                 "Tamaño de versión inválido")
 
         def rows():
-            for offset in range(0, len(header["samples"]), 32):
+            for offset in range(0, len(samples), 32):
                 pulse()
-                page = db.rpc("studio_sample_page", p_version=version, p_offset=offset, p_limit=32)
-                require(len(page) == min(32, len(header["samples"])-offset), "Página incompleta")
+                if replay is None:
+                    page = db.rpc("studio_sample_page", p_version=version, p_offset=offset, p_limit=32)
+                else:
+                    hashes = [s["sha256"] for s in samples[offset:offset+32]]
+                    page = db.rpc("studio_nn_selected_page", p_id=job_id, p_hashes=hashes)
+                    require([s["sha256"] for s in page] == hashes, "Selección inconsistente")
+                require(len(page) == min(32, len(samples)-offset), "Página incompleta")
                 for row in page:
                     ref = expected.pop(row["sha256"], None)
                     require(ref and all(ref[k] == row[k] for k in ("gloss", "participant", "split")),
@@ -107,7 +121,7 @@ def process(db, simulation):
             require(not expected, "Faltan muestras")
 
         payload, metrics = train(rows(), job["epochs"], version=version, synthetic=simulation,
-                                 pulse=pulse, parent=read_parent(db, job))
+                                 pulse=pulse, parent=parent, replay=replay)
         pulse(True)
         metrics.update(revision=job["revision"], epochs=job["epochs"])
         db.rpc("studio_nn_finish", p_id=job_id, p_metrics=metrics,
@@ -135,7 +149,12 @@ def main():
     parser.add_argument("--out", type=Path)
     parser.add_argument("--epochs", type=int, default=20, help="Solo para ensayo local")
     parser.add_argument("--parent", type=Path, help="Carpeta de ensayo con model.onnx y metrics.json")
+    parser.add_argument("--previous-fixture", type=Path, help="Dataset artificial de la base")
+    parser.add_argument("--replay-limit", type=int, help="Tomas anteriores por seña (1 a 64)")
     args = parser.parse_args()
+    if args.previous_fixture is not None or args.replay_limit is not None:
+        if not (args.fixture and args.parent and args.previous_fixture and args.replay_limit is not None):
+            parser.error("Para memoria local usa --parent, --fixture, --previous-fixture y --replay-limit")
     if args.parent and not args.fixture:
         parser.error("--parent solo se usa con --fixture, la cola especifica su propio origen")
     if args.fixture:
@@ -147,8 +166,16 @@ def main():
         if args.parent:
             parent = ((args.parent / "model.onnx").read_bytes(),
                       json.loads((args.parent / "metrics.json").read_text(encoding="utf8")))
-        model, metrics = train(data["samples"], args.epochs, version=data["version"],
-                               synthetic=True, parent=parent)
+        samples, replay = data["samples"], None
+        if args.previous_fixture:
+            prior = json.loads(args.previous_fixture.read_text(encoding="utf8"))
+            require(prior["schema"] == SCHEMA and prior["synthetic"] is True
+                    and prior["trainingAllowed"] is False and prior["version"] == parent[1]["dataset"]
+                    and all(prior[k] == data[k] for k in ("extractor", "sampling")),
+                    "Base de ensayo incompatible")
+            samples, replay = select_replay(prior["samples"], samples, args.replay_limit)
+        model, metrics = train(samples, args.epochs, version=data["version"],
+                               synthetic=True, parent=parent, replay=replay)
         metrics.update(revision=parent[1]["revision"]+1 if parent else 1, epochs=args.epochs)
         args.out.mkdir(parents=True, exist_ok=False)
         (args.out / "model.onnx").write_bytes(model)

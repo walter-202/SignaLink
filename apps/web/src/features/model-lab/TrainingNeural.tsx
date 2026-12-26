@@ -12,6 +12,8 @@ type Comparison = {
  regressed:boolean; regressions:string[];
 };
 type Metrics = {
+ replay?:{limit:number;available:number;retained:number;added:number;used:number;selection_sha256:string};
+ resources?:{steps:number;train_tensor_bytes:number;fit_ms:number;cpu_ms:number};
  comparison?:Comparison; parent_revision?:number; parent_sha256?:string;
  history?:{epoch:number;train_loss:number;val_loss:number}[];
  best_epoch?:number; f1_by_label?:number[];
@@ -160,6 +162,41 @@ function Curve({m}:{m:Metrics}){
  </figure>;
 }
 
+function ReplaySummary({m}:{m:Metrics}){
+ const r=m.replay;
+ if(!r)return null;
+ if(!count(r.limit,64)||!r.limit||!count(r.available,m.train)||!count(r.retained,r.available)||
+   !r.retained||!count(r.added,m.train)||!r.added||r.available+r.added!==m.train||
+   r.used!==r.retained+r.added||!/^[0-9a-f]{64}$/.test(r.selection_sha256))
+  return <p role="alert">Recuento de memoria inválido. Revisa el informe del entrenamiento.</p>;
+ return <section className="nn-memory" data-testid="nn-replay">
+  <h3>Memoria representativa · {r.used} de {m.train} tomas</h3>
+  <p>Se usaron {r.retained} de {r.available} tomas anteriores. Tomas nuevas incluidas · {r.added}.
+   Límite por seña anterior · {r.limit}.</p>
+  <meter min={0} max={m.train} value={r.used} aria-label="Tomas de entrenamiento utilizadas"/>
+  <p>{r.used===m.train?"Todas las tomas caben en el límite elegido.":
+    pct((m.train-r.used)/m.train)+" menos tomas por época frente al conjunto completo."}</p>
+ </section>;
+}
+
+function Resources({m}:{m:Metrics}){
+ const r=m.resources;
+ if(!r||!count(r.steps,Number.MAX_SAFE_INTEGER)||!r.steps||
+    !count(r.train_tensor_bytes,Number.MAX_SAFE_INTEGER)||!r.train_tensor_bytes||
+    ![r.fit_ms,r.cpu_ms].every(n=>Number.isFinite(n)&&n>=0))return null;
+ const fmt=(n:number)=>n.toLocaleString("es-BO",{maximumFractionDigits:2});
+ return <section data-testid="nn-resources">
+  <h3>Recursos del ajuste</h3>
+  <dl className="nn-grid nn-resources">
+   <div><dt>Tiempo transcurrido</dt><dd>{fmt(r.fit_ms)} ms</dd></div>
+   <div><dt>Tiempo de CPU</dt><dd>{fmt(r.cpu_ms)} ms</dd></div>
+   <div><dt>Pasos del optimizador</dt><dd>{fmt(r.steps)}</dd></div>
+   <div><dt>Tensor de entrenamiento</dt><dd>{fmt(r.train_tensor_bytes/1024)} KiB</dd></div>
+  </dl>
+  <p>La CPU suma el tiempo de los hilos. El tensor es solo una parte de la memoria del proceso.</p>
+ </section>;
+}
+
 function Measurements({m}:{m:Metrics}){
  return <>
   <dl className="nn-grid">
@@ -169,7 +206,8 @@ function Measurements({m}:{m:Metrics}){
    <div><dt>Diferencia máx. ONNX</dt><dd>{m.parity_max_abs.toExponential(2)}</dd></div>
   </dl>
   <Curve m={m}/>
-  <p>Entrenamiento · {m.train} &nbsp; Validación · {m.validation} &nbsp; Prueba · {m.test}</p>
+  <p>Entrenamiento disponible · {m.train} &nbsp; Validación · {m.validation} &nbsp; Prueba · {m.test}</p>
+  <Resources m={m}/>
  </>;
 }
 
@@ -178,6 +216,8 @@ export default function TrainingNeural({data}:{data:Dataset}){
  const [epochs,setEpochs]=useState("10");
  const [parents,setParents]=useState<Parent[]>([]);
  const [parentId,setParentId]=useState("");
+ const [memory,setMemory]=useState("all");
+ const [limit,setLimit]=useState("8");
  const [parentError,setParentError]=useState(false);
  const [jobs,setJobs]=useState<Job[]>([]);
  const [cursor,go]=useState({page:0});
@@ -229,7 +269,9 @@ export default function TrainingNeural({data}:{data:Dataset}){
  const valid=Number.isInteger(+epochs)&&+epochs>=1&&+epochs<=30;
  const disabled=busy||loading;
  const missingParent=!!parentId&&!parents.some(p=>p.id===parentId);
- const blocked=disabled||!ready||!!reason||!valid||active||page>0||missingParent;
+ const replay=!!parentId&&memory==="replay";
+ const validLimit=!replay||(Number.isInteger(+limit)&&+limit>=1&&+limit<=64);
+ const blocked=!validLimit||disabled||!ready||!!reason||!valid||active||page>0||missingParent;
  function refresh(next=page){load(true);tell("");go({page:next})}
  async function action(kind:"queue"|"cancel"|"download"){
   if(disabled||!ready)return;
@@ -245,6 +287,7 @@ export default function TrainingNeural({data}:{data:Dataset}){
    const db=createClient();
    const args={p_version:data.version,p_epochs:+epochs};
    const result=kind==="cancel"?await db.rpc("studio_nn_cancel",{p_id:job?.id})
+    :replay?await db.rpc("studio_nn_enqueue_replay",{...args,p_parent_id:parentId,p_limit:+limit})
     :parentId?await db.rpc("studio_nn_enqueue_incremental",{...args,p_parent_id:parentId})
     :await db.rpc("studio_nn_enqueue",args);
    if(result.error)throw Error();
@@ -268,12 +311,23 @@ export default function TrainingNeural({data}:{data:Dataset}){
   <p>El entrenamiento se ejecuta fuera del navegador. Actualiza para ver el progreso. El modelo de Atención sigue igual.</p>
   <div className="nn-form">
    <label className="nn-base">Pesos iniciales
-    <select aria-label="Pesos iniciales" disabled={disabled||!ready} value={parentId} onChange={e=>{setParentId(e.target.value);warn("");tell("")}}>
+    <select aria-label="Pesos iniciales" disabled={disabled||!ready} value={parentId} onChange={e=>{setParentId(e.target.value);setMemory("all");warn("");tell("")}}>
      <option value="">Desde cero</option>
      {missingParent&&<option disabled value={parentId}>Base no disponible</option>}
      {parents.map(p=><option key={p.id} value={p.id}>Revisión {p.revision} · Dataset v{p.version}</option>)}
     </select>
    </label>
+   {parentId&&<label className="nn-sampling">Tomas anteriores
+    <select aria-label="Tomas anteriores" value={memory} disabled={disabled||missingParent}
+      onChange={e=>{setMemory(e.target.value);warn("");tell("")}}>
+     <option value="all">Todas</option>
+     <option value="replay">Memoria representativa</option>
+    </select>
+   </label>}
+   {replay&&<label className="nn-quota">Máximo por seña
+    <input type="number" min={1} max={64} step={1} value={limit} aria-invalid={!validLimit}
+      disabled={disabled||missingParent} onChange={e=>setLimit(e.target.value)}/>
+   </label>}
    <label>Épocas
     <input type="number" min={1} max={30} step={1} disabled={disabled} value={epochs}
       aria-invalid={!valid} onChange={e=>setEpochs(e.target.value)}/>
@@ -282,10 +336,12 @@ export default function TrainingNeural({data}:{data:Dataset}){
   </div>
   {ready&&(parentError?<p role="alert">No se pudieron consultar las revisiones base. Actualiza los trabajos.</p>:
    missingParent?<p role="alert">La revisión base ya no está disponible. Elige otra opción.</p>:
+   replay?<p>Se seleccionan ejemplos de cada seña anterior hasta el máximo indicado. Se incluyen todas las tomas nuevas de entrenamiento. Validación y prueba se mantienen completas.</p>:
    parentId?<p>Entrenamiento incremental · Incluye las señas anteriores y las nuevas. Cada participante debe seguir en su grupo original.</p>:
    !parents.length?<p>Para reutilizar pesos necesitas una revisión compatible de un dataset anterior.</p>:
    parents.length===100?<p>Se muestran las 100 revisiones base más recientes.</p>:null)}
   {reason&&<p>{reason}</p>}
+  {!validLimit&&<p role="alert">Elige de 1 a 64 tomas por seña, en números enteros.</p>}
   {!valid&&<p role="alert">Elige un número entero de 1 a 30.</p>}
   {page>0&&<button disabled={disabled} onClick={()=>refresh(0)}>Volver a los últimos trabajos</button>}
   {warning&&<p role="alert">{warning}</p>}
@@ -304,6 +360,7 @@ export default function TrainingNeural({data}:{data:Dataset}){
    {job.status==="failed"&&<p role="alert">Falló el trabajo. {job.error||"Revisa los datos y el proceso de entrenamiento."}</p>}
    {job.status==="withdrawn"&&<p>Este resultado fue retirado. La descarga ya no está disponible.</p>}
    {job.status==="succeeded"&&job.metrics&&job.model_sha256&&<>
+    <ReplaySummary m={job.metrics}/>
     {(job.parent_id||job.metrics.comparison)&&<ComparisonPanel m={job.metrics} revision={job.revision}/>}
     {job.parent_id&&<h3>Resultado global · todas las señas</h3>}
     <Measurements m={job.metrics}/>
@@ -313,6 +370,7 @@ export default function TrainingNeural({data}:{data:Dataset}){
     </div>
     <details><summary>Ver SHA-256 y orden de las {job.metrics.labels.length} etiquetas</summary>
      <code>{job.model_sha256}</code>
+     {typeof job.metrics.replay?.selection_sha256==="string"&&<>SHA-256 de la selección<code>{job.metrics.replay.selection_sha256}</code></>}
      {typeof job.metrics.parent_sha256==="string"&&<>SHA-256 de la base<code>{job.metrics.parent_sha256}</code></>}<ol start={0}>{job.metrics.labels.map((label,i)=><li key={i}>{label}{Array.isArray(job.metrics?.f1_by_label)&&Number.isFinite(job.metrics.f1_by_label[i])&&" · F1 "+pct(job.metrics.f1_by_label[i])}</li>)}</ol>
     </details>
    </>}

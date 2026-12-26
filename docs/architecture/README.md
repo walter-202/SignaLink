@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexos G y H · Memoria representativa](entrenador.md#memoria-representativa)** · [Selección](figures/G-memoria.svg) · [Tiempos y memoria](figures/H-recursos.svg)
+
 **[Anexos E y F · Ajuste incremental](entrenador.md#ajuste-incremental)** · [Reutilización de pesos](figures/E-pesos.svg) · [Regresiones por seña](figures/F-regresiones.svg)
 
 **[Anexos C y D · Entrenador PyTorch y métricas](entrenador.md)** · [Cola y exportación](figures/C-entrenador.svg) · [Red temporal](figures/D-red-temporal.svg)

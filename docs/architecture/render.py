@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEF'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGH'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -198,7 +198,7 @@ triplet(-4,'E-pesos','Cómo se reutilizan los pesos de una revisión',
  ('Normalización','Conservar la media|y escala de r1',0),('Capas comunes','Proyección 138 → 16|convolución 16 → 16',1),('Salida 96 → 4','Copiar filas A, B y C|por nombre de glosa',3),('Nueva fila D','Inicializar pesos|y sesgo con semilla',2)]),
  ('C   /   AJUSTAR Y REGISTRAR   ·   SIN MEZCLAR PARTICIPANTES ENTRE GRUPOS',[
  ('24 para aprender','18 anteriores y 6 de D|AdamW reiniciado',1),('Tasas de ajuste','0,001 capas comunes|0,005 clasificador',3),('8 para validar','Conservar la época|de menor pérdida',0),('Guardar r2','ONNX y métricas|revisión y hash de r1',1)])],
- 'El costo por época crece con el dataset. Medir tiempo y calidad frente a empezar desde cero.')
+ 'La opción de memoria limita las tomas históricas por seña. Ver anexos G y H.')
 
 triplet(-5,'F-regresiones','Cómo saber si se olvidó una seña',
  'Ejemplo sintético de la prueba de regresión. El total de aciertos puede ocultar una caída por clase.',[
@@ -209,3 +209,35 @@ triplet(-5,'F-regresiones','Cómo saber si se olvidó una seña',
  ('C   /   REVISAR   ·   DECISIÓN HUMANA',[
  ('Otras alertas','Caída de exactitud|o de F1 macro',4),('Clase nueva C','1 de 1 por separado|sin referencia previa',3),('Revisión','Verificar etiquetas|y diversidad de tomas',2),('Atención','El clasificador v4|sigue activo',0)])],
  'Una alerta pide revisión. Para decidir una publicación hacen falta datos externos y validación en LSB.')
+
+triplet(-6,'G-memoria','Qué ejemplos vuelven a entrenar la red',
+ 'Ejemplo local con ocho señas conocidas y dos nuevas. El límite se aplica solo al entrenamiento anterior.',[
+ ('A   /   LEER METADATOS ANTES DE DESCARGAR SECUENCIAS',[
+ ('Revisión inicial','1 600 de entrenamiento|8 señas × 200 tomas',0),('Nueva versión','240 tomas adicionales|de las 10 señas',1),('Control','Separar personas|sin cambiar de grupo',3),('Reservar','100 de validación|100 de prueba',2)]),
+ ('B   /   MEMORIA   ·   RECONSTRUIR LA SELECCIÓN POR SEÑA',[
+ ('Ordenar','Priorizar personas|menos representadas',0),('Desempatar','Región menos usada|y luego huella de toma',1),('Límite de 16','Conservar 128 de 1 600|ejemplos anteriores',3),('Agregar lo nuevo','128 + 240 = 368|tomas por época',0)]),
+ ('C   /   AJUSTAR Y EVALUAR   ·   MANTENER LOS MISMOS CONTROLES',[
+ ('Lectura selectiva','368 + 100 + 100|hasta 32 por página',1),('PyTorch','Reutilizar los pesos|144 pasos en 12 épocas',0),('Comparar','Revisar aciertos de|las 8 señas previas',3),('Auditar','Registrar la política,|el límite y la huella',2)])],
+ 'La diversidad de participantes y regiones no garantiza cubrir todas las variantes de movimiento.')
+
+import json
+stats=json.loads((out.parent/'replay-benchmark.json').read_text(encoding='utf8'))['medians']
+begin(-7,'Costo de procesar la misma actualización',
+ 'Medianas de tres ejecuciones por método en CPU. Datos sintéticos y 12 épocas. Menor es mejor.')
+for i,(key,label,unit) in enumerate([
+ ('elapsed_ms','Tiempo transcurrido','ms'),('total_cpu_ms','Tiempo de CPU','ms'),
+ ('peak_rss_mib','Pico de memoria del proceso','MiB'),('train_tensor_bytes','Tensor de entrenamiento','MiB')]):
+ x,y=46+566*(i%2),170+272*(i//2)
+ box(x,y,542,252,'white','#d4e3e7')
+ txt(x+18,y+35,label,21,ink,True)
+ top=max(row[key] for row in stats.values())
+ for j,(mode,name) in enumerate([('scratch','Desde cero'),('full','Todos + pesos'),('memory','Memoria + pesos')]):
+  value=stats[mode][key]
+  py=y+76+j*47
+  txt(x+18,py,name,16,muted)
+  box(x+169,py-15,246*value/top,18,colors[[1,3,0][j]],r=4)
+  val=value/(1048576 if key=='train_tensor_bytes' else 1)
+  txt(x+524,py,f'{val:.1f} {unit}'.replace('.',','),15,ink,True,'end')
+ change=100*(stats['memory'][key]/stats['scratch'][key]-1)
+ txt(x+18,y+229,f'Memoria frente a empezar de cero   {change:+.1f} %'.replace('.',','),16,colors[0],True)
+finish('H-recursos','Incluye generación local, ajuste, prueba y ONNX. Excluye red, inicio y creación del modelo base.')

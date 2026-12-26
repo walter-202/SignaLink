@@ -1,0 +1,756 @@
+{
+  "epochs": 12,
+  "limit": 16,
+  "rounds": 3,
+  "medians": {
+    "scratch": {
+      "elapsed_ms": 2093.0721189999986,
+      "total_cpu_ms": 3557.008806,
+      "peak_rss_mib": 382.8515625,
+      "loaded": 2040,
+      "used": 1840,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "parity_max_abs": 7.62939453125e-06,
+      "steps": 696,
+      "train_tensor_bytes": 30470400,
+      "fit_ms": 1420.645,
+      "cpu_ms": 2827.821
+    },
+    "full": {
+      "elapsed_ms": 1967.1330640001088,
+      "total_cpu_ms": 3321.2618239999997,
+      "peak_rss_mib": 382.91796875,
+      "loaded": 2040,
+      "used": 1840,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "parity_max_abs": 1.9073486328125e-05,
+      "steps": 696,
+      "train_tensor_bytes": 30470400,
+      "fit_ms": 1305.495,
+      "cpu_ms": 2611.093
+    },
+    "memory": {
+      "elapsed_ms": 621.7501690000518,
+      "total_cpu_ms": 1050.9159760000007,
+      "peak_rss_mib": 335.9765625,
+      "loaded": 568,
+      "used": 368,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "parity_max_abs": 1.9073486328125e-05,
+      "steps": 144,
+      "train_tensor_bytes": 6094080,
+      "fit_ms": 391.127,
+      "cpu_ms": 783.158
+    }
+  },
+  "trials": [
+    {
+      "mode": "scratch",
+      "elapsed_ms": 2093.0721189999986,
+      "total_cpu_ms": 3557.008806,
+      "peak_rss_mib": 382.8125,
+      "loaded": 2040,
+      "used": 1840,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1_by_label": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "comparison": null,
+      "parity_max_abs": 7.62939453125e-06,
+      "sha256": "a2201324dd4d3e62c287097f11491b27e06ad6fb8c66088e6b08fed0f3df8d3a",
+      "steps": 696,
+      "train_tensor_bytes": 30470400,
+      "fit_ms": 1420.645,
+      "cpu_ms": 2838.058
+    },
+    {
+      "mode": "full",
+      "elapsed_ms": 1740.7291600000008,
+      "total_cpu_ms": 2873.1841719999993,
+      "peak_rss_mib": 382.91796875,
+      "loaded": 2040,
+      "used": 1840,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1_by_label": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "comparison": {
+        "samples": 80,
+        "before": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "after": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "classes": [
+          {
+            "label": "QA-0",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-1",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-2",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-3",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-4",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-5",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-6",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-7",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          }
+        ],
+        "new_classes": [
+          {
+            "label": "QA-8",
+            "n": 10,
+            "correct": 10
+          },
+          {
+            "label": "QA-9",
+            "n": 10,
+            "correct": 10
+          }
+        ],
+        "regressions": [],
+        "regressed": false
+      },
+      "parity_max_abs": 1.9073486328125e-05,
+      "sha256": "bc1390c3877c65569f65257f33cee7a7544466f84b45967357a9cedcb0e00d3f",
+      "steps": 696,
+      "train_tensor_bytes": 30470400,
+      "fit_ms": 1091.08,
+      "cpu_ms": 2178.062
+    },
+    {
+      "mode": "memory",
+      "elapsed_ms": 583.8898380000046,
+      "total_cpu_ms": 993.3899349999997,
+      "peak_rss_mib": 336.1171875,
+      "loaded": 568,
+      "used": 368,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1_by_label": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "comparison": {
+        "samples": 80,
+        "before": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "after": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "classes": [
+          {
+            "label": "QA-0",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-1",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-2",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-3",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-4",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-5",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-6",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-7",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          }
+        ],
+        "new_classes": [
+          {
+            "label": "QA-8",
+            "n": 10,
+            "correct": 10
+          },
+          {
+            "label": "QA-9",
+            "n": 10,
+            "correct": 10
+          }
+        ],
+        "regressions": [],
+        "regressed": false
+      },
+      "parity_max_abs": 1.9073486328125e-05,
+      "sha256": "241b81aa3720ff2e1251cfa624dacc5aa3abaed3c9eb0de96b03eafa03f7e23e",
+      "steps": 144,
+      "train_tensor_bytes": 6094080,
+      "fit_ms": 367.047,
+      "cpu_ms": 731.045
+    },
+    {
+      "mode": "full",
+      "elapsed_ms": 2062.8956030000154,
+      "total_cpu_ms": 3429.2718949999994,
+      "peak_rss_mib": 382.828125,
+      "loaded": 2040,
+      "used": 1840,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1_by_label": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "comparison": {
+        "samples": 80,
+        "before": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "after": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "classes": [
+          {
+            "label": "QA-0",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-1",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-2",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-3",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-4",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-5",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-6",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-7",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          }
+        ],
+        "new_classes": [
+          {
+            "label": "QA-8",
+            "n": 10,
+            "correct": 10
+          },
+          {
+            "label": "QA-9",
+            "n": 10,
+            "correct": 10
+          }
+        ],
+        "regressions": [],
+        "regressed": false
+      },
+      "parity_max_abs": 1.9073486328125e-05,
+      "sha256": "bc1390c3877c65569f65257f33cee7a7544466f84b45967357a9cedcb0e00d3f",
+      "steps": 696,
+      "train_tensor_bytes": 30470400,
+      "fit_ms": 1321.12,
+      "cpu_ms": 2640.417
+    },
+    {
+      "mode": "memory",
+      "elapsed_ms": 621.7501690000518,
+      "total_cpu_ms": 1050.9159760000007,
+      "peak_rss_mib": 335.96484375,
+      "loaded": 568,
+      "used": 368,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1_by_label": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "comparison": {
+        "samples": 80,
+        "before": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "after": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "classes": [
+          {
+            "label": "QA-0",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-1",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-2",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-3",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-4",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-5",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-6",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-7",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          }
+        ],
+        "new_classes": [
+          {
+            "label": "QA-8",
+            "n": 10,
+            "correct": 10
+          },
+          {
+            "label": "QA-9",
+            "n": 10,
+            "correct": 10
+          }
+        ],
+        "regressions": [],
+        "regressed": false
+      },
+      "parity_max_abs": 1.9073486328125e-05,
+      "sha256": "241b81aa3720ff2e1251cfa624dacc5aa3abaed3c9eb0de96b03eafa03f7e23e",
+      "steps": 144,
+      "train_tensor_bytes": 6094080,
+      "fit_ms": 391.127,
+      "cpu_ms": 783.158
+    },
+    {
+      "mode": "scratch",
+      "elapsed_ms": 1959.9317919999066,
+      "total_cpu_ms": 3269.6287300000004,
+      "peak_rss_mib": 382.9453125,
+      "loaded": 2040,
+      "used": 1840,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1_by_label": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "comparison": null,
+      "parity_max_abs": 7.62939453125e-06,
+      "sha256": "a2201324dd4d3e62c287097f11491b27e06ad6fb8c66088e6b08fed0f3df8d3a",
+      "steps": 696,
+      "train_tensor_bytes": 30470400,
+      "fit_ms": 1263.261,
+      "cpu_ms": 2526.328
+    },
+    {
+      "mode": "memory",
+      "elapsed_ms": 713.8164159998723,
+      "total_cpu_ms": 1201.3228680000007,
+      "peak_rss_mib": 335.9765625,
+      "loaded": 568,
+      "used": 368,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1_by_label": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "comparison": {
+        "samples": 80,
+        "before": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "after": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "classes": [
+          {
+            "label": "QA-0",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-1",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-2",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-3",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-4",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-5",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-6",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-7",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          }
+        ],
+        "new_classes": [
+          {
+            "label": "QA-8",
+            "n": 10,
+            "correct": 10
+          },
+          {
+            "label": "QA-9",
+            "n": 10,
+            "correct": 10
+          }
+        ],
+        "regressions": [],
+        "regressed": false
+      },
+      "parity_max_abs": 1.9073486328125e-05,
+      "sha256": "241b81aa3720ff2e1251cfa624dacc5aa3abaed3c9eb0de96b03eafa03f7e23e",
+      "steps": 144,
+      "train_tensor_bytes": 6094080,
+      "fit_ms": 451.818,
+      "cpu_ms": 903.835
+    },
+    {
+      "mode": "scratch",
+      "elapsed_ms": 2206.7469119999714,
+      "total_cpu_ms": 3663.955589,
+      "peak_rss_mib": 382.8515625,
+      "loaded": 2040,
+      "used": 1840,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1_by_label": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "comparison": null,
+      "parity_max_abs": 7.62939453125e-06,
+      "sha256": "a2201324dd4d3e62c287097f11491b27e06ad6fb8c66088e6b08fed0f3df8d3a",
+      "steps": 696,
+      "train_tensor_bytes": 30470400,
+      "fit_ms": 1420.807,
+      "cpu_ms": 2827.821
+    },
+    {
+      "mode": "full",
+      "elapsed_ms": 1967.1330640001088,
+      "total_cpu_ms": 3321.2618239999997,
+      "peak_rss_mib": 383.5078125,
+      "loaded": 2040,
+      "used": 1840,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "f1_by_label": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "comparison": {
+        "samples": 80,
+        "before": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "after": {
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        "classes": [
+          {
+            "label": "QA-0",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-1",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-2",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-3",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-4",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-5",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-6",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          },
+          {
+            "label": "QA-7",
+            "n": 10,
+            "before": 10,
+            "after": 10
+          }
+        ],
+        "new_classes": [
+          {
+            "label": "QA-8",
+            "n": 10,
+            "correct": 10
+          },
+          {
+            "label": "QA-9",
+            "n": 10,
+            "correct": 10
+          }
+        ],
+        "regressions": [],
+        "regressed": false
+      },
+      "parity_max_abs": 1.9073486328125e-05,
+      "sha256": "bc1390c3877c65569f65257f33cee7a7544466f84b45967357a9cedcb0e00d3f",
+      "steps": 696,
+      "train_tensor_bytes": 30470400,
+      "fit_ms": 1305.495,
+      "cpu_ms": 2611.093
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import torch
 
 from train_lsb import TemporalNet, comparison, prepare, resample, restore_parent, train
 import worker
+from rehearsal import select_replay
 
 
 def fixture():
@@ -126,6 +127,51 @@ class Checks(unittest.TestCase):
                             torch.arange(2), torch.arange(2))
         self.assertFalse(stable["regressed"])
         self.assertEqual(stable["new_classes"], [])
+
+    def test_replay_is_balanced_and_order_independent(self):
+        old = fixture()
+        old[2].update(participant=old[0]["participant"])
+        old[4].update(region="LP")
+        old[7].update(region="LP")
+        # A new example of an existing sign also bypasses the historical cap.
+        extra = [{**old[i], "sha256": f"{i+60:064x}"} for i in (0, 32, 34)]
+        current = old + extra
+        rows, meta = select_replay(old, current, 2)
+        self.assertEqual((meta["available"], meta["retained"], meta["added"], meta["used"]),
+                         (32, 4, 1, 5))
+        self.assertEqual(len(rows), 11)
+        self.assertTrue(all(r in rows for r in extra + old[-4:]))
+        for label in ("A", "B"):
+            picked = [r for r in rows if r in old[:32] and r["gloss"] == label]
+            self.assertEqual(len({r["participant"] for r in picked}), 2)
+            self.assertEqual({r.get("region", "BO") for r in picked}, {"LP", "BO"})
+        reverse, other = select_replay(old[::-1], current[::-1], 2)
+        self.assertEqual(meta, other)
+        self.assertEqual(rows, reverse[::-1])
+        self.assertEqual(select_replay(old, current, 64)[0], current)
+        for limit in (0, True, 2.5, 65):
+            with self.assertRaises(ValueError):
+                select_replay(old, current, limit)
+        for bad in (old, current[1:], current+[old[0]],
+                    current+[{**old[-1], "participant":old[0]["participant"], "sha256":"f"*64}],
+                    [{**old[0], "gloss":"C"}]+current[1:]):
+            with self.assertRaises(ValueError):
+                select_replay(old, bad, 1)
+
+    def test_replay_keeps_test_and_reduces_optimizer_work(self):
+        old = fixture()
+        model, base = train(old, 1, version=1, synthetic=True)
+        base.update(revision=1)
+        current = old + [{**old[0], "sha256":"e"*64}]
+        rows, replay = select_replay(old, current, 1)
+        _, saved = train(rows, 2, version=2, synthetic=True, parent=(model,base), replay=replay)
+        _, full = train(current, 2, version=2, synthetic=True, parent=(model,base))
+        self.assertEqual(saved["train"], full["train"])
+        self.assertEqual(saved["comparison"]["before"], full["comparison"]["before"])
+        self.assertEqual(saved["resources"]["steps"], 2)
+        self.assertEqual(full["resources"]["steps"], 4)
+        self.assertEqual(saved["resources"]["train_tensor_bytes"], 3*30*138*4)
+        self.assertNotIn("replay", full)
 
     def test_failed_read_and_cancellation(self):
         q = Queue()

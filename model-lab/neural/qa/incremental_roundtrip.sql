@@ -10,6 +10,9 @@ declare
   next_sha text:='__CHILD_SHA256__';
   v1 jsonb:=public.studio_sample_page(1,0,30);
   v2 jsonb:=public.studio_sample_page(2,0,30)||public.studio_sample_page(2,30,10);
+  memory_mode boolean:=next_report ? 'replay';
+  hashes text[];
+  expected jsonb;
   parent uuid; child uuid; job uuid; claimed jsonb; invalid jsonb; rejected int:=0;
 begin
   if jsonb_array_length(v1)<>30 or jsonb_array_length(v2)<>40
@@ -37,7 +40,13 @@ begin
   exception when raise_exception then
     if sqlerrm<>'Parent unavailable' then raise; end if; end;
 
-  child:=public.studio_nn_enqueue_incremental(2,12,parent);
+  if memory_mode then
+    if not (next_report @> '{"train":24,"replay":{"limit":2,"available":18,"retained":6,"added":6,"used":12}}')
+    then raise exception 'Unexpected memory fixture'; end if;
+    child:=public.studio_nn_enqueue_replay(2,12,parent,2);
+  else
+    child:=public.studio_nn_enqueue_incremental(2,12,parent);
+  end if;
   begin
     perform public.studio_nn_enqueue_incremental(2,12,parent);
     raise exception 'Duplicate running job accepted';
@@ -49,6 +58,27 @@ begin
     perform public.studio_nn_claim(child);
     raise exception 'Duplicate claim accepted';
   exception when no_data_found then null; end;
+
+  if memory_mode then
+    if claimed->'replay_limit' is distinct from '2'::jsonb
+    then raise exception 'Wrong memory limit'; end if;
+    -- Probe a non-contiguous batch backwards. This tests the RPC independently
+    -- of the worker's ranking, using the same number of rows per split.
+    select array_agg(s->>'sha256' order by n desc),jsonb_agg(s order by n desc)
+      into hashes,expected from jsonb_array_elements(v2) with ordinality a(s,n)
+      where n<=6 or s->>'split'<>'train' or s->>'gloss'='QA-D';
+    if cardinality(hashes)<>28 or public.studio_nn_selected_page(child,hashes) is distinct from expected
+    then raise exception 'Selected page differs from full samples'; end if;
+    perform set_config('request.jwt.claim.sub',current_setting('qa.other_id'),true);
+    begin
+      perform public.studio_nn_selected_page(child,hashes);
+      raise exception 'Other account can read training data' using errcode='P9999';
+    exception when raise_exception then
+      if sqlerrm<>'Replay job unavailable' then raise; end if;
+    end;
+    perform set_config('request.jwt.claim.sub',current_setting('qa.owner_id'),true);
+    perform set_config('qa.memory_rows',cardinality(hashes)::text,true);
+  end if;
 
   foreach invalid in array array[
     next_report||jsonb_build_object('parent_sha256',next_sha),
@@ -117,6 +147,14 @@ begin
   if (select count(*) from public.studio_nn_jobs where owner_id=auth.uid()
     and status='withdrawn' and model_sha256 is null and metrics is null)<>2
   then raise exception 'Incomplete withdrawal'; end if;
+  if current_setting('qa.memory_rows',true)='28' then
+    begin
+      perform public.studio_nn_selected_page(current_setting('qa.child')::uuid,array[lpad('1',64,'0')]);
+      raise exception 'Withdrawn data accessible' using errcode='P9999';
+    exception when raise_exception then
+      if sqlerrm<>'Replay job unavailable' then raise; end if;
+    end;
+  end if;
   foreach job in array array[current_setting('qa.parent')::uuid,current_setting('qa.child')::uuid] loop
     begin
       perform public.studio_nn_download(job);
@@ -127,6 +165,7 @@ begin
   end loop;
 end;$$;
 select 'ok' as outcome,current_setting('qa.parent_sha') as r1_sha256,current_setting('qa.child_sha') as r2_sha256,
- current_setting('qa.rejected')::int as rejected_reports,2 as withdrawn,2 as purged;
+ current_setting('qa.rejected')::int as rejected_reports,2 as withdrawn,2 as purged,
+ current_setting('qa.memory_rows',true) as selected_rows;
 reset role;
 rollback;

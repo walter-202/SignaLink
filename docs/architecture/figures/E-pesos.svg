@@ -69,5 +69,5 @@
 <path d="M871.75,631 L898.75,631" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="42" y="733" width="1116" height="61" rx="12" fill="#152f46" stroke="none" stroke-width="1.5"/>
 <text x="63" y="770" font-size="15" font-weight="700" fill="#8fe4cf" text-anchor="start">PARA REVISAR</text>
-<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">El costo por época crece con el dataset. Medir tiempo y calidad frente a empezar desde cero.</text>
+<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">La opción de memoria limita las tomas históricas por seña. Ver anexos G y H.</text>
 </svg>
