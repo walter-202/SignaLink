@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexo P · Piloto de entrenamiento](#piloto-turno)** · [Diagrama](figures/P-piloto.svg)
+
 **[Anexo O · Solicitud de turno](#turno)** · [Diagrama](figures/O-turno.svg)
 
 **[Anexo N · Catálogo de atención](#catalogo-atencion)** · [Recorrido de ida y vuelta](figures/N-atencion-lsb.svg)
@@ -184,7 +186,23 @@ En **Laboratorio → Catálogo**, el personal habilitado para el estudio puede c
 
 [La ficha](../../apps/web/src/features/model-lab/AttentionCatalog.tsx) consulta las versiones vigentes, el resumen del estudio y los resultados por cuenta, sin descargar vídeo ni pesos. Para contar coincidencias normaliza mayúsculas, espacios y Unicode NFC conservando tildes y Ñ. Las glosas sin correspondencia permanecen visibles en Entrenamiento. Una coincidencia textual no demuestra equivalencia lingüística. El botón Actualizar vuelve a la versión vigente más reciente.
 
-**Preparar toma** abre Estudio con la intención elegida. No transfiere glosas, datos de la persona atendida, audio, vídeo ni consentimiento. Una intención de estudio puede requerir varias señas. La persona revisora debe evaluar la toma y decidir la glosa. Para volver a usar las fichas, exportar el plan de trabajo e importarlo en otra sesión. Solo se guardan atributos de planificación editados. El plan es local y reemplaza el borrador en memoria tras confirmación. No aprueba animaciones ni modifica las versiones de Supabase.
+**Preparar toma** abre Estudio con la intención elegida y muestra el objetivo en español mientras coincida con esa intención. No asigna glosas ni transfiere datos de la persona atendida, audio, vídeo ni consentimiento. Una intención de estudio puede requerir varias señas. La persona revisora debe evaluar la toma y decidir la glosa. Para volver a usar las fichas, exportar el plan de trabajo e importarlo en otra sesión. Solo se guardan atributos de planificación editados. El plan es local y reemplaza el borrador en memoria tras confirmación. No aprueba animaciones ni modifica las versiones de Supabase.
+
+<a id="piloto-turno"></a>
+### Entrenar el piloto de turnos sin perder el básico
+
+![Del objetivo de grabación a la comprobación de etiquetas del candidato](figures/P-piloto.svg)
+
+**Catálogo.** La primera tanda reúne TURNO, AYUDA, SÍ y NO. TURNO arranca con prioridad alta. Las otras tres siguen siendo obligatorias en la planificación. REPETIR e INTÉRPRETE conservan su prioridad. Para SÍ y NO se elige una situación del estudio antes de preparar la toma. El objetivo solo orienta la grabación. El catálogo usa la versión consultada, distingue simulación de datos revisados y deja los conteos sin mostrar si la lectura falla.
+
+**Entrenamiento → Red neuronal.** Elige «Turno con vocabulario básico». El [control de cobertura](../../apps/web/src/features/model-lab/training-priorities.ts) se aplica en el panel antes de encolar, tanto desde cero como con una base compatible. Se conserva al cambiar de dataset dentro de Entrenamiento. La opción predeterminada «Experimento del laboratorio» admite estudios parciales. El objetivo es local al panel y no modifica el contrato de la cola.
+
+- Cada una de las 42 glosas del básico debe estar en entrenamiento, validación y prueba. Un participante no puede aparecer en grupos distintos, incluso con glosas diferentes.
+- Para cada objetivo nuevo hacen falta también los tres grupos y la meta de tomas de **Cobertura** (5, 10, 20 o 50). El catálogo usa 10 como referencia inicial. El mínimo adicional es el mayor entre el déficit de tomas y el número de grupos ausentes. Con 10 tomas solo de entrenamiento todavía hacen falta dos, de personas distintas y asignadas a los grupos que faltan. Esta meta organiza la recogida de datos. La exactitud y la diversidad regional requieren evaluaciones propias.
+- La revisión completada muestra las salidas exactas que faltan. El espacio es un control adicional para deletrear, no se graba como glosa. Si el entrenador omite este control el candidato seguirá incompleto para la cámara. La cobertura tampoco garantiza compatibilidad de arquitectura ni calidad lingüística. Mantener v4 hasta resolver estos puntos, evaluar regresiones y validar el uso con personas sordas.
+- El entrenamiento incremental reutiliza una revisión neuronal compatible del laboratorio. No se importan los pesos de v4. Las clases ausentes necesitan ejemplos revisados antes de que el aprendizaje activo pueda puntuar sus errores de validación. Las atenciones no aportan tomas automáticamente.
+
+**Verificación local.** Ejecutar `node qa/attention-catalog.mjs` y `node qa/neural-panel.mjs` desde `apps/web` con Chromium, esbuild y playwright-core. El segundo ensayo alterna una versión incompleta, otra con las 46 glosas y la primera de nuevo. Verifica que se habilita y vuelve a bloquearse la cola del piloto. Son datos y trabajos simulados.
 
 **Criterio de evaluación propuesto.** Con consentimiento, observar si la persona pudo formular su necesidad, si el personal entendió y si la persona pudo confirmar el paso siguiente en la modalidad que prefiera. Medir por trámite los intercambios completados sobre los intentados, correcciones, tiempo y apoyos solicitados. Separar el resultado de comunicación del desempeño del modelo y registrar la modalidad utilizada. No penalizar el uso de intérprete. El panel no registra estas observaciones automáticamente.
 

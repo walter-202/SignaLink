@@ -8,7 +8,7 @@ import "./studio.css";
 
 const regions={BO:"Sin especificar",LP:"La Paz",CB:"Cochabamba",SC:"Santa Cruz",OR:"Oruro",PT:"Potosí",CH:"Chuquisaca",TJ:"Tarija",BE:"Beni",PD:"Pando"};
 const seconds=(ms:number)=>(ms/1000).toFixed(1).replace(".",",")+" s";
-export default function Studio({batchNo,initialIntent}:{batchNo:number;initialIntent?:number}){
+export default function Studio({batchNo,initialIntent,targetLabel}:{batchNo:number;initialIntent?:number;targetLabel?:string}){
  const [participant,setP]=useState(""), [consent,setC]=useState(""), [approved,approve]=useState(false);
  const [intent,choose]=useState(initialIntent!==undefined&&proposals[initialIntent]?String(initialIntent):""),[region,area]=useState("BO"),[batch,setBatch]=useState(batchNo);
  const [rows,setRows]=useState<Take[]>([]),[edit,editing]=useState<Take|null>(null),[confirm,ask]=useState("");
@@ -158,6 +158,10 @@ export default function Studio({batchNo,initialIntent}:{batchNo:number;initialIn
      <em>{busy?"Procesando…":draft?seconds(draft.duration_ms)+" · Solo en memoria hasta guardar.":current?current.participant+" · "+proposals[current.intent]+" · "+seconds(current.duration_ms):"Máximo 15 s por toma · 8 MB · Sin micrófono"}</em>
     </section>
     <section className="st-form"><h3>{edit?"Corregir etiqueta":"Datos de la toma"}</h3>
+      {!edit&&targetLabel&&intent===String(initialIntent)&&<p role="note">
+       Objetivo de la toma · <strong>{targetLabel}</strong>. Es una orientación en español.
+       La glosa se asigna durante la revisión lingüística.
+      </p>}
      <fieldset disabled={!!(busy||stream)}>
       <label>Intención<select aria-label="Intención" value={intent} onChange={e=>choose(e.target.value)}>
        <option value="" disabled>Selecciona una intención</option>

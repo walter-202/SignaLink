@@ -32,6 +32,10 @@ const fixture=${JSON.stringify(sampleMeta??null)};
 const samples=fixture??["train","validation","test"].flatMap(split=>Array.from({length:metrics[split]},(_,i)=>({
  gloss:metrics.labels[i%metrics.labels.length],participant:split+"-"+i,split,region:"LP"
 })));
+const basic=[..."ABCDEFGHIJKLMNÑOPQRSTUVWXYZ","LL",...Array.from({length:10},(_,i)=>String(i+1)),
+ "HOLA","BUENOS DIAS","GRACIAS","POR FAVOR"];
+const full={version:4,synthetic:true,samples:[...basic,"TURNO","AYUDA","SÍ","NO"].flatMap(gloss=>
+ Array.from({length:10},(_,i)=>({gloss,region:"LP",participant:"P-00"+i,split:i<6?"train":i<8?"validation":"test"})))};
 const current={version:1,synthetic:true,samples};
 const next={...current,version:3,samples:[...samples,...["train","validation","test","test"].map((split,i)=>({
  gloss:"QA-NUEVA",participant:"QA-N-"+split+i,split,region:"LP"
@@ -45,7 +49,7 @@ export function createClient(){
  return {
   from(table){
    if(table==="studio_versions")return {select(){return this},is(){return this},
-    async order(){return {data:[{version:2},{version:1},{version:3}]}}};
+    async order(){return {data:[{version:2},{version:1},{version:3},{version:4}]}}};
    if(table!=="studio_nn_jobs")throw Error(table);
    const filter={};
    return {select(){return this},eq(k,v){filter[k]=v;return this},order(){return this},
@@ -62,7 +66,7 @@ export function createClient(){
     }};
   },
   async rpc(name,params){
-   if(name==="studio_training_summary")return {data:params.p_version===1?current:params.p_version===3?next:incomplete};
+   if(name==="studio_training_summary")return {data:params.p_version===1?current:params.p_version===3?next:params.p_version===4?full:incomplete};
    if(name==="studio_nn_enqueue"&&params.p_version===1){
     jobs.unshift(make(params.p_epochs));
     return {data:jobs[0].id};
@@ -118,6 +122,24 @@ try{
     assert.ok(await queue.isDisabled());
   }
   await page.getByLabel("Épocas").fill("20");
+  if(!fixture){
+   const objective=page.getByLabel("Objetivo de entrenamiento");
+   await objective.selectOption("pilot");
+   assert(await queue.isDisabled());
+   await page.getByText(/Piloto pendiente/).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   if(process.env.SIGNALINK_CAPTURE==="1")await page.screenshot({path:"piloto-"+width+".png",fullPage:true});
+   await page.getByLabel("Dataset").selectOption("4");
+   await page.getByText(/Cobertura mínima del piloto completa/).waitFor();
+   await page.getByText("Sin trabajos en esta página.").waitFor();
+   assert(await queue.isEnabled());
+   await page.getByLabel("Dataset").selectOption("1");
+   await page.getByText(/Piloto pendiente/).waitFor();
+   await page.getByText("Sin trabajos en esta página.").waitFor();
+   assert(await queue.isDisabled());
+   await objective.selectOption("experiment");
+   await page.getByLabel("Épocas").fill("20");
+  }
   await queue.click();
   const cancel=btn("Cancelar trabajo");
   await cancel.waitFor();
@@ -133,6 +155,7 @@ try{
   await refresh.click();
   const download=btn("Descargar ONNX");
   await download.waitFor();
+  await page.getByText("Cobertura del candidato · Solicitud de turno").waitFor();
   if(metrics.history?.length>1)await page.locator(".nn-curve svg").waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   if(process.env.SIGNALINK_CAPTURE==="1")await page.screenshot({path:"neural-"+width+".png",fullPage:true});

@@ -30,7 +30,7 @@ function exportPlan(p:Plan){
 export default function Lab({studioEnabled=false}:{studioEnabled?:boolean}){
   const [tab,setTab]=useState("Comparar");
   const [catalog,editCatalog]=useState<CatalogDraft>({});
-  const [promptIntent,prompt]=useState<number>();
+  const [promptIntent,prompt]=useState<{id:number;label:string}>();
   const [filter,setFilter]=useState("Todos");
   const [chosen,choose]=useState("us");
   const [plan,setPlan]=useState(start);
@@ -49,7 +49,7 @@ export default function Lab({studioEnabled=false}:{studioEnabled?:boolean}){
     <nav aria-label="Laboratorio">{["Comparar",...(studioEnabled?["Catálogo","Estudio","Revisión","Datasets","Entrenamiento"]:[]),"Plan LSB","Versiones"].map(t=>
       <button key={t} aria-pressed={t===tab} onClick={()=>{if(tab==="Estudio"&&t!==tab&&!window.confirm("¿Salir del estudio? Perderás cualquier toma sin guardar."))return;if(t!==tab)prompt(undefined);setTab(t);setMessage("")}}>{t==="Versiones"?"Lotes":t}{t==="Versiones"?" ("+plan.history.length+")":""}</button>)}</nav>
     {studioEnabled&&tab==="Catálogo"?<AttentionCatalog draft={catalog} change={editCatalog}
-      open={id=>{prompt(id);setTab("Estudio");setMessage("")}}/>:studioEnabled&&tab==="Entrenamiento"?<Training/>:studioEnabled&&(tab==="Revisión"||tab==="Datasets")?<Review key={tab} datasets={tab==="Datasets"}/>:studioEnabled&&tab==="Estudio"?<Studio initialIntent={promptIntent} batchNo={Math.max(1,plan.history.length)}/>:tab==="Comparar"?<>
+      open={(id,label)=>{prompt({id,label});setTab("Estudio");setMessage("")}}/>:studioEnabled&&tab==="Entrenamiento"?<Training/>:studioEnabled&&(tab==="Revisión"||tab==="Datasets")?<Review key={tab} datasets={tab==="Datasets"}/>:studioEnabled&&tab==="Estudio"?<Studio initialIntent={promptIntent?.id} targetLabel={promptIntent?.label} batchNo={Math.max(1,plan.history.length)}/>:tab==="Comparar"?<>
       <div className="line"><div className="filters">{["Todos","LSA","ASL","CSL","LSB"].map(f=><button aria-pressed={f===filter} key={f} onClick={()=>{
         setFilter(f);choose(resources.find(m=>f==="Todos"||m.language.includes(f))!.id)
       }}>{f}</button>)}</div><span className="quiet">{rows.length} referencias</span></div>

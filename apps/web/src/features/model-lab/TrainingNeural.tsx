@@ -1,7 +1,8 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {Download,RefreshCw} from "lucide-react";
 import {createClient} from "@/lib/supabase/client";
+import {planPilot, pilotOutputs} from "./training-priorities";
 import "./training-neural.css";
 
 type Dataset = {version:number; synthetic:boolean; samples:{gloss:string;participant:string;split:string}[]};
@@ -288,7 +289,21 @@ function Measurements({m}:{m:Metrics}){
 }
 
 const pageSize=10;
-export default function TrainingNeural({data}:{data:Dataset}){
+function OutputCoverage({labels}:{labels:string[]}) {
+ const {missingBasic,missingPilot,duplicate}=pilotOutputs(labels);
+ return <div className="nn-memory">
+  <h3>Cobertura del candidato · Solicitud de turno</h3>
+  {duplicate?<p>Hay etiquetas duplicadas. Revisa las salidas del modelo.</p>:<>
+   <p>{missingBasic.length?"Básico incompleto. Faltan "+missingBasic.map(t=>t===" "?"espacio":t).join(", ")+".":"Incluye todas las salidas del básico."}</p>
+   <p>{missingPilot.length?"Objetivos ausentes · "+missingPilot.join(", "):"Incluye los cuatro objetivos del piloto."}</p>
+  </>}
+  <p>La presencia de una etiqueta no garantiza su exactitud. Esta revisión permanece en el laboratorio.</p>
+ </div>;
+}
+
+type Props = {data:Dataset;goal:number;pilotOnly:boolean;requirePilot:(value:boolean)=>void};
+export default function TrainingNeural({data,goal,pilotOnly,requirePilot}:Props){
+ const pilot=useMemo(()=>planPilot(data.samples,goal),[data.samples,goal]);
  const [epochs,setEpochs]=useState("10");
  const [parents,setParents]=useState<Parent[]>([]);
  const [parentId,setParentId]=useState("");
@@ -347,7 +362,7 @@ export default function TrainingNeural({data}:{data:Dataset}){
  const missingParent=!!parentId&&!parents.some(p=>p.id===parentId);
  const replay=!!parentId&&memory==="replay";
  const validLimit=!replay||(Number.isInteger(+limit)&&+limit>=1&&+limit<=64);
- const blocked=!validLimit||disabled||!ready||!!reason||!valid||active||page>0||missingParent;
+ const blocked=(pilotOnly&&!pilot.complete)||!validLimit||disabled||!ready||!!reason||!valid||active||page>0||missingParent;
  function refresh(next=page){load(true);tell("");go({page:next})}
  async function action(kind:"queue"|"cancel"|"download"){
   if(disabled||!ready)return;
@@ -385,6 +400,31 @@ export default function TrainingNeural({data}:{data:Dataset}){
   </div>
   {data.synthetic&&<p className="nn-sim">Simulación de QA · Datos sintéticos. Los resultados no miden la precisión de LSB real.</p>}
   <p>El entrenamiento se ejecuta fuera del navegador. Actualiza para ver el progreso. El modelo de Atención sigue igual.</p>
+  <div className="nn-memory">
+   <h3>Preparación del dataset · Solicitud de turno</h3>
+   <label>Objetivo de entrenamiento
+    <select value={pilotOnly?"pilot":"experiment"} disabled={disabled}
+     onChange={e=>requirePilot(e.target.value==="pilot")}>
+     <option value="experiment">Experimento del laboratorio</option>
+     <option value="pilot">Turno con vocabulario básico</option>
+    </select>
+   </label>
+   {pilot.conflict?<p>Revisa las glosas y la separación de participantes.</p>:<>
+    <p>Básico con los tres grupos · {pilot.totalBasic-pilot.missingBasic.length} de {pilot.totalBasic} glosas.
+     El espacio es un control de cámara.</p>
+    {!!pilot.missingBasic.length&&<details><summary>Ver glosas básicas incompletas</summary>
+     <p>{pilot.missingBasic.join(", ")}</p></details>}
+    <p>Meta de Cobertura · {goal} tomas por objetivo, con personas distintas en entrenamiento, validación y prueba.</p>
+    <div className="pilot-grid">{pilot.rows.map(r=><div key={r.label}>
+     <strong>{r.label}</strong> · {r.count} {r.count===1?"toma":"tomas"}
+     <p>{r.next}</p>
+     {r.deficit>0&&<span>{r.deficit===1?"Falta al menos 1 toma":"Faltan al menos "+r.deficit+" tomas"}</span>}
+    </div>)}</div>
+   </>}
+   <p aria-live="polite">{pilotOnly?(pilot.complete?"Cobertura mínima del piloto completa. Revisa los demás requisitos.":
+    "Piloto pendiente. Completa el básico y los cuatro objetivos antes de ponerlo en cola."):
+    "Puedes entrenar un experimento parcial. La cámara mantiene su modelo actual."}</p>
+  </div>
   <div className="nn-form">
    <label className="nn-base">Pesos iniciales
     <select aria-label="Pesos iniciales" disabled={disabled||!ready} value={parentId} onChange={e=>{setParentId(e.target.value);setMemory("all");warn("");tell("")}}>
@@ -436,6 +476,7 @@ export default function TrainingNeural({data}:{data:Dataset}){
    {job.status==="failed"&&<p role="alert">Falló el trabajo. {job.error||"Revisa los datos y el proceso de entrenamiento."}</p>}
    {job.status==="withdrawn"&&<p>Este resultado fue retirado. La descarga ya no está disponible.</p>}
    {job.status==="succeeded"&&job.metrics&&job.model_sha256&&<>
+    <OutputCoverage labels={job.metrics.labels}/>
     <ActivePlan job={job} m={job.metrics} disabled={disabled}/>
     <ReplaySummary m={job.metrics}/>
     {(job.parent_id||job.metrics.comparison)&&<ComparisonPanel m={job.metrics} revision={job.revision}/>}

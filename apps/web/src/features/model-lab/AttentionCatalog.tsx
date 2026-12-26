@@ -4,16 +4,17 @@ import { ArrowRight, Camera, MessageSquareText, Download, Upload, Search } from 
 import { createClient } from "@/lib/supabase/client";
 import { defaultNotes, essentials, fields, intentId, keyOf, parseDraft, properties, reference,
   section, serialize, situations, summarize, terms, type Attribute, type Draft } from "./attention-catalog";
+import {pilotTerms} from "./training-priorities";
 import "./attention-catalog.css";
 
-type Props={draft:Draft;change:(d:Draft)=>void;open:(id:number)=>void};
+type Props={draft:Draft;change:(d:Draft)=>void;open:(id:number,label:string)=>void};
 const titles:Record<Attribute,string>={priority:"Prioridad",movement:"Movimiento",hands:"Manos",face:"Componente facial",region:"Región por revisar"};
 const filters=["Todas","Esenciales","Sin cámara","Con referencia","Sin clip","Básico","Presentación","Profesiones","Ciudades","Trámites"];
 const searchKey=(v:string)=>keyOf(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const context=(label:string)=>situations.find(s=>s[1]===label);
 const cameraCount=terms.filter(t=>reference(t).inCamera).length;
 
-function Evidence({label}:{label:string}){
+function useEvidence(){
  const [versions,list]=useState<number[]>([]),[version,select]=useState(0),[refresh,tick]=useState(0);
  const [report,update]=useState<ReturnType<typeof summarize>>(),[error,warn]=useState(false);
  useEffect(()=>{
@@ -41,6 +42,10 @@ function Evidence({label}:{label:string}){
   return ()=>{live=false};
  },[version,refresh]);
  function reload(id:number){warn(false);update(undefined);select(id);tick(v=>v+1)}
+ return {versions,version,report,error,reload};
+}
+function Evidence({label,source}:{label:string;source:ReturnType<typeof useEvidence>}){
+ const {versions,version,report,error,reload}=source;
  const r=report?.stats.get(label);
  return <div className="ac-evidence">
   <div className="ac-line"><h3>Evidencia del laboratorio</h3>
@@ -57,6 +62,8 @@ function Evidence({label}:{label:string}){
  </div>;
 }
 export default function AttentionCatalog({draft,change,open}:Props){
+ const source=useEvidence();
+ const {report,error}=source;
  const [q,search]=useState(""),[filter,select]=useState("Esenciales"),[selected,pick]=useState("AYUDA");
  const [selectedContext,setContext]=useState("");
  const [message,say]=useState("");
@@ -104,6 +111,24 @@ export default function AttentionCatalog({draft,change,open}:Props){
    <div><strong>{cameraCount}</strong>Etiquetas de cámara sin contar el espacio</div>
    <div><strong>{essentials.filter(t=>!reference(t).inCamera).length}</strong>Esenciales pendientes en cámara</div>
   </div>
+  <section className="ac-pilot" aria-label="Prioridades de grabación">
+   <div className="ac-line"><h3>Primera tanda · Solicitar un turno</h3>
+    <small>{report?(report.synthetic?"Simulación":"Tomas revisadas")+" · Dataset v"+report.version:
+      error?"Versión no disponible":"Sin versión cargada"}</small></div>
+   <p>Selecciona un objetivo para preparar una toma. Los cuatro faltan en la cámara v4.</p>
+   <div className="ac-targets">
+    {pilotTerms.map((term,i)=>{
+     const row=report?.pilot.rows[i];
+     return <button key={term} aria-label={"Preparar objetivo "+term} aria-pressed={term===label}
+       onClick={()=>{search("");select("Todas");focus(term)}}>
+      <span><strong>{term}</strong><ArrowRight size={16} aria-hidden="true"/></span>
+      {row?<><span>{row.count} tomas · {row.participants} personas</span><em>{row.next}</em></>:
+       <em>Consultar ficha</em>}
+     </button>;
+    })}
+   </div>
+   <em>Meta inicial de 10 tomas por objetivo. Se requieren personas distintas en entrenamiento, validación y prueba.</em>
+  </section>
   <div className="ac-body">
    <section className="ac-list"><h3>Vocabulario de trabajo</h3>
     <label className="ac-find"><Search size={17}/><input type="search" aria-label="Buscar término o trámite" placeholder="Buscar término o trámite" value={q}
@@ -118,7 +143,7 @@ export default function AttentionCatalog({draft,change,open}:Props){
    {!ref?<section><h3>Sin coincidencias</h3><p>Busca otro término o quita el filtro.</p></section>:
    <section ref={detail} tabIndex={-1} aria-label="Ficha de atención">
     <div className="ac-line"><small>{section(label)} · {notes.priority}</small>
-     {intent>=0&&<button className="primary" onClick={()=>open(intent)}>
+     {intent>=0&&<button className="primary" onClick={()=>open(intent,label)}>
       Preparar toma <ArrowRight size={16}/></button>}</div>
     <h2>{label}</h2>
     <em>{situation?situation[0]+" · ":""}Objetivo en español sujeto a revisión lingüística.</em>
@@ -137,7 +162,7 @@ export default function AttentionCatalog({draft,change,open}:Props){
       <option value="">Elegir una situación del estudio</option>
       {situations.filter(s=>intentId(s)>=0).map(s=><option key={s[0]} value={intentId(s)}>{s[0]}</option>)}
      </select></label>}
-    <Evidence label={label}/>
+    <Evidence label={label} source={source}/>
     <details><summary>Editar ficha de planificación</summary>
      <em>Hipótesis para revisión con personas sordas. Solo se conservan en esta sesión del laboratorio. Exporta el plan para retomarlo.</em>
      <div className="ac-editor">{fields.map(field=><label key={field}>{titles[field]}

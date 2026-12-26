@@ -84,3 +84,9 @@
  .slab .nn .nn-plan li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);font-size:13px;gap:6px}
  .slab .nn .nn-plan button{width:100%}
 }
+
+.slab .nn .nn-memory label{flex-wrap:wrap;margin:10px 0}
+.slab .nn .nn-memory select{max-width:100%;min-width:0;min-height:42px}
+.slab .nn .pilot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:8px;margin:12px 0}
+.slab .nn .pilot-grid>div{border-radius:10px;background:white;padding:12px;font-size:14px;line-height:1.5}
+.slab .nn .pilot-grid span{color:#8a4114;font-weight:600}

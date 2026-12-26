@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNO'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOP'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -352,3 +352,13 @@ triplet(-14,'O-turno','¿Qué sigue después de pedir un turno?',
  ('C   /   PERSONA ATENDIDA   ·   ¿QUEDÓ CLARO EL SIGUIENTE PASO?',[
  ('Necesito apoyo','Pedir otra explicación|o un intérprete',2),('Volver al paso B','El personal prepara|una nueva respuesta',1),('Sí, entendí','Confirmar solo la|última respuesta',0),('Revisión final','Volver a leer o|confirmar el cierre',3)])],
  'La guía facilita la comunicación. El personal gestiona los turnos y el contacto con intérpretes.',split_last=2)
+
+triplet(-15,'P-piloto','¿Qué falta para entrenar el piloto de turnos?',
+ 'El equipo prepara cuatro objetivos nuevos y comprueba la cobertura del básico antes de entrenar.',[
+ ('A   /   CATÁLOGO Y ESTUDIO   ·   UNA TOMA CON CONSENTIMIENTO',[
+ ('Objetivos','TURNO y AYUDA|SÍ y NO',0),('Situación','Elegir un trámite|para la grabación',1),('Estudio','Grabar con permiso|sin asignar la glosa',2),('Revisión','Control de calidad|y decisión lingüística',3)]),
+ ('B   /   RED NEURONAL   ·   OBJETIVO «TURNO CON VOCABULARIO BÁSICO»',[
+ ('Versión','Separar personas|entre los tres grupos',1),('Básico','42 glosas en los|tres grupos',0),('Cuatro objetivos','Tres grupos por glosa|y meta de tomas',2),('Cola del piloto','Bloquear si falta|cobertura',4)]),
+ ('C   /   EVALUACIÓN DE LA REVISIÓN   ·   LA CÁMARA MANTIENE V4',[
+ ('Pesos','Inicio desde cero|o base compatible',3),('Medir','Evaluar por glosa|y buscar regresiones',1),('Verificar salidas','Básico con espacio|y cuatro objetivos',2),('Revisión humana','Comprobar comprensión|con personas sordas',0)])],
+ 'Los ensayos parciales siguen disponibles. La cobertura por sí sola no autoriza cambiar el modelo.')

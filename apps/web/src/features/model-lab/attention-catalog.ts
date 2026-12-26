@@ -1,3 +1,4 @@
+import { planPilot } from "./training-priorities";
 import { levels } from "../sign-recognition/application/recognition-levels";
 import { LSB_REFERENCE_V4 } from "../sign-recognition/domain/model-catalog";
 import { DACTYLOLOGY_CATALOG } from "../lsb-catalog/domain/dactylology-catalog";
@@ -71,7 +72,7 @@ export type Notes = {[K in Attribute]: typeof properties[K][number]};
 export type Draft = Record<string,Notes>;
 export const fields = Object.keys(properties) as Attribute[];
 export function defaultNotes(label:string):Notes {
-  return {priority: essentials.includes(label)||section(label)==="Básico"?"Obligatoria":"Normal",
+  return {priority: essentials.includes(label)||section(label)==="Básico"?"Obligatoria":label==="TURNO"?"Alta":"Normal",
     movement:"Por evaluar",hands:"Por evaluar",face:"Por evaluar",region:"Por revisar"};
 }
 
@@ -128,5 +129,5 @@ export function summarize(data:Summary,version:number,report?:Report|null){
       f1:typeof score==="number"&&score>=0&&score<=1?score:null,
       confusion:typeof other==="string"&&scores.includes(other)&&other!==label?other:null}] as const;
   });
-  return {version,synthetic:data.synthetic,revision:metrics?report?.revision:undefined,stats:new Map(stats)};
+  return {pilot:planPilot(data.samples,10),version,synthetic:data.synthetic,revision:metrics?report?.revision:undefined,stats:new Map(stats)};
 }

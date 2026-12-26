@@ -151,6 +151,7 @@ function Models({data}:{data:Data}){
 }
 export default function Training(){
  const [versions,list]=useState<number[]>([]),[version,pick]=useState(0),[data,set]=useState<Data>();
+ const [pilotOnly,requirePilot]=useState(false);
  const [section,show]=useState(sections[0]),[reg,filter]=useState("all"),[search,find]=useState(""),[goal,target]=useState(10);
  const [reload,tick]=useState(0),[error,warn]=useState(false),[empty,none]=useState(false);
  useEffect(()=>{
@@ -195,7 +196,7 @@ export default function Training(){
     {distinct(data.samples,"region").map(r=><option key={r} value={r}>{regions[r]}</option>)}</select></div>}
   </div>
   {!rows.length?<section><h2>Sin coincidencias</h2><button onClick={()=>{find("");filter("all")}}>Limpiar filtros</button></section>:
-  benchmark?<Distillation key={data.version} data={data}/>:neural?<TrainingNeural key={data.version} data={data}/>:learning?<Learning key={data.version} data={data} versions={versions} goal={goal} onGoal={target}/>:model?<Models data={data}/>:section==="Cobertura"?<Coverage rows={rows} goal={goal} setGoal={target}/>:
+  benchmark?<Distillation key={data.version} data={data}/>:neural?<TrainingNeural key={data.version} data={data} goal={goal} pilotOnly={pilotOnly} requirePilot={requirePilot}/>:learning?<Learning key={data.version} data={data} versions={versions} goal={goal} onGoal={target}/>:model?<Models data={data}/>:section==="Cobertura"?<Coverage rows={rows} goal={goal} setGoal={target}/>:
   section==="Participantes"?<Signers rows={rows}/>:<Variants rows={rows} version={data.version} refresh={refresh}/>}
  </div>;
 }
