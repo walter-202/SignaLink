@@ -1,8 +1,9 @@
 "use client";
-import {useState,useEffect} from "react";
+import {useState,useEffect,useRef} from "react";
 import {Hand,Users,MapPin,Clapperboard,Search,RefreshCw,ArrowRight} from "lucide-react";
 import {createClient} from "@/lib/supabase/client";
-import {evaluate} from "./training-models";
+import {comparison} from "./training-models";
+import {readVersion} from "./version-reader";
 import "./training.css";
 
 type Row={gloss:string;region:string;participant:string;split:string;sha256:string;variant:string|null};
@@ -26,9 +27,16 @@ function Summary({rows}:{rows:Row[]}){
  return <div className="tr-stats">{stats.map(([key,label,value,Icon])=>
   <div key={key}><span><Icon size={19}/></span><div>{label}<strong data-testid={"k-"+key}>{value}</strong></div></div>)}</div>;
 }
+function grouped(rows:Row[],key:"gloss"|"participant"){
+ const map=new Map<string,Row[]>();
+ for(const row of rows){
+  const id=row[key],group=map.get(id);
+  if(group)group.push(row);else map.set(id,[row]);
+ }
+ return [...map.entries()].sort(([a],[b])=>a.localeCompare(b,"es"));
+}
 function Coverage({rows,goal,setGoal}:{rows:Row[];goal:number;setGoal:(n:number)=>void}){
- const signs=distinct(rows,"gloss").map(g=>{
-   const matches=rows.filter(r=>r.gloss===g);
+ const signs=grouped(rows,"gloss").map(([g,matches])=>{
    return {g,n:matches.length,people:distinct(matches,"participant").length};
  }).sort((a,b)=>a.n-b.n||a.g.localeCompare(b.g,"es"));
  const missing=signs.reduce((k,s)=>k+Math.max(0,goal-s.n),0);
@@ -54,13 +62,15 @@ function Coverage({rows,goal,setGoal}:{rows:Row[];goal:number;setGoal:(n:number)
  </section></div>;
 }
 function Signers({rows}:{rows:Row[]}){
+ const [size,more]=useState(50);
+ const people=grouped(rows,"participant");
  return <section><h2>Participantes</h2><em>Códigos seudónimos del estudio · Cada persona debe pertenecer a un solo grupo.</em>
  <div className="tr-people tr-head"><span>Código</span><span>Señas</span><span>Tomas</span><span>Grupo</span></div>
- {distinct(rows,"participant").map(id=>{
-  const r=rows.filter(t=>t.participant===id);
+ {people.slice(0,size).map(([id,r])=>{
   return <div className="tr-people" key={id} data-testid="signer"><strong>{id}</strong><span>{distinct(r,"gloss").length}</span><span>{r.length}</span>
   <b>{distinct(r,"split").length===1?groups[r[0].split]:"Revisar cruce"}</b></div>;
- })}</section>;
+ })}
+ {size<people.length&&<button onClick={()=>more(n=>n+50)}>Ver más participantes</button>}</section>;
 }
 function LabelEditor({row,version,refresh}:{row:Row;version:number;refresh:()=>void}){
  const [label,set]=useState(row.variant||""),[status,msg]=useState("");
@@ -78,41 +88,63 @@ function LabelEditor({row,version,refresh}:{row:Row;version:number;refresh:()=>v
  {status&&<em role="status">{status}</em>}</div>;
 }
 function Variants({rows,version,refresh}:{rows:Row[];version:number;refresh:()=>void}){
+ const [open,setOpen]=useState<Set<string>>(()=>new Set());
+ const [limits,expand]=useState<Record<string,number>>({});
  return <section data-testid="variants"><h2>Variantes regionales</h2>
  <em>Abre una seña para registrar una variante ya revisada. El departamento indica procedencia. La etiqueta se guarda aparte para esta versión.</em>
- {distinct(rows,"gloss").map(g=>{
-  const matches=rows.filter(s=>s.gloss===g),labels=distinct(matches,"variant");
-  return <details key={g}><summary>{title(g)} · {labels.length} {labels.length===1?"variante":"variantes"}</summary>
-  {distinct(matches,"region").map(reg=>{
-    const local=matches.filter(s=>s.region===reg);
+ {grouped(rows,"gloss").map(([g,matches])=>{
+  const labels=distinct(matches,"variant");
+  return <details key={g} open={open.has(g)} onToggle={e=>{
+   const visible=e.currentTarget.open;
+   setOpen(prev=>{
+    if(visible===prev.has(g))return prev;
+    const next=new Set(prev);
+    if(visible)next.add(g);else next.delete(g);
+    return next;
+   });
+  }}><summary>{title(g)} · {labels.length} {labels.length===1?"variante":"variantes"}</summary>
+  {open.has(g)&&distinct(matches,"region").map(reg=>{
+    const local=matches.filter(s=>s.region===reg),key=reg+"/"+g,size=limits[key]??25;
     return <div key={reg}><h3>{regions[reg]} · {takes(local.length)}</h3>
-    {reg!=="BO"?local.map(r=><LabelEditor key={r.sha256} row={r} version={version} refresh={refresh}/>):<em>Falta el departamento de la toma.</em>}</div>;
+    {reg!=="BO"?local.slice(0,size).map(r=><LabelEditor key={r.sha256} row={r} version={version} refresh={refresh}/>):<em>Falta el departamento de la toma.</em>}
+    {reg!=="BO"&&local.length>size&&<button onClick={()=>expand(prev=>({...prev,[key]:size+25}))}>Ver más tomas</button>}</div>;
   })}</details>;
  })}
  <div className="tr-note">Para retirar una etiqueta, deja el campo vacío y guarda. No incluyas nombres ni documentos.</div></section>;
 }
 function Models({data}:{data:Data}){
- const [result,set]=useState<ReturnType<typeof evaluate>>(),[busy,lock]=useState(false),[error,warn]=useState(false);
+ const active=useRef<AbortController|null>(null);
+ useEffect(()=>()=>active.current?.abort(),[]);
+ const [progress,showProgress]=useState(0);
+ const [result,set]=useState<ReturnType<ReturnType<typeof comparison>["finish"]>>(),[busy,lock]=useState(false),[error,warn]=useState(false);
  async function compare(){
   lock(true);warn(false);set(undefined);
   try{
-   const {data:v,error}=await createClient().from("studio_versions").select("payload").eq("version",data.version).is("withdrawn_at",null).single();
-   const p=v?.payload;
-   if(error||!p||p.version!==data.version||p.synthetic!==data.synthetic||p.schema!=="signalink-lsb-138/v1"||
-      (!p.synthetic&&p.trainingAllowed!==true)||p.samples.length!==data.samples.length)throw Error();
-   set(evaluate(p.samples));
+   const controller=new AbortController();
+   active.current=controller;
+   const run=comparison();
+   let n=0;
+   showProgress(0);
+   await readVersion({version:data.version,synthetic:data.synthetic,expected:data.samples.length},batch=>{
+     run.append(batch);
+     showProgress(n+=batch.length);
+   },controller.signal);
+   set(run.finish());
   }catch{warn(true)}finally{lock(false)}
  }
  return <section><div className="tr-line"><div><small>Dataset v{data.version} · LSB</small><h2>Comparación de modelos</h2></div>
  <button className="primary" disabled={busy} onClick={compare}>{busy?"Calculando…":"Comparar modelos"} <ArrowRight size={16}/></button></div>
- <p>Compara dos clasificadores de referencia con las mismas personas de prueba. El cálculo se realiza en este navegador y no modifica el modelo activo.</p>
+ <p>Compara clasificadores de referencia con las mismas personas de prueba. El cálculo se realiza en este navegador y no modifica el modelo activo.</p>
+ {busy&&<p role="status">Procesando {progress} de {data.samples.length} tomas</p>}
  {error&&<p role="alert">No se pudo leer la versión. Actualiza el panel.</p>}
  {result?.error?<div className="tr-note">{result.error}</div>:result&&<div data-testid="results">
  <em>{result.classes} señas · {result.train} tomas de entrenamiento · {result.test} de prueba</em>
  <div className="tr-score tr-head"><span>Clasificador</span><span>Exactitud</span><span>F1 macro</span></div>
- {result.results.map(r=><div data-testid="model-score" className="tr-score" key={r.name}><strong>{r.name}</strong><b>{fmt(r.accuracy)}</b><b>{fmt(r.f1)}</b></div>)}
+ {result.results.map(r=><div data-testid={r.name==="Centroide temporal"?"temporal-score":"model-score"} className="tr-score" key={r.name}><strong>{r.name}</strong><b>{fmt(r.accuracy)}</b><b>{fmt(r.f1)}</b></div>)}
+ {result.limited&&<p>Se omitió vecino más cercano por el costo de las comparaciones.</p>}
+ {result.legacy>0&&<p>{result.legacy} tomas sin reloj usan el orden de los cuadros.</p>}
  </div>}
- <div className="tr-note">{data.synthetic?"Simulación con datos artificiales. Estas cifras no miden el reconocimiento de LSB. ":""}Cada toma se resume con 138 valores medios. La exactitud cuenta aciertos y F1 macro da el mismo peso a cada seña.</div></section>;
+ <div className="tr-note">{data.synthetic?"Simulación con datos artificiales. Estas cifras no miden el reconocimiento de LSB. ":""}El centroide temporal añade el cambio entre la primera y la segunda mitad de la toma a los 138 promedios. La exactitud cuenta aciertos y F1 macro da el mismo peso a cada seña.</div></section>;
 }
 export default function Training(){
  const [versions,list]=useState<number[]>([]),[version,pick]=useState(0),[data,set]=useState<Data>();

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { download, listTakes, type Take } from "./studio-db";
+import { exportVersion } from "./version-reader";
 import { proposals } from "./catalog";
 import "./review.css";
 
@@ -9,17 +10,18 @@ type Metric = {
  take_id:string; revision:number; run:string; frames:number; hands:number; motion:number; framing:number;
  passed:boolean; decision:"approved"|"repeat"|"rejected"|null; gloss:string|null; reason:string|null; synthetic:boolean;
 };
-type Snapshot = { version:number; created_at:string; items:number; withdrawn_at:string|null; sources:string[] };
-type State = {takes:Take[]; metrics:Metric[]; versions:Snapshot[]; test:boolean; allowed:boolean};
+type Snapshot = { version:number; created_at:string; items:number; withdrawn_at:string|null };
+type State = {cohort:{items:number;same:boolean};takes:Take[]; metrics:Metric[]; versions:Snapshot[]; test:boolean; allowed:boolean};
 const decisions={approved:"Aprobada",repeat:"Repetición solicitada",rejected:"Rechazada"};
 const reasons:Record<string,string>={hands:"Visibilidad de manos",framing:"Encuadre",meaning:"Significado incorrecto",variant:"Variante por confirmar",consent:"Sin autorización",other:"Otro motivo"};
 const fields="take_id,revision,run,frames,hands,motion,framing,passed,decision,gloss,reason,synthetic";
-async function load():Promise<State>{
+async function load(page:number):Promise<State>{
  const db=createClient();
- const [takes,m,a,v]=await Promise.all([listTakes(),db.from("studio_members").select("can_review,synthetic_qa").single(),
-   db.from("studio_assessments").select(fields),db.from("studio_versions").select("version,created_at,items,withdrawn_at,sources").order("version",{ascending:false})]);
- if(!m.data||a.error||v.error)throw Error("load");
- return {takes:takes.filter(t=>t.status==="pending"),metrics:a.data as Metric[],versions:v.data as Snapshot[],test:m.data.synthetic_qa,allowed:m.data.can_review};
+ const takes=await listTakes(page,true);
+ const [m,a,v,c]=await Promise.all([db.from("studio_members").select("can_review,synthetic_qa").single(),
+   takes.length?db.from("studio_assessments").select(fields).in("take_id",takes.map(t=>t.id)):Promise.resolve({data:[],error:null}),db.from("studio_versions").select("version,created_at,items,withdrawn_at").order("version",{ascending:false}),db.rpc("studio_cohort_status")]);
+ if(!m.data||a.error||v.error||c.error||!c.data)throw Error("load");
+ return {cohort:c.data,takes:takes.filter(t=>t.status==="pending"),metrics:a.data as Metric[],versions:v.data as Snapshot[],test:m.data.synthetic_qa,allowed:m.data.can_review};
 }
 function Gauge({name,n,goal}:{name:string;n:number;goal?:number}){
  return <div className="rv-meter"><span>{name}</span><div><i style={{width:n+"%",background:!goal?"#6592aa":n>=goal?"#078277":"#ce782b"}}/></div><strong>{n}%</strong></div>;
@@ -45,8 +47,8 @@ function Clip({take:t,metric:q,allowed,test,refresh}:{take:Take;metric?:Metric;a
        const {analyze}=await import("./quality");
        const result=await analyze(media.current,signal,t.duration_ms);
        signal.throwIfAborted();
-       const {error}=await db.rpc("studio_analyze",{p_id:t.id,p_revision:t.revision,p_frames:result.frames,
-         p_hands:result.hands,p_framing:result.framing,p_motion:result.motion,p_features:result.features});
+       const {error}=await db.rpc("studio_analyze_v2",{p_id:t.id,p_revision:t.revision,p_frames:result.frames,
+         p_hands:result.hands,p_framing:result.framing,p_motion:result.motion,p_features:result.features,p_time_ms:result.timeMs});
        if(error)throw error;
      }else{
        const {error}=await db.rpc("studio_decide",{p_id:t.id,p_run:q.run,p_decision:action,p_reason:reason,p_gloss:gloss,p_authorized:ok});
@@ -89,8 +91,7 @@ function Clip({take:t,metric:q,allowed,test,refresh}:{take:Take;metric?:Metric;a
  </div>;
 }
 function Versions({state:s,refresh}:{state:State;refresh:()=>Promise<void>}){
- const eligible=s.metrics.filter(a=>a.decision==="approved"&&a.passed&&a.synthetic===s.test);
- const same=s.versions.some(v=>!v.withdrawn_at&&v.items===eligible.length&&eligible.every(a=>v.sources.includes(a.take_id)));
+ const {items,same}=s.cohort;
  const [busy,lock]=useState(false),[error,warn]=useState("");
  async function act(version?:number){
    if(busy)return;
@@ -98,13 +99,13 @@ function Versions({state:s,refresh}:{state:State;refresh:()=>Promise<void>}){
    try{
      const db=createClient();
      if(!version){
-       const {error}=await db.rpc("studio_freeze");
+       const {error}=await db.rpc("studio_freeze_v2");
        if(error)throw error;
        await refresh();
      }else{
-       const {data,error}=await db.from("studio_versions").select("payload").eq("version",version).single();
-       if(error||!data?.payload)throw Error("version");
-       const url=URL.createObjectURL(new Blob([JSON.stringify(data.payload)],{type:"application/json"}));
+       const snapshot=s.versions.find(v=>v.version===version);
+       if(!snapshot||snapshot.withdrawn_at)throw Error("version");
+       const url=URL.createObjectURL(await exportVersion({version,expected:snapshot.items,synthetic:s.test}));
        const a=document.createElement("a");a.href=url;a.download="SignaLink-LSB-"+(s.test?"QA-":"")+"v"+version+".json";a.click();
        setTimeout(()=>URL.revokeObjectURL(url),5000);
      }
@@ -112,11 +113,11 @@ function Versions({state:s,refresh}:{state:State;refresh:()=>Promise<void>}){
    finally{lock(false)}
  }
  return <div className="rv-grid"><section>
-   <small>Dataset incremental · LSB</small><h2 data-testid="dataset-count">{eligible.length} {eligible.length===1?"toma apta":"tomas aptas"}</h2>
+   <small>Dataset incremental · LSB</small><h2 data-testid="dataset-count">{items} {items===1?"toma apta":"tomas aptas"}</h2>
    <p>Solo se incluyen tomas con calidad suficiente, glosa revisada y autorización confirmada.</p>
    {s.test&&<div className="rv-note">Ensayo sintético · Excluido del entrenamiento</div>}
-   <button className="primary" disabled={busy||!s.allowed||same||!eligible.length||eligible.length>100} onClick={()=>act()}>Crear versión</button>
-   <p className="quiet">{same?"Esta selección ya tiene una versión.":!s.allowed?"Se requiere el rol de revisión.":"Hasta 100 tomas por versión."}</p>
+   <button className="primary" disabled={busy||!s.allowed||same||!items||items>10000} onClick={()=>act()}>Crear versión</button>
+   <p className="quiet">{same?"Esta selección ya tiene una versión.":!s.allowed?"Se requiere el rol de revisión.":"Hasta 10 000 tomas por versión. Se leen en lotes de 32."}</p>
    <div className="rv-divider"/><h3>Separación por participante</h3>
    <div className="rv-split"/><em>Objetivo de reparto · 80 % entrenamiento · 10 % validación · 10 % prueba</em>
    <p>Las tomas de una misma persona conservan su grupo entre versiones. Los grupos pequeños pueden quedar incompletos.</p>
@@ -133,15 +134,23 @@ function Versions({state:s,refresh}:{state:State;refresh:()=>Promise<void>}){
 }
 export default function Review({datasets}:{datasets:boolean}){
  const [state,set]=useState<State>(),[id,select]=useState(""),[error,warn]=useState(false);
- async function refresh(){set(await load());warn(false)}
- useEffect(()=>{let live=true;load().then(s=>{if(live)set(s)}).catch(()=>{if(live)warn(true)});return()=>{live=false}},[]);
+ const [page,turn]=useState(0);
+ async function refresh(){set(await load(page));warn(false)}
+ useEffect(()=>{let live=true;load(page).then(s=>{if(live)set(s)}).catch(()=>{if(live)warn(true)});return()=>{live=false}},[page]);
  if(error)return <button onClick={()=>refresh().catch(()=>warn(true))}>Reintentar carga</button>;
  if(!state)return <p role="status">Cargando estudio…</p>;
  if(datasets)return <div className="rv"><Versions state={state} refresh={refresh}/></div>;
  const t=state.takes.find(x=>x.id===id)||state.takes[0];
+ function move(n:number){set(undefined);select("");turn(n)}
+ const pager=<div className="line">
+  {page>0&&<button onClick={()=>move(page-1)}>Anterior</button>}
+  <span>Página {page+1}</span>
+  {state.takes.length===100&&<button onClick={()=>move(page+1)}>Siguiente</button>}
+ </div>;
+ if(!t&&page>0)return <section>{pager}<p>No hay más tomas.</p></section>;
  if(!t)return <section><h2>Sin tomas para revisar</h2><p>Graba una toma y guárdala en el Estudio.</p></section>;
  return <div className="rv">
-  <div className="rv-list" aria-label="Últimas 100 tomas">{state.takes.map(x=>
+  <div className="rv-list" aria-label="Tomas por página">{pager}{state.takes.map(x=>
    <button key={x.id} aria-pressed={x.id===t.id} onClick={()=>select(x.id)}>{x.participant} · {proposals[x.intent]}</button>)}</div>
   <Clip key={t.id+"-"+t.revision} take={t} metric={state.metrics.find(a=>a.take_id===t.id&&a.revision===t.revision)} allowed={state.allowed} test={state.test} refresh={refresh}/>
  </div>;

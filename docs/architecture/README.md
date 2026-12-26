@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexo A · Cómo preparar el aprendizaje incremental](incremental.md)** · [Diagrama](figures/A-incremental.svg)
+
 La pregunta clave para revisar el sistema es **qué sale del dispositivo y en qué momento**. En una atención, el personal envía texto confirmado. En el estudio, un operador autorizado puede registrar una toma de video para revisión y luego generar un dataset. La atención no alimenta automáticamente el estudio.
 
 | Si quieres revisar… | Empieza aquí |
@@ -100,9 +102,9 @@ La **intención** describe el trámite, por ejemplo «pedir ayuda». La **glosa*
 |---|---|---|
 | Plan LSB | Hasta 20 intenciones propuestas. Personas × repeticiones × intenciones. | Plan en memoria exportable a JSON. Los lotes del plan y las versiones del dataset tienen contadores separados. |
 | [Estudio](../../apps/web/src/features/model-lab/Studio.tsx) | Permiso externo, código estable del participante y referencia de consentimiento. Cámara sin audio, hasta 15 s y 8 MiB. | Al guardar, se crea la fila en estado uploading, se sube al bucket privado y se confirma pending. El borrador previo vive en memoria. |
-| [Análisis](../../apps/web/src/features/model-lab/quality.ts) | Descarga verificada con tamaño y SHA-256. Muestreo objetivo de 10 Hz, máximo 100 cuadros. | Métricas y matriz de T × 138, ligadas a la revisión de la toma. |
+| [Análisis](../../apps/web/src/features/model-lab/quality.ts) | Descarga verificada con tamaño y SHA-256. Con duración conocida, intervalo objetivo de 33 ms o duración / 100, el mayor de ambos. Máximo 100 cuadros. | Métricas y matriz de T × 138, ligadas a la revisión de la toma. |
 | [Revisión](../../apps/web/src/features/model-lab/Review.tsx) | Una persona revisa la forma, expresión, orientación, significado y permiso. Puede aprobar, pedir repetición o rechazar. | Una decisión por evaluación. Aprobar exige superar calidad, introducir una glosa y confirmar autorización. |
-| Congelación | Bloqueo por titular y comprobación de que las fuentes siguen disponibles. Se impiden conjuntos vacíos, repetidos o de más de 100. | Versión con muestras, códigos, grupos y características. El JSON no incluye el video. |
+| Congelación | Bloqueo por titular y comprobación de que las fuentes siguen disponibles. Se impiden conjuntos vacíos, repetidos del mismo esquema o de más de 10 000 en v2. | Metadatos y referencias a las matrices de cada revisión. El JSON no incluye el video. |
 | [Panel](../../apps/web/src/features/model-lab/Training.tsx) | El resumen SQL omite matrices. Las variantes requieren rol de revisión y valor anterior coincidente. | Las variantes quedan separadas del JSON congelado. No se copian automáticamente al siguiente dataset. |
 
 **Reglas de calidad.** Las [reglas](../../apps/web/src/features/model-lab/quality-rules.ts) exigen al menos cinco muestras. Al menos una mano con sus 21 puntos dentro del margen del 2 % debe verse en el 70 % de los cuadros. Nariz y ambos hombros deben estar dentro del margen en el 70 %, con visibilidad de al menos 0,5 si se informa. Los porcentajes se redondean a enteros. El movimiento es informativo. Estas reglas pueden aceptar una imagen estática y no aseguran que ambas manos estén completas en una seña bimanual. El servidor comprueba forma y umbrales declarados. No repite la inferencia del navegador.
@@ -118,9 +120,11 @@ En el ensayo se usaron vectores artificiales, sin grabaciones humanas. La versi�
 
 La cobertura cuenta glosas presentes y códigos distintos. Con una meta de 10 y conteos 5, 6, 7, 8, 10 y 12 faltan **14** tomas, porque dos tomas extra de una glosa no cubren los huecos de otra. Para conocer las señas con cero ejemplos habría que cruzar la versión con un catálogo objetivo aprobado. El valor 10 es una meta operativa ajustable.
 
-La separación usa un código estable por persona y un reparto objetivo 80/10/10. Los porcentajes reales pueden variar. [Los dos clasificadores](../../apps/web/src/features/model-lab/training-models.ts) comparan medias de 138 características por toma con distancia euclídea. El centroide calcula el promedio de cada clase. El vecino más cercano compara ejemplos individuales. Se usa la versión completa, excluyendo validación. Se rechazan participantes compartidos o glosas sin representación en ambos grupos. La exactitud mide aciertos totales y F1 macro da el mismo peso a cada glosa. Nueve ejemplos de prueba permiten que un solo acierto cambie el resultado en 11,1 puntos porcentuales.
+La figura reproduce el ensayo histórico de dos clasificadores. El [anexo incremental](incremental.md) describe el tercer comparador y la prueba temporal posterior.
 
-El [evaluador de corpus](../../model-lab/README.md) es un flujo aparte. El JSON `signalink-lsb-138/v1` no se conecta directamente al archivo ONNX. Faltan un mapeo revisado de clases, tiempos de muestreo compatibles y pruebas con personas no vistas. ASL, LSA y CSL se muestran como referencias de investigación. Sus etiquetas y lenguas no son intercambiables con LSB.
+La separación usa un código estable por persona y un reparto objetivo 80/10/10. Los porcentajes reales pueden variar. [Los dos clasificadores originales](../../apps/web/src/features/model-lab/training-models.ts) comparan medias de 138 características por toma con distancia euclídea. El centroide calcula el promedio de cada clase. El vecino más cercano compara ejemplos individuales. Se usa la versión completa, excluyendo validación. Se rechazan participantes compartidos o glosas sin representación en ambos grupos. La exactitud mide aciertos totales y F1 macro da el mismo peso a cada glosa. Nueve ejemplos de prueba permiten que un solo acierto cambie el resultado en 11,1 puntos porcentuales.
+
+El [evaluador de corpus](../../model-lab/README.md) es un flujo aparte. El JSON del estudio (v1 o v2) no se conecta directamente al archivo ONNX. Faltan un mapeo revisado de clases, tiempos de muestreo compatibles y pruebas con personas no vistas. ASL, LSA y CSL se muestran como referencias de investigación. Sus etiquetas y lenguas no son intercambiables con LSB.
 
 ### Decisiones propuestas para la próxima iteración
 
@@ -130,6 +134,6 @@ El [evaluador de corpus](../../model-lab/README.md) es un flujo aparte. El JSON 
 | 2 | Las medias temporales pierden movimientos significativos. | Conservar marcas de tiempo por muestra y evaluar remuestreo, máscaras de mano ausente y un clasificador temporal sobre las mismas personas reservadas. Comparar F1 por glosa y región, matriz de confusión y tasa de abstención. |
 | 3 | El umbral fijo deja pasar errores de alto costo. | Calibrar confianza y margen con validación. Evaluar una sola vez sobre prueba independiente. Revisar falsos positivos con personas competentes en LSB. |
 | 4 | Un saludo rígido puede mejorar sin más cálculo en el navegador. | Comparar clips con y sin coordinación de clavícula, hombro, codo, muñeca y mirada. Revisar silueta, colisiones y claridad de la mano con evaluadores sordos. Medir tiempo de cuadro y memoria con el mismo dispositivo. |
-| 5 | Las versiones completas duplican datos. | Medir bytes por versión y costo de lectura. Probar almacenamiento por muestra con referencias inmutables y verificar que retirar una fuente sigue anulando todas sus descargas. |
+| 5 | Comparar versiones v1 completas y v2 por referencias. | Medir bytes por versión y costo de lectura. Verificar en QA compartida que retirar una fuente sigue anulando todas sus descargas. |
 
 Para proponer un cambio, indicar **diagrama y bloque**, problema observado, equipo, medida inicial, cambio a probar y condición para revertirlo. [Guía de operación y mantenimiento](operacion.md).

@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06',16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n else 'ANEXO  A',16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -127,7 +127,7 @@ triplet(5,'05-estudio','Cómo se construye una versión de datos',
  ('A   /   CAPTURA VOLUNTARIA',[
  ('Participante','Código estable, permiso|y departamento',1),('Grabación','Hasta 15 s y 8 MiB|WebM o MP4 sin audio',1),('Subida privada','Metadatos y archivo|del titular',3),('Verificación','Tamaño, SHA-256|y revisión vigente',0)]),
  ('B   /   CALIDAD Y DECISIÓN',[
- ('Muestreo','Objetivo de 10 Hz|hasta 100 cuadros',1),('Calidad mínima','5 cuadros, manos ≥ 70 %|y encuadre ≥ 70 %',0),('Revisión LSB','Glosa y autorización|o repetir o rechazar',2),('Congelación','Solo tomas aprobadas|hasta 100 por versión',3)]),
+ ('Muestreo','Desde 33 ms por paso|hasta 100 cuadros',1),('Calidad mínima','5 cuadros, manos ≥ 70 %|y encuadre ≥ 70 %',0),('Revisión LSB','Glosa y autorización|o repetir o rechazar',2),('Congelación','Solo tomas aprobadas|hasta 10 000 en v2',3)]),
  ('C   /   GOBIERNO Y RETIRO',[
  ('Panel','Cobertura, participantes|y etiquetas de variante',1),('Corrección','Cambiar la etiqueta|o eliminar la toma',2),('Retiro automático','Purgar JSON y variantes|de versiones afectadas',4),('Copias externas','El responsable retira|descargas anteriores',4)])],
  '¿Conviene separar a quien graba de quien aprueba y exigir una segunda revisión?')
@@ -149,3 +149,13 @@ for j,(label,vals) in enumerate([('Centroide',[66.7,71.7]),('Vecino más cercano
   txt(x+310,yy,str(vals[k]).replace('.',',')+' %',17,ink,True)
 finish('06-evaluacion','¿Qué glosas confunde el modelo v4 con participantes reales que nunca vio?')
 
+
+triplet(0,'A-incremental','De una toma revisada al modelo candidato',
+ 'El panel compara ejemplos de laboratorio. Un candidato registrado sigue separado de la PWA de atención.',[
+ ('A   /   PREPARAR   ·   ESTUDIO PRIVADO',[
+ ('Vídeo consentido','Marcas de tiempo|hasta 100 cuadros',1),('Evaluación','Calidad, revisión|y permiso de uso',0),('Versión v2','Hasta 10 000 tomas|sin duplicar matrices',3),('Lectura privada','32 tomas por solicitud|comprobar cada lote',1)]),
+ ('B   /   COMPARAR   ·   NAVEGADOR',[
+ ('Por participante','Separar entrenamiento,|validación y prueba',0),('Por toma','138 medias y cambio|entre dos mitades',3),('Por clase','Centroide, temporal|y vecino si es viable',1),('Por versión','Exactitud y F1 macro|sin cambiar el ONNX',0)]),
+ ('C   /   VALIDAR   ·   TRABAJO PENDIENTE ANTES DE PUBLICAR',[
+ ('Entrenar fuera','Ejemplos autorizados|antiguos y nuevos',2),('Registrar','Hash, versión, perfil|y mapa de clases',3),('Comparar','WASM y WebGPU|calidad por seña',1),('Aprobación','Revisión lingüística|y plan de reversión',2)])],
+ '¿Se conservan las señas anteriores al añadir nuevas personas, regiones y clases?')

@@ -34,6 +34,8 @@ Revisar primero el historial de [migraciones](../../supabase/migrations). En una
 4. [20261226014630_signalink_studio_quality_versions.sql](../../supabase/migrations/20261226014630_signalink_studio_quality_versions.sql)
 5. [20261226031024_signalink_training_dashboard.sql](../../supabase/migrations/20261226031024_signalink_training_dashboard.sql)
 
+La rama incremental añade [una migración v2](../../supabase/migrations/20261227000100_signalink_incremental_foundations.sql) y [pruebas separadas](incremental.md). Desplegar SQL antes de los clientes v2 en una instancia de QA. La PWA anterior puede leer v1. Evitar combinar clientes antiguos con nuevas descargas v2.
+
 ## Verificar la rama
 
 Desde la raíz, ejecutar las comprobaciones independientes de la sesión y luego las pruebas de la aplicación con su entorno preparado.
@@ -63,6 +65,6 @@ Probar la cámara por separado con material autorizado. Para concurrencia abrir 
 1. Preparar los cambios con `git add` y ejecutar `pnpm docs:check`. El control local agrupa archivos del índice de Git en seis áreas y compara sus huellas con [la revisión registrada](review.json). Usa el contenido preparado para el commit. Un cambio sin preparar no activa el aviso.
 2. Revisar los bloques señalados y los colindantes. Explicar el comportamiento actual, dónde se ejecuta, qué persiste, manejo de errores, evidencia y coste. Separar ideas y datos medidos. Para cambiar un diagrama editar [render.py](render.py) y ejecutar `python3 docs/architecture/render.py`. Los SVG se generan con la biblioteca estándar. Revisarlos en pantalla pequeña y grande.
 3. Preparar también la guía y las figuras. Solo después de revisar todos los cambios ejecutar `python3 docs/architecture/check.py --review`, preparar `docs/architecture/review.json` y repetir `pnpm docs:check`. Indicar en la revisión por qué cambió cada flujo o qué se comprobó si conserva su forma.
-4. El control revisa correspondencia de SVG, enlaces internos de estas dos guías y huellas de módulos incluidos en [check.py](check.py). Depende de que se ejecute. No deduce si el texto es semánticamente correcto ni detecta cambios externos en Supabase o en la configuración de despliegue. Para áreas nuevas actualizar también la función `group`.
+4. El control revisa correspondencia de SVG, enlaces internos de estas guías y huellas de módulos incluidos en [check.py](check.py). Depende de que se ejecute. No deduce si el texto es semánticamente correcto ni detecta cambios externos en Supabase o en la configuración de despliegue. Para áreas nuevas actualizar también la función `group`.
 
 **Propuesta de optimización** · Anotar número de figura y bloque, síntoma, dispositivo, carga, valor inicial, cambio aislado, resultado esperado y regla de reversión. Para cámara comparar latencia p50/p95, cuadros omitidos, memoria y discrepancias sobre las mismas secuencias. Para base de datos medir llamadas, bytes y conflictos por operación. Evitar publicar sesiones o vídeos en el informe.

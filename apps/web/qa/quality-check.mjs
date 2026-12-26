@@ -27,7 +27,7 @@ for (const sample of [empty,one,two,crop,occluded]) {
   assert(f.every(Number.isFinite));
 }
 assert.equal(sampleInterval(Infinity),100);
-assert.equal(sampleInterval(3000),100);
+assert.equal(sampleInterval(3000),33);
 assert.equal(sampleInterval(15000),150);
 console.log("OK. Casos sintéticos de encuadre, manos, movimiento, formatos de características e intervalo.");
 
@@ -67,6 +67,7 @@ const ctrl=new AbortController(),media=new Blob(["dummy"]);
 const q=await analyze(media,ctrl.signal,16000);
 assert.equal(q.frames,100);
 assert.equal(q.features.length,100);
+assert.deepEqual(q.timeMs,calls);
 assert(q.features.every(row=>row.length===138&&row.every(x=>Number.isFinite(x)&&Number(x.toFixed(5))===x)));
 assert(calls.every((x,i)=>!i||x>calls[i-1]));
 assert(calls.at(-1)>15500);
@@ -86,4 +87,3 @@ await assert.rejects(analyze(media,ctrl.signal),{name:"AbortError"});
 assert.equal(closed,5);
 assert.equal(released,5);
 console.log("OK. Doble de decodificador e inferencia. Marcas temporales, máximo de 100 fotogramas, valores finitos, interrupción y liberación.");
-

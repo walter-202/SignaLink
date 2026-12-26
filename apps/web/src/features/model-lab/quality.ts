@@ -2,12 +2,12 @@ import { BrowserLandmarkDetector } from "../sign-recognition/infrastructure/brow
 import { extractLsbFeatures, type LandmarkFrame } from "../sign-recognition/domain/landmarks";
 import { measureFrames, sampleInterval } from "./quality-rules";
 
-export type QualityResult = ReturnType<typeof measureFrames> & { features: number[][] };
+export type QualityResult = ReturnType<typeof measureFrames> & { features: number[][]; timeMs: number[] };
 
-function summarize(samples: LandmarkFrame[]): QualityResult {
+function summarize(samples: LandmarkFrame[], timeMs: number[]): QualityResult {
   if (!samples.length) throw Error("No se pudo decodificar ningún fotograma.");
   return {
-    ...measureFrames(samples),
+    ...measureFrames(samples), timeMs,
     features: samples.map(frame => {
       const f = extractLsbFeatures(frame);
       if (f.length !== 138 || !f.every(Number.isFinite)) throw Error("Datos de detección inválidos.");
@@ -26,6 +26,7 @@ export async function analyze(media: Blob, signal: AbortSignal, durationMs?: num
   video.playsInline = true;
   video.preload = "auto";
   const url = URL.createObjectURL(media);
+  const timeMs: number[] = [];
   const interval = sampleInterval(durationMs);
   const samples: LandmarkFrame[] = [];
   let timer = 0, callback = 0, fallback = 0;
@@ -69,6 +70,7 @@ export async function analyze(media: Blob, signal: AbortSignal, durationMs?: num
           const frame = await detector.detect(video, stamp);
           if (stopped) return;
           samples.push(frame);
+          timeMs.push(stamp);
           // Anchor sampling to the video clock, without replaying missed slots.
           next = Math.max(stamp + 1, (Math.floor(stamp / interval) + 1) * interval);
           pending = false;
@@ -86,7 +88,7 @@ export async function analyze(media: Blob, signal: AbortSignal, durationMs?: num
       }).catch(reject);
     });
     signal.throwIfAborted();
-    return summarize(samples);
+    return summarize(samples, timeMs);
   } finally {
     stopped = true;
     signal.removeEventListener("abort", abort);

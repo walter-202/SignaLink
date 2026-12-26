@@ -14,8 +14,10 @@ export async function digest(media:Blob) {
   const value=await crypto.subtle.digest("SHA-256",await media.arrayBuffer());
   return Array.from(new Uint8Array(value),x=>x.toString(16).padStart(2,"0")).join("");
 }
-export async function listTakes() {
-  const {error,data}=await db().select("*").order("created_at",{ascending:false}).limit(100);
+export async function listTakes(page=0,pendingOnly=false) {
+  const query=db().select("*").order("created_at",{ascending:false}).order("id");
+  if(pendingOnly)query.eq("status","pending");
+  const {error,data}=await query.range(page*100,page*100+99);
   if(error) throw error;
   return data as Take[];
 }

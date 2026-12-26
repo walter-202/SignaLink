@@ -15,7 +15,7 @@ REVIEW = HERE / "review.json"
 
 def group(path):
     if path.startswith("supabase/migrations/"):
-        if "training" in path:
+        if "training" in path or "incremental_foundations" in path:
             return "06-evaluacion"
         return "05-estudio" if "studio" in path else "04-atencion"
     if path.startswith("model-lab/src/"):
@@ -29,7 +29,7 @@ def group(path):
                         "src/features/procedure-history/", "src/features/lsb-catalog/")):
         return "04-atencion"
     if name.startswith("src/features/model-lab/"):
-        if Path(name).name.lower().startswith(("training", "catalog", "vocab")):
+        if Path(name).name.lower().startswith(("training", "catalog", "vocab", "version-reader")):
             return "06-evaluacion"
         return "05-estudio"
     if name.startswith(("src/features/sign-recognition/", "scripts/")):
@@ -68,7 +68,7 @@ def main():
     for key in buckets:
         if f"(figures/{key}.svg)" not in guide:
             raise SystemExit(f"Falta diagrama {key} en la guía.")
-    for doc in (HERE / "README.md", HERE / "operacion.md"):
+    for doc in (HERE / "README.md", HERE / "operacion.md", HERE / "incremental.md"):
         for link in re.findall(r"\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
             target = unquote(link.split("#")[0])
             if not target or "://" in target:

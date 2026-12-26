@@ -46,5 +46,5 @@ export function measureFrames(samples: LandmarkFrame[]) {
 }
 
 export function sampleInterval(durationMs?: number) {
-  return Math.max(100, Number.isFinite(durationMs) ? durationMs! / 100 : 100);
+  return Math.max(33, Number.isFinite(durationMs) ? durationMs! / 100 : 100);
 }
