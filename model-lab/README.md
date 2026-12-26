@@ -1,5 +1,7 @@
 # Model Lab: corpus y evaluación local
 
+Este directorio contiene las herramientas externas de evaluación. El panel privado `/laboratorio` vive en [`apps/web/src/features/model-lab`](../apps/web/src/features/model-lab). Consulta el [flujo de grabación y evaluación](../docs/architecture/README.md) antes de comparar resultados de ambos entornos.
+
 Preparación y evaluación separadas de la PWA. La auditoría y el evaluador JSON
 usan Node sin paquetes. El runner opcional de navegador reproduce clips locales
 autorizados con MediaPipe y ONNX del proyecto; no sube video, landmarks ni

@@ -1,0 +1,135 @@
+# SignaLink · Arquitectura y decisiones de la PWA
+
+**La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
+
+La pregunta clave para revisar el sistema es **qué sale del dispositivo y en qué momento**. En una atención, el personal envía texto confirmado. En el estudio, un operador autorizado puede registrar una toma de video para revisión y luego generar un dataset. La atención no alimenta automáticamente el estudio.
+
+| Si quieres revisar… | Empieza aquí |
+|---|---|
+| Privacidad, navegación y modo sin conexión | [1. Sistema](#sistema) |
+| Batería, cámara y puntos de las manos | [2. Entrada](#entrada) |
+| Dimensiones y costo de la red LSB | [3. Transformer](#modelo) |
+| Confirmación, avatar y ediciones simultáneas | [4. Atención](#atencion) |
+| Grabaciones, permisos, etiquetas y retiro | [5. Estudio](#estudio) |
+| Cobertura, métricas y prioridades de inversión | [6. Evaluación](#evaluacion) |
+
+<a id="sistema"></a>
+## 1. Sistema y fronteras de datos
+
+![Acceso, atención y estudio con sus destinos de datos](figures/01-sistema.svg)
+
+| Superficie | Trabajo del dispositivo | Servicios y datos que salen |
+|---|---|---|
+| `/login` y espacio privado | Next.js y React muestran la interfaz. El cliente de Supabase y el servidor coordinan la sesión con cookies. | Supabase Auth autentica al personal. El [proxy](../../apps/web/src/proxy.ts) llama a `getClaims()`. El [layout](../../apps/web/src/app/%28workspace%29/layout.tsx) comprueba también `staff_access.is_active`. |
+| `/atender` | Vídeo en memoria, extracción, clasificación, texto editable y avatar bajo demanda. | Trámite, mensajes confirmados y notas a Postgres. El dictado opcional usa Web Speech API y puede depender del proveedor del navegador. |
+| `/historial` | Filtros, detalle, revisión de notas y reapertura de una atención completada. | Consultas por titular bajo políticas de seguridad por fila (RLS). |
+| `/avatar-lab` | Visor técnico de GLB. Puede reproducir clips precargados. | Descargas de recursos del modelo. Es una página pública separada del laboratorio administrativo. |
+| `/laboratorio` | Comparador de referencias, planificación, grabación, revisión, datasets y panel. | El servidor comprueba además `SIGNALINK_LAB_ADMIN_IDS`. La membresía habilita el estudio. Storage guarda video privado y Postgres guarda etiquetas, características y decisiones. |
+
+**Autorización.** Ocultar el enlace en React no protege registros. Las políticas y funciones SQL comprueban identidad y membresía. La lista de administradores es una restricción de la aplicación. Para revocar el acceso de datos también hay que desactivar la cuenta de personal o los permisos correspondientes. Cada revisor trabaja con sus versiones. El piloto permite que una cuenta autorizada revise sus propias tomas. Compartir entre instituciones o exigir revisión independiente requiere otro esquema de roles.
+
+**PWA.** El [manifiesto](../../apps/web/public/manifest.webmanifest) y [PwaRuntime](../../apps/web/src/components/Pwa.tsx) habilitan instalación según soporte del navegador. El [service worker](../../apps/web/public/sw.js) guarda la página de desconexión, iconos y recursos públicos seleccionados. El visor público requiere tanto su página como el GLB de QA en caché para volver a abrir sin red. La caché verificada de Holistic se administra aparte. No se incluye el HTML privado de Atención, Historial o Laboratorio en la caché de la PWA. Un borrador puede sobrevivir en la pestaña abierta. Cerrar o recargar puede perderlo. No hay una cola persistente de envíos sin conexión.
+
+<a id="entrada"></a>
+## 2. De una imagen al vector del modelo
+
+![Descomposición del vector de 138 características](figures/02-entrada.svg)
+
+1. [Cámara](../../apps/web/src/features/camera/infrastructure/browser-camera-service.ts) solicita video frontal sin micrófono tras la acción de la persona. Se necesita HTTPS o localhost. Con permiso denegado sigue disponible la escritura.
+2. [CameraPanel](../../apps/web/src/features/attention/presentation/components/CameraPanel.tsx) limita la vista previa a unos 10 Hz. Usa 5 Hz si el navegador declara ahorro de datos, hasta cuatro núcleos o hasta 4 GB. Durante la captura pide 33 ms por cuadro. Es un objetivo. El tiempo efectivo depende de la cámara, la copia del fotograma y la inferencia.
+3. [Detector](../../apps/web/src/features/sign-recognition/infrastructure/browser-landmark-detector.ts) intenta un Worker cuando está habilitado y hay soporte. El [Worker](../../apps/web/src/features/sign-recognition/infrastructure/holistic.worker.ts) recibe un ImageBitmap transferible y devuelve coordenadas de manos y postura. Cierra el bitmap tras procesarlo. La inicialización puede volver al hilo principal. GPU y CPU son delegados de Holistic. ONNX se ejecuta por separado.
+4. [Preprocesamiento](../../apps/web/src/features/sign-recognition/domain/landmarks.ts) mantiene el orden derecho, postura, izquierdo del contrato `lsb-v4-138-v1`. Usa X e Y relativas al mínimo de cada mano, distancia de cada punto a la nariz y ángulos de postura respecto a la nariz. Si falta esta referencia se usa (0,5, 0,2). El vector se inicializa con ceros. No incorpora profundidad ni expresiones faciales.
+5. El [segmentador](../../apps/web/src/features/sign-recognition/application/continuous-sign-segmenter.ts) usa dos pasos de movimiento con umbral 0,012 y espera reposo a 0,006 durante 350 ms o un máximo de 1 200 ms antes de rearmarse. Una seña estática puede tener dificultades para activar esta regla. En cambio, el control de calidad del estudio considera el movimiento solo informativo.
+6. La [cola de reconocimiento](../../apps/web/src/features/sign-recognition/application/continuous-recognition-pipeline.ts) permite una inferencia activa y un segmento pendiente. Si llega otro, informa sobrecarga. Un salto superior a 1 s reinicia el segmento. Se requieren manos presentes en al menos 15 de los 30 fotogramas. Esta regla es diferente del 70 % de mano completa exigido para grabaciones.
+
+**Posible optimización.** Medir por separado preparación de bitmap, tiempo del Worker, intervalo efectivo y cuadros perdidos. El ajuste opcional `NEXT_PUBLIC_MEDIAPIPE_MAX_EDGE` reduce la imagen enviada al Worker. Conviene probar 1 280 frente a resolución nativa con los mismos videos y comparar manos pequeñas, oclusiones y señas rápidas antes de fijarlo.
+
+<a id="modelo"></a>
+## 3. Qué hace exactamente el ONNX v4
+
+![Dos bloques del codificador, atención, proyección y capa de salida](figures/03-transformer.svg)
+
+Se inspeccionó el grafo del [artefacto ONNX](../../apps/web/public/models/lsb-reference-v4/model_transformer_enco_v4.onnx) y se contrastó su SHA-256 con la [ficha](../../apps/web/public/models/lsb-reference-v4/model-card.json). Hay 120 nodos y 1 796 404 valores en los tensores inicializadores. La ficha indica 5 800 secuencias de entrenamiento. La procedencia y el tamaño por sí solos no demuestran desempeño con personas nuevas.
+
+| Operación | Forma observada o derivada | Interpretación |
+|---|---|---|
+| Ventana y proyección | 1 × 30 × 138 | Se aplica una matriz 138 × 138 y se suma posición aprendida. |
+| Q, K y V | 138 → 1 104 por proyección | Cada proyección se reorganiza como 1 × 30 × 138 × 8. |
+| Atención | Q y V de 1 × 8 × 138 × 30, K transpuesta de 1 × 8 × 30 × 138 | Al multiplicar se contrae el eje de 30. Cada cabeza produce 138 × 138 puntuaciones. El grafo divide por √30 y aplica softmax en el último eje. |
+| Combinación | 8 × 138 × 30 → transposición y reshape → 30 × 1 104 | La proyección vuelve a 138. Se suma la entrada residual y se normaliza. |
+| Red densa | 138 → 552 → 138 | ReLU entre capas, otra suma residual y normalización. El bloque completo se repite dos veces con pesos distintos. |
+| Clasificación | 4 140 → 58 logits | Se aplana la ventana. La [aplicación](../../apps/web/src/features/sign-recognition/infrastructure/onnx-sequence-classifier.ts) calcula probabilidades a partir de los logits y la distancia entre los dos primeros resultados. |
+
+**Por qué importa la forma.** Hay 8 × 138 × 138 = 152 352 puntuaciones por bloque. Una matriz completa en float32 ocuparía 609 408 bytes. Es una estimación de almacenamiento de un tensor, no una medición de RAM. La entrada reutilizable de 4 140 float32 ocupa 16 560 bytes. Sustituir la atención por una matriz temporal de 30 × 30 cambiaría el modelo y exigiría validar nuevos pesos. El nombre Transformer tampoco implica que use BERT ni que traduzca una conversación.
+
+**Decisión visible.** El [registro](../../apps/web/src/features/sign-recognition/infrastructure/browser-recognition-runtime.ts) enlaza únicamente el modelo LSB v4 con el preprocesador aprobado. Se comprueba la identidad del archivo y ONNX Runtime Web usa WASM con un hilo. El [manifiesto](../../apps/web/src/features/sign-recognition/domain/model-catalog.ts) exige confianza ≥ 0,50 y margen mínimo 0. El margen actual no descarta dos clases casi empatadas. La [política](../../apps/web/src/features/sign-recognition/application/model-capture-policy.ts) comprueba ID y versión y evita repeticiones de la misma etiqueta dentro de 900 ms. Un valor de 0,50 no equivale a una tasa de acierto del 50 %. Para calibrarlo, medir aceptación falsa, rechazo y repeticiones intencionales por clase.
+
+<a id="atencion"></a>
+## 4. Atención, respuesta visual e historial
+
+![Rutas para reconocer, responder y gestionar conflictos](figures/04-atencion.svg)
+
+**Caso de uso.** Una persona hace una seña. Si se propone HOLA, el [compositor](../../apps/web/src/features/attention/application/sign-transcript.ts) la agrega a un borrador. Une caracteres consecutivos de deletreo, trata LL como dígrafo y gestiona espacios. El personal corrige o descarta antes de confirmar. Una respuesta se puede escribir, dictar en es-BO o elegir de frases frecuentes. El contenido de una atención no pasa automáticamente al dataset.
+
+**Camino inverso.** El [catálogo](../../apps/web/src/features/lsb-catalog/application/resolve-lsb-expression.ts) busca la frase completa o su alias normalizado. Hay 19 saludos documentados y un catálogo separado de dactilología. El [resolutor de clips](../../apps/web/src/features/lsb-catalog/application/resolve-animation.ts) exige coincidencia del identificador. Sin coincidencia no reproduce otra seña. HOLA y las poses técnicas siguen pendientes de validación lingüística.
+
+**Rig y costo gráfico.** El [manifiesto V5.32](../../apps/web/public/avatars/signalink_avatar_v5_refined.manifest.json) declara una piel, 43 articulaciones y 42 clips. Los clips incluyen pruebas y movimientos auxiliares. No representan 42 traducciones. Con el GLB se cargan el esqueleto, los pesos que vinculan la malla a los huesos y las pistas de animación. [GltfAvatar](../../apps/web/src/features/avatar/GltfAvatar.tsx) enlaza las acciones al modelo con el mezclador de Three.js y controla pausa, velocidad, bucle y posición. [AvatarScene](../../apps/web/src/features/avatar/AvatarScene.tsx) limita la densidad de píxeles a 1–1,5 y dibuja bajo demanda cuando está en pausa. La variante IK opcional reproduce animación preparada en el archivo. El navegador no resuelve una cadena IK por fotograma a partir de la cámara.
+
+**Persistencia y concurrencia.** El [estado de atención](../../apps/web/src/features/attention/application/attention-store.ts) usa Zustand para borradores y peticiones. El [repositorio](../../apps/web/src/features/attention/infrastructure/attention-repository.ts) reutiliza el identificador de una operación al recuperar respuestas ambiguas. Para modificar notas compara `notes_revision` y `session_started_at`. Por ejemplo, si dos pantallas leyeron revisión 3 y una guarda la 4, la otra debe actualizar y revisar el texto. Tras reabrir, la marca de sesión cambia. El trigger del servidor comprueba los mensajes frente a la sesión activa. Se preservan minutos y milisegundos residuales entre sesiones. No se promete entrega exactamente una vez en todas las interrupciones de red.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Activa
+    Activa --> Activa : Guardar mensaje o nota vigente
+    Activa --> Completada : Finalizar
+    Completada --> Activa : Reabrir con nueva marca
+    Activa --> Cancelada : Cancelar
+    Cancelada --> [*]
+```
+
+Con la [consulta paginada](../../apps/web/src/features/attention/infrastructure/history-rpc.ts) habilitada, Postgres devuelve conteo, página y hasta cuatro mensajes por resumen. Un corte temporal reduce las variaciones por nuevas altas. No congela todas las ediciones entre solicitudes. En historiales extensos interesa medir el tiempo de páginas profundas y comparar paginación por cursor con el desplazamiento actual.
+
+<a id="estudio"></a>
+## 5. Grabación, revisión y retiro
+
+![Ciclo de una toma desde el consentimiento hasta la retirada](figures/05-estudio.svg)
+
+La **intención** describe el trámite, por ejemplo «pedir ayuda». La **glosa** representa la seña que identificó quien revisa. La **variante** es una anotación regional explícita para una toma de una versión. El departamento indica procedencia, sin determinar por sí mismo una variante lingüística.
+
+| Etapa | Qué se comprueba | Qué queda guardado |
+|---|---|---|
+| Plan LSB | Hasta 20 intenciones propuestas. Personas × repeticiones × intenciones. | Plan en memoria exportable a JSON. Los lotes del plan y las versiones del dataset tienen contadores separados. |
+| [Estudio](../../apps/web/src/features/model-lab/Studio.tsx) | Permiso externo, código estable del participante y referencia de consentimiento. Cámara sin audio, hasta 15 s y 8 MiB. | Al guardar, se crea la fila en estado uploading, se sube al bucket privado y se confirma pending. El borrador previo vive en memoria. |
+| [Análisis](../../apps/web/src/features/model-lab/quality.ts) | Descarga verificada con tamaño y SHA-256. Muestreo objetivo de 10 Hz, máximo 100 cuadros. | Métricas y matriz de T × 138, ligadas a la revisión de la toma. |
+| [Revisión](../../apps/web/src/features/model-lab/Review.tsx) | Una persona revisa la forma, expresión, orientación, significado y permiso. Puede aprobar, pedir repetición o rechazar. | Una decisión por evaluación. Aprobar exige superar calidad, introducir una glosa y confirmar autorización. |
+| Congelación | Bloqueo por titular y comprobación de que las fuentes siguen disponibles. Se impiden conjuntos vacíos, repetidos o de más de 100. | Versión con muestras, códigos, grupos y características. El JSON no incluye el video. |
+| [Panel](../../apps/web/src/features/model-lab/Training.tsx) | El resumen SQL omite matrices. Las variantes requieren rol de revisión y valor anterior coincidente. | Las variantes quedan separadas del JSON congelado. No se copian automáticamente al siguiente dataset. |
+
+**Reglas de calidad.** Las [reglas](../../apps/web/src/features/model-lab/quality-rules.ts) exigen al menos cinco muestras. Al menos una mano con sus 21 puntos dentro del margen del 2 % debe verse en el 70 % de los cuadros. Nariz y ambos hombros deben estar dentro del margen en el 70 %, con visibilidad de al menos 0,5 si se informa. Los porcentajes se redondean a enteros. El movimiento es informativo. Estas reglas pueden aceptar una imagen estática y no aseguran que ambas manos estén completas en una seña bimanual. El servidor comprueba forma y umbrales declarados. No repite la inferencia del navegador.
+
+**Retiro.** Una corrección invalida la evaluación anterior. Al eliminar una toma se retira el objeto antes de sus metadatos. Las versiones afectadas conservan la referencia histórica, pero pierden contenido y anotaciones. Una descarga previa queda fuera del alcance del servidor. Antes de invitar a participantes reales hacen falta un procedimiento verificable de consentimiento, plazo de conservación, rastreo de copias y revisión independiente. Los datos seudonimizados siguen siendo sensibles.
+
+<a id="evaluacion"></a>
+## 6. Qué comparar y qué optimizar primero
+
+![Separación por persona y resultados de dos clasificadores en el ensayo sintético](figures/06-evaluacion.svg)
+
+En el ensayo se usaron vectores artificiales, sin grabaciones humanas. La versión 1 tenía 12 tomas sin participantes de prueba y no produjo métricas. La versión 2 contenía 48 tomas. Al filtrar La Paz quedaron 16. La edición de variantes se comprobó en escritorio y móvil emulado. Se retiraron la cuenta y los datos al terminar. El ejercicio no acredita exactitud lingüística.
+
+La cobertura cuenta glosas presentes y códigos distintos. Con una meta de 10 y conteos 5, 6, 7, 8, 10 y 12 faltan **14** tomas, porque dos tomas extra de una glosa no cubren los huecos de otra. Para conocer las señas con cero ejemplos habría que cruzar la versión con un catálogo objetivo aprobado. El valor 10 es una meta operativa ajustable.
+
+La separación usa un código estable por persona y un reparto objetivo 80/10/10. Los porcentajes reales pueden variar. [Los dos clasificadores](../../apps/web/src/features/model-lab/training-models.ts) comparan medias de 138 características por toma con distancia euclídea. El centroide calcula el promedio de cada clase. El vecino más cercano compara ejemplos individuales. Se usa la versión completa, excluyendo validación. Se rechazan participantes compartidos o glosas sin representación en ambos grupos. La exactitud mide aciertos totales y F1 macro da el mismo peso a cada glosa. Nueve ejemplos de prueba permiten que un solo acierto cambie el resultado en 11,1 puntos porcentuales.
+
+El [evaluador de corpus](../../model-lab/README.md) es un flujo aparte. El JSON `signalink-lsb-138/v1` no se conecta directamente al archivo ONNX. Faltan un mapeo revisado de clases, tiempos de muestreo compatibles y pruebas con personas no vistas. ASL, LSA y CSL se muestran como referencias de investigación. Sus etiquetas y lenguas no son intercambiables con LSB.
+
+### Decisiones propuestas para la próxima iteración
+
+| Orden | Hipótesis | Prueba que permitiría decidir |
+|---|---|---|
+| 1 | El detector limita más la cadencia que el clasificador. | Mismos clips en teléfonos reales, con sesión fría y caliente. Comparar CPU y GPU por dispositivo, capturar p50 y p95, cuadros descartados, temperatura y latencia de la interfaz. Mantener el candidato solo si conserva calidad por glosa. |
+| 2 | Las medias temporales pierden movimientos significativos. | Conservar marcas de tiempo por muestra y evaluar remuestreo, máscaras de mano ausente y un clasificador temporal sobre las mismas personas reservadas. Comparar F1 por glosa y región, matriz de confusión y tasa de abstención. |
+| 3 | El umbral fijo deja pasar errores de alto costo. | Calibrar confianza y margen con validación. Evaluar una sola vez sobre prueba independiente. Revisar falsos positivos con personas competentes en LSB. |
+| 4 | Un saludo rígido puede mejorar sin más cálculo en el navegador. | Comparar clips con y sin coordinación de clavícula, hombro, codo, muñeca y mirada. Revisar silueta, colisiones y claridad de la mano con evaluadores sordos. Medir tiempo de cuadro y memoria con el mismo dispositivo. |
+| 5 | Las versiones completas duplican datos. | Medir bytes por versión y costo de lectura. Probar almacenamiento por muestra con referencias inmutables y verificar que retirar una fuente sigue anulando todas sus descargas. |
+
+Para proponer un cambio, indicar **diagrama y bloque**, problema observado, equipo, medida inicial, cambio a probar y condición para revertirlo. [Guía de operación y mantenimiento](operacion.md).

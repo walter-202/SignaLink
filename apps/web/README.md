@@ -1,13 +1,13 @@
 # Aplicación web
 
-Prototipo de interfaz para **La Voz de tus Manos**, organizado por funcionalidades y basado en el flujo visual de las vistas de atención e historial.
+PWA de SignaLink para atención, historial y estudio de señas. Consulta los [seis diagramas](../../docs/architecture/README.md) y la [guía de operación de QA](../../docs/architecture/operacion.md) para configurar modelos y permisos.
 
 ## Ejecutar localmente
 
 Desde la raíz del repositorio:
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev:web
 ```
 
@@ -18,16 +18,17 @@ Abre `http://localhost:3000`. La ruta `/` redirige a `/atender`.
 - **`/login`**: acceso de personal con correo y contraseña de Supabase Auth. La aplicación no ofrece registro público.
 - **`/atender`**: atención activa guardada, cámara y landmarks locales opcionales, captura LSB continua experimental con ONNX, transcripción editable y confirmación humana, conversación, respuestas escritas o dictadas, frases frecuentes, observaciones, catálogo de saludos documentados y vista previa 3D bajo demanda.
 - **`/historial`**: búsqueda, filtros por estado y fecha, paginación, resumen de conversaciones guardadas, detalle y reapertura confirmada.
+- **`/laboratorio`** · Estudio privado con control de calidad, revisión, versiones y panel de entrenamiento. Requiere permisos adicionales.
 
 La interfaz se adapta a móvil, incluye navegación por teclado, etiquetas para controles, estados accesibles, opción de contraste alto y respeto por `prefers-reduced-motion`.
 
 ## Límites del MVP
 
-La cámara usa `getUserMedia` a través de un adaptador y solo se activa con una acción explícita. La vista previa no se graba, no se envía a un servidor y se libera al detenerla, al cambiar de atención o al finalizar la sesión. Si el permiso se deniega o no hay cámara, el personal puede escribir la respuesta. El modelo LSB de referencia v4 se carga automáticamente: clasifica segmentos aislados de 30 frames (~1 s a ~30 fps) y 58 etiquetas. El modo continuo segmenta por movimiento y acumula etiquetas en un borrador editable, pero no traduce frases continuas ni cubre LSB general; cada frase requiere confirmación humana. Se descarga desde el mismo origen con runtime WASM local; sus resultados requieren revisión humana. La atribución MIT está en `public/models/lsb-reference-v4/`, pero la procedencia/licencia de los datos de entrenamiento no se documenta por separado.
+En `/atender` la cámara usa `getUserMedia` a través de un adaptador y solo se activa con una acción explícita. La vista previa no se graba, no se envía a un servidor y se libera al detenerla, al cambiar de atención o al finalizar la sesión. Si el permiso se deniega o no hay cámara, el personal puede escribir la respuesta. El modelo LSB de referencia v4 se carga automáticamente: clasifica segmentos aislados de 30 frames (~1 s a ~30 fps) y 58 etiquetas. El modo continuo segmenta por movimiento y acumula etiquetas en un borrador editable, pero no traduce frases continuas ni cubre LSB general; cada frase requiere confirmación humana. Se descarga desde el mismo origen con runtime WASM local; sus resultados requieren revisión humana. La atribución MIT está en `public/models/lsb-reference-v4/`, pero la procedencia/licencia de los datos de entrenamiento no se documenta por separado.
 
-El catálogo Español → LSB ofrece 19 saludos documentados en el Módulo 1 del curso de LSB. Solo resuelve una etiqueta o alias que coincide con la frase completa tras normalizar acentos, mayúsculas y puntuación Unicode; no traduce frases ni usa el clasificador de cámara. No redistribuye las ilustraciones del PDF ni inventa glosas. El avatar 3D trae un clip propio de «Hola» marcado provisional, pendiente de revisión por una persona competente en LSB. Su GLB pesa 20,540,968 bytes (20.5 MB) y se descarga únicamente después de elegir «Hola» y activar `Ver «Hola» en 3D · 20.5 MB`. Las demás expresiones no reutilizan ese clip. `NEXT_PUBLIC_LSB_AVATAR_MODEL_URL=off` desactiva el modelo incluido; una ruta personalizada solo se carga cuando se solicita una expresión con clip asociado. El GLB local se puede probar en el navegador hasta 25 MB y no se envía a un servidor.
+El catálogo Español → LSB ofrece 19 saludos documentados en el Módulo 1 del curso de LSB. Solo resuelve una etiqueta o alias que coincide con la frase completa tras normalizar acentos, mayúsculas y puntuación Unicode; no traduce frases ni usa el clasificador de cámara. No redistribuye las ilustraciones del PDF ni inventa glosas. El avatar 3D trae un clip propio de «Hola» marcado provisional, pendiente de revisión por una persona competente en LSB. El GLB de referencia V5.32 ocupa 14 002 348 bytes. El resolutor distingue el saludo de los clips técnicos de dactilología. `NEXT_PUBLIC_LSB_AVATAR_MODEL_URL=off` desactiva el modelo incluido; una ruta personalizada solo se carga cuando se solicita una expresión con clip asociado. El GLB local se puede probar en el navegador hasta 25 MB y no se envía a un servidor.
 
-El dictado usa Web Speech API del navegador cuando está disponible, con `es-BO`; el texto final se agrega al borrador y requiere revisión antes del envío. La aplicación no envía el audio a un endpoint propio, aunque el navegador o su proveedor pueden procesarlo según su implementación y políticas. Si el dictado no está disponible o falla, el personal puede escribir la respuesta. Las atenciones, respuestas, mensajes revisados y observaciones se guardan en Supabase. No se almacenan frames, imágenes, video ni audio de la cámara.
+El dictado usa Web Speech API del navegador cuando está disponible, con `es-BO`; el texto final se agrega al borrador y requiere revisión antes del envío. La aplicación no envía el audio a un endpoint propio, aunque el navegador o su proveedor pueden procesarlo según su implementación y políticas. Si el dictado no está disponible o falla, el personal puede escribir la respuesta. Las atenciones, respuestas, mensajes revisados y observaciones se guardan en Supabase. En Atención no se guarda la cámara. El Estudio permite subir grabaciones consentidas y conservar características derivadas en un espacio privado.
 
 La imagen del avatar que se muestra antes de cargar el GLB es un recurso generado para la interfaz. No representa personas usuarias ni contenido lingüístico validado.
 
@@ -35,7 +36,7 @@ La imagen del avatar que se muestra antes de cargar el GLB es un recurso generad
 
 La feature `sign-recognition` carga MediaPipe Holistic bajo demanda, procesa la vista previa en el navegador y dibuja pose y manos sobre un canvas. No envía video, frames ni landmarks a Supabase ni a un endpoint propio. La detección se puede desactivar desde ajustes o con `NEXT_PUBLIC_SIGN_LANDMARKS=off`; los tests E2E la desactivan para evitar descargar el modelo.
 
-El paquete fijado `@mediapipe/tasks-vision@1.1.1` incluye los binarios WASM. Antes de iniciar desarrollo o producción, `scripts/copy-mediapipe-wasm.mjs` copia las variantes SIMD y no-SIMD a `public/mediapipe/wasm`; la app las sirve desde su propio origen, sin depender de jsDelivr. El archivo del modelo Holistic `.task` no viene dentro del paquete y todavía se descarga desde Google Storage por defecto; su URL usa `latest`, así que habrá que copiarlo a un recurso propio y fijar su versión/hash antes del piloto. `NEXT_PUBLIC_MEDIAPIPE_WASM_PATH` y `NEXT_PUBLIC_MEDIAPIPE_HOLISTIC_MODEL_URL` permiten fijar rutas propias para ambos recursos. El segmentador continuo detecta movimiento, recoge 30 vectores de 138 valores a intervalos de 33 ms y aplica un cooldown antes de buscar otra seña. El adaptador ONNX se carga automáticamente y verifica el SHA-256 antes de inferir. El detalle del artefacto, los límites y la comparación con alternativas está en [sign-model-options.md](../../docs/research/sign-model-options.md).
+El paquete fijado `@mediapipe/tasks-vision@1.1.1` incluye los binarios WASM. Antes de iniciar desarrollo o producción, `scripts/copy-mediapipe-wasm.mjs` copia las variantes SIMD y no-SIMD a `public/mediapipe/wasm`; la app las sirve desde su propio origen, sin depender de jsDelivr. Para reproducir QA, [prepara Holistic con versión, tamaño y hash fijados](../../docs/architecture/operacion.md). El segmentador continuo detecta movimiento, recoge 30 vectores de 138 valores a intervalos de 33 ms y aplica un cooldown antes de buscar otra seña. El adaptador ONNX se carga automáticamente y verifica el SHA-256 antes de inferir. El detalle del artefacto, los límites y la comparación con alternativas está en [sign-model-options.md](../../docs/research/sign-model-options.md).
 
 La decisión y sus límites están documentados en el [ADR-001](../../docs/architecture/adr/ADR-001-browser-only-sign-pipeline.md) y la investigación en [browser-sign-recognition.md](../../docs/research/browser-sign-recognition.md).
 
@@ -62,11 +63,11 @@ La interfaz usa Next.js, TypeScript, Tailwind CSS 4, configuración compatible c
 
 ## Conexión con Supabase
 
-El inicio de sesión y la sesión SSR usan `@supabase/ssr`, cookies y `getClaims()` para verificar al personal en páginas protegidas. `src/proxy.ts` renueva la sesión y protege `/atender` y `/historial`; el layout vuelve a verificar la identidad. El cliente del navegador solo usa la URL y publishable key. Nunca se incluye una clave `service_role` o `sb_secret` en el frontend.
+El inicio de sesión y la sesión SSR usan `@supabase/ssr`, cookies y `getClaims()` para verificar al personal en páginas protegidas. `src/proxy.ts` renueva la sesión y protege `/atender`, `/historial` y `/laboratorio`; el layout vuelve a verificar la identidad. El cliente del navegador solo usa la URL y publishable key. Nunca se incluye una clave `service_role` o `sb_secret` en el frontend.
 
-El esquema inicial está en `supabase/migrations/`. Se aplicó al proyecto `la-voz-de-tus-manos` en `sa-east-1`. `attentions`, `attention_messages` y `staff_access` tienen RLS habilitado. Solo las cuentas incluidas en `staff_access` pueden entrar; cada miembro autorizado ve sus propios registros. Los mensajes no se pueden modificar desde la app y no se permite leer ni escribir como usuario anónimo. Las tablas solo guardan texto y referencias de trámites.
+El esquema inicial está en `supabase/migrations/`. Se aplicó al proyecto `la-voz-de-tus-manos` en `sa-east-1`. `attentions`, `attention_messages` y `staff_access` tienen RLS habilitado. Solo las cuentas incluidas en `staff_access` pueden entrar; cada miembro autorizado ve sus propios registros. Los mensajes no se pueden modificar desde la app y no se permite leer ni escribir como usuario anónimo. El estudio utiliza tablas y políticas propias para las grabaciones, revisiones y versiones.
 
-Para ejecutar localmente, copia `apps/web/.env.example` a `apps/web/.env.local` y configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` con los valores del diálogo **Connect**; luego reinicia `pnpm dev:web`. El archivo local actual apunta al proyecto enlazado y está excluido por Git. Crea o invita cada cuenta desde **Supabase Dashboard → Authentication → Users** y habilítala desde el SQL Editor; la tabla de autorización no admite cambios desde la app:
+Para ejecutar localmente, copia `apps/web/.env.example` a `apps/web/.env.local` y configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` con los valores del diálogo **Connect**; luego reinicia `pnpm dev:web`. Mantén el archivo local fuera de Git. Crea o invita cada cuenta desde **Supabase Dashboard → Authentication → Users** y habilítala desde el SQL Editor; la tabla de autorización no admite cambios desde la app:
 
 ```sql
 insert into public.staff_access (user_id, display_name)
@@ -89,7 +90,7 @@ La cámara sigue un puerto equivalente (`CameraService`) con un adaptador de `ge
 
 Las siguientes integraciones se añadirán detrás de contratos equivalentes, en este orden:
 
-1. **Evaluación del clasificador LSB:** comprobar paridad con Python, medir rendimiento en móvil/CPU/WebGPU y validar por signante; luego añadir segmentación y acumulación de etiquetas para comunicación continua.
+1. **Evaluación del clasificador LSB:** comprobar paridad con Python, medir rendimiento en móvil/CPU/WebGPU y validar por signante y medir errores de segmentación y acumulación de etiquetas.
 2. **Colaboración institucional:** organizaciones, membresías administradas y permisos para que el personal autorizado comparta el historial sin mezclar instituciones.
 3. **Privacidad operativa:** acordar retención y borrado de conversaciones antes de un piloto con datos reales; ahora se guarda texto de conversación y notas por cuenta.
 4. **Persistencia y contenido:** catálogo remoto versionado de modelos y recursos LSB cuando estén aprobados, manteniendo la vista previa de cámara fuera del almacenamiento por defecto.

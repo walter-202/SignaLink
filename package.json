@@ -6,6 +6,7 @@
     "node": ">=20.9"
   },
   "scripts": {
+    "docs:check": "python3 docs/architecture/check.py",
     "dev:web": "pnpm --filter @la-voz/web dev",
     "build:web": "pnpm --filter @la-voz/web build",
     "lint:web": "pnpm --filter @la-voz/web lint",

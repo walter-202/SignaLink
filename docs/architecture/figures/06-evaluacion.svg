@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="DejaVu Sans, sans-serif" role="img">
+<title>Qué demuestran las pruebas del panel</title><desc>Ejemplo sintético de QA. Los datos se retiraron al terminar. Este ensayo verifica la lógica del producto.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#456176"/></marker></defs>
+<rect x="0" y="0" width="1200" height="820" rx="0" fill="#fcfdfd" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1200" height="8" rx="0" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="45" y="49" font-size="15" font-weight="700" fill="#08766f" text-anchor="start">SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA</text>
+<text x="1153" y="49" font-size="16" font-weight="700" fill="#456176" text-anchor="end">06  /  06</text>
+<text x="43" y="101" font-size="37" font-weight="700" fill="#142f47" text-anchor="start">Qué demuestran las pruebas del panel</text>
+<text x="45" y="138" font-size="19" font-weight="400" fill="#456176" text-anchor="start">Ejemplo sintético de QA. Los datos se retiraron al terminar. Este ensayo verifica la lógica del producto.</text>
+<text x="47" y="197" font-size="16" font-weight="700" fill="#456176" text-anchor="start">A   /   48 TOMAS   ·   10 CÓDIGOS DE PERSONA   ·   6 GLOSAS   ·   3 DEPARTAMENTOS</text>
+<rect x="48" y="221" width="801" height="52" rx="6" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="448.5" y="254" font-size="17" font-weight="700" fill="white" text-anchor="middle">35 · Entrenamiento</text>
+<rect x="853" y="221" width="88" height="52" rx="6" fill="#a55712" stroke="none" stroke-width="1.5"/>
+<text x="897.0" y="254" font-size="17" font-weight="700" fill="white" text-anchor="middle">4</text>
+<rect x="945" y="221" width="203" height="52" rx="6" fill="#315eaa" stroke="none" stroke-width="1.5"/>
+<text x="1046.5" y="254" font-size="17" font-weight="700" fill="white" text-anchor="middle">9 · Prueba</text>
+<text x="48" y="307" font-size="18" font-weight="400" fill="#456176" text-anchor="start">La franja naranja reserva cuatro tomas para validación. Ningún participante cambia de grupo.</text>
+<text x="46" y="364" font-size="16" font-weight="700" fill="#456176" text-anchor="start">B   /   EVALUACIÓN LOCAL   ·   MISMAS NUEVE TOMAS DE PRUEBA</text>
+<rect x="48.0" y="379" width="248.25" height="109" rx="12" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
+<text x="172.125" y="411" font-size="19" font-weight="700" fill="#315eaa" text-anchor="middle">Entrada</text>
+<text x="172.125" y="439" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">T cuadros × 138 valores</text>
+<text x="172.125" y="463" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">por toma</text>
+<rect x="333.25" y="379" width="248.25" height="109" rx="12" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
+<text x="457.375" y="411" font-size="19" font-weight="700" fill="#08766f" text-anchor="middle">Media temporal</text>
+<text x="457.375" y="439" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Un vector de 138</text>
+<text x="457.375" y="463" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">sin trayectoria</text>
+<path d="M301.25,434 L328.25,434" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="618.5" y="379" width="248.25" height="109" rx="12" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
+<text x="742.625" y="411" font-size="19" font-weight="700" fill="#7444a0" text-anchor="middle">Clasificadores</text>
+<text x="742.625" y="439" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Centroide y vecino</text>
+<text x="742.625" y="463" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">más cercano</text>
+<path d="M586.5,434 L613.5,434" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="903.75" y="379" width="248.25" height="109" rx="12" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
+<text x="1027.875" y="411" font-size="19" font-weight="700" fill="#a55712" text-anchor="middle">Resultados</text>
+<text x="1027.875" y="439" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Exactitud y F1 macro</text>
+<text x="1027.875" y="463" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">con las seis glosas</text>
+<path d="M871.75,434 L898.75,434" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="48" y="547" font-size="16" font-weight="700" fill="#456176" text-anchor="start">C   /   MEDICIÓN SINTÉTICA   ·   PORCENTAJE</text>
+<text x="49" y="609" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">Centroide</text>
+<text x="304" y="573" font-size="15" font-weight="700" fill="#456176" text-anchor="start">Exactitud</text>
+<rect x="304" y="592" width="298" height="18" rx="5" fill="#e3eaf0" stroke="none" stroke-width="1.5"/>
+<rect x="304" y="592" width="198.76600000000002" height="18" rx="5" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="614" y="609" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">66,7 %</text>
+<text x="753" y="573" font-size="15" font-weight="700" fill="#456176" text-anchor="start">F1 macro</text>
+<rect x="753" y="592" width="298" height="18" rx="5" fill="#e3eaf0" stroke="none" stroke-width="1.5"/>
+<rect x="753" y="592" width="213.666" height="18" rx="5" fill="#315eaa" stroke="none" stroke-width="1.5"/>
+<text x="1063" y="609" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">71,7 %</text>
+<text x="49" y="666" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">Vecino más cercano</text>
+<rect x="304" y="649" width="298" height="18" rx="5" fill="#e3eaf0" stroke="none" stroke-width="1.5"/>
+<rect x="304" y="649" width="99.234" height="18" rx="5" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="614" y="666" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">33,3 %</text>
+<rect x="753" y="649" width="298" height="18" rx="5" fill="#e3eaf0" stroke="none" stroke-width="1.5"/>
+<rect x="753" y="649" width="99.234" height="18" rx="5" fill="#315eaa" stroke="none" stroke-width="1.5"/>
+<text x="1063" y="666" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">33,3 %</text>
+<rect x="42" y="733" width="1116" height="61" rx="12" fill="#152f46" stroke="none" stroke-width="1.5"/>
+<text x="63" y="770" font-size="15" font-weight="700" fill="#8fe4cf" text-anchor="start">PARA REVISAR</text>
+<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">¿Qué glosas confunde el modelo v4 con participantes reales que nunca vio?</text>
+</svg>

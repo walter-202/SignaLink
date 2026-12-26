@@ -4,15 +4,17 @@
 
 > Proyecto universitario de ingeniería de software, accesibilidad e inteligencia artificial para facilitar la comunicación bidireccional durante trámites presenciales.
 
-**Estado:** MVP en integración: ya permite iniciar sesión con Supabase Auth y guardar atenciones, conversaciones y observaciones en PostgreSQL con RLS por cuenta. La atención incluye landmarks locales y un clasificador ONNX LSB experimental de vocabulario limitado que se carga automáticamente; el modo continuo segmenta por movimiento, acumula etiquetas en un borrador editable y exige una confirmación humana por frase. El catálogo Español → LSB contiene 19 saludos referenciados al Módulo 1 y resuelve coincidencias exactas; no traduce frases libres. El avatar incluye una animación propia y provisional de «Hola», sin validación lingüística, que solo se descarga cuando la persona pide verla. Ninguna propuesta se considera traducción validada.
+**Estado de QA** · Atención e historial por cuenta, reconocimiento experimental de 58 etiquetas con confirmación humana, visor 3D bajo demanda y laboratorio de grabación, revisión, versiones y evaluación. Las pruebas sintéticas comprueban el flujo. Sigue pendiente medir la precisión con signantes reales.
 
 **Nombre anterior:** SignaLink.
 
 **Lengua objetivo del proyecto académico:** Lengua de Señas Boliviana (LSB).
 
-**Arquitectura prevista:** PWA modular, reconocimiento mediante modelos intercambiables e inferencia local cuando sea viable.
+**[Arquitectura de SignaLink en seis diagramas](docs/architecture/README.md)** · [Operación y pruebas](docs/architecture/operacion.md) · [Aplicación web](apps/web/README.md)
 
-La implementación actual está en [`apps/web`](apps/web/README.md). Incluye `/login`, `/atender` y `/historial`, cámara con procesamiento local, captura LSB continua experimental con ONNX, revisión manual de propuestas, catálogo de saludos con referencias de origen, vista previa 3D bajo demanda, respuestas y filtros sobre registros persistidos. Las cuentas se crean desde Supabase Auth; cada cuenta solo puede acceder a sus propios registros.
+![Qué procesa la PWA y qué llega a Supabase](docs/architecture/figures/01-sistema.svg)
+
+En `/atender` la cámara procesa vídeo localmente. Solo se guardan los mensajes confirmados y datos de atención. En `/laboratorio`, el personal habilitado puede guardar tomas con consentimiento en almacenamiento privado. Consulta las secciones 1 y 5 de la guía antes de grabar.
 
 ---
 
@@ -56,18 +58,18 @@ Este objetivo constituye una formulación preliminar, pendiente de consolidació
 
 ### Funcionalidades prioritarias
 
-- Sesiones de atención sin registro obligatorio.
+- Sesiones con cuenta de personal activa. La persona atendida no necesita registrarse.
 - Captura de señas mediante cámara.
 - Carga y ejecución de modelos compatibles de reconocimiento.
-- Selección de lengua y modelo aprobado.
+- Reconocimiento experimental con LSB v4. La selección entre modelos aprobados sigue pendiente.
 - Presentación de interpretaciones sugeridas.
 - Confirmación, corrección y descarte de mensajes.
 - Escritura y edición de respuestas.
 - Dictado de voz cuando exista soporte compatible.
-- Selección de respuestas conocidas con equivalencia LSB validada.
-- Reproducción de videos LSB.
+- Selección de respuestas frecuentes. La validación lingüística y los vídeos de referencia siguen pendientes.
 - Visor experimental para probar modelos 3D y sus clips de animación.
-- Consulta exacta de 19 saludos del Módulo 1; la vista 3D solo anima «Hola» con un clip provisional pendiente de revisión experta.
+- Consulta exacta de 19 saludos y catálogo de dactilología. La animación de «Hola» es provisional.
+- Estudio privado de QA y panel de cobertura por seña, participantes, variantes y modelos.
 - Estados de error y alternativas accesibles.
 - Finalización de sesiones y descarte de datos temporales.
 - Interfaz mobile-first.
@@ -133,6 +135,8 @@ La selección definitiva depende de las pruebas de compatibilidad, rendimiento y
 
 ## 6. Arquitectura general
 
+Este esquema resume el diseño inicial. Para ver los componentes activos, sus límites y las decisiones pendientes, consulta la [arquitectura implementada](docs/architecture/README.md).
+
 ```mermaid
 flowchart TB
     UI["PWA / Next.js"]
@@ -193,7 +197,7 @@ La implementación inicial está documentada en [ADR-002](docs/architecture/adr/
 
 | Modelo | Lengua | Estado |
 |---|---|---|
-| Freddy Villca Transformer ONNX | LSB | Candidato prioritario de integración |
+| Freddy Villca Transformer ONNX | LSB | Integrado como referencia experimental v4 |
 | ASL Landmark MLP | ASL | Candidato experimental |
 | ASL YOLO ONNX | ASL | Candidato para evaluar otra arquitectura |
 | Modelo propio LSB | LSB | Entrenamiento futuro |
@@ -211,7 +215,7 @@ Su implementación documenta 58 clases, ventanas de 30 fotogramas y 138 caracter
 
 La integración deberá reproducir el preprocesamiento utilizado originalmente y verificar predicciones equivalentes entre Python y navegador.
 
-La implementación web ya extrae landmarks con MediaPipe Holistic y prepara características de 138 dimensiones, pero el ONNX del repositorio todavía no está conectado ni validado.
+La PWA extrae 138 características por fotograma con MediaPipe Holistic y clasifica ventanas de 30 fotogramas con ONNX Runtime Web. La [guía del modelo](docs/architecture/README.md#3-qué-hace-exactamente-el-onnx-v4) distingue la estructura comprobada del grafo de la validación lingüística pendiente.
 
 ---
 
@@ -569,6 +573,8 @@ Las funcionalidades de IA deben identificar el modelo utilizado y sus limitacion
 
 ## 17. Definition of Done
 
+- Revisar los diagramas y los contratos afectados, documentar las pruebas y ejecutar `pnpm docs:check` según la [guía de mantenimiento](docs/architecture/operacion.md).
+
 Una tarea se considera completada cuando:
 
 - Cumple sus criterios de aceptación.
@@ -588,21 +594,16 @@ Para nuevas integraciones de modelos, se exigen además pruebas de compatibilida
 
 ## 18. Estado real del proyecto
 
-| Área | Estado |
-|---|---|
-| Problema y enfoque | Definición preliminar |
-| Índice académico | Propuesta aprobada para desarrollo |
-| Arquitectura | Diseño propuesto |
-| Corpus documental | Referencias iniciales disponibles |
-| Skills LSB | Trabajo disponible en ramas |
-| Modelo LSB propio | No entrenado |
-| Modelo externo LSB | Candidato identificado |
-| PWA funcional | Prototipo web funcional; modo offline pendiente |
-| Comunicación bidireccional | Definición funcional |
-| Evaluación con usuarios | Pendiente |
-| Despliegue productivo | Pendiente |
+| Área | En QA | Pendiente |
+|---|---|---|
+| PWA | Instalación y caché selectiva de recursos públicos | Sincronización durable de trabajo sin conexión |
+| Atención | Autenticación, mensajes revisados, revisión de notas y reapertura | Pruebas institucionales y política de retención |
+| Cámara | Segmentación por movimiento, ONNX v4 y borrador | Validación por persona, dispositivo y región |
+| Avatar | V5.32, 43 articulaciones y 42 clips, incluidas pruebas técnicas | Validación lingüística de cada expresión |
+| Laboratorio | Grabación privada, control de calidad, revisión y versiones | Consentimiento y retiro de copias externas en un piloto real |
+| Entrenamiento | Panel y comparación de dos clasificadores de referencia | Entrenar, evaluar y aprobar un nuevo modelo antes de habilitarlo |
 
-No declarar funcionalidades completadas sin pruebas ni evidencia.
+Los planes y ADR iniciales conservan el contexto de diseño. El [mapa del sistema](docs/architecture/README.md) detalla la implementación de esta rama.
 
 ---
 

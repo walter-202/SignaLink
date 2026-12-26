@@ -1,0 +1,151 @@
+"""Generate the architecture plates with Python 3, no third-party dependencies."""
+from pathlib import Path
+from xml.sax.saxutils import escape as e
+import math,sys
+
+out=Path(__file__).resolve().parent/'figures'
+out.mkdir(exist_ok=True)
+ink='#142f47'
+muted='#456176'
+colors=['#08766f','#315eaa','#a55712','#7444a0','#a63d50']
+tints=['#e3f5ef','#eaf1ff','#fff1df','#f2eafa','#ffebef']
+def box(x,y,w,h,fill='white',stroke='none',r=14,sw=1.5):
+ a.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>')
+def txt(x,y,s,z=18,col=ink,b=False,anchor='start'):
+ a.append(f'<text x="{x}" y="{y}" font-size="{z}" font-weight="{700 if b else 400}" fill="{col}" text-anchor="{anchor}">{e(s)}</text>')
+def mid(x,y,s,z=18,col=ink,b=False):txt(x,y,s,z,col,b,'middle')
+def line(x,y,X,Y,c=muted,w=2,end=False,dash=False):
+ arrow=' marker-end="url(#arrow)"' if end else ''
+ dots=' stroke-dasharray="4 5"' if dash else ''
+ a.append(f'<path d="M{x},{y} L{X},{Y}" stroke="{c}" stroke-width="{w}"{arrow}{dots}/>')
+def begin(n,title,sub):
+ global a
+ a=['<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="DejaVu Sans, sans-serif" role="img">',
+ '<title>'+e(title)+'</title><desc>'+e(sub)+'</desc>',
+ '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#456176"/></marker></defs>']
+ box(0,0,1200,820,'#fcfdfd',r=0)
+ box(0,0,1200,8,colors[0],r=0)
+ txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
+ txt(1153,49,f'{n:02d}  /  06',16,muted,True,'end')
+ txt(43,101,title,37,ink,True)
+ txt(45,138,sub,19,muted)
+def finish(key,concern):
+ box(42,733,1116,61,'#152f46',r=12)
+ txt(63,770,'PARA REVISAR',15,'#8fe4cf',True)
+ txt(230,771,concern,17,'white')
+ a.append('</svg>')
+ content='\n'.join(a)+'\n'
+ p=out/(key+'.svg')
+ if '--check' in sys.argv:
+  if not p.exists() or p.read_text(encoding='utf8')!=content:sys.exit('Regenerar '+str(p))
+ else:p.write_text(content,encoding='utf8')
+def tile(x,y,w,h,name,notes,c):
+ box(x,y,w,h,tints[c],colors[c],12)
+ mid(x+w/2,y+32,name,19,colors[c],True)
+ for i,s in enumerate(notes):mid(x+w/2,y+60+i*24,s,16)
+def lane(y,label,items):
+ txt(46,y+16,label,16,muted,True)
+ n=len(items);gap=37;w=(1104-(n-1)*gap)/n
+ for i,(t,b,c) in enumerate(items):
+  x=48+i*(w+gap)
+  tile(x,y+31,w,109,t,b.split('|'),c)
+  if i:line(x-gap+5,y+86,x-5,y+86,end=True)
+def triplet(n,key,title,subtitle,rows,foot):
+ begin(n,title,subtitle)
+ for i,(label,items) in enumerate(rows):lane(175+i*185,label,items)
+ finish(key,foot)
+triplet(1,'01-sistema','Qué procesa cada parte de SignaLink',
+ 'La PWA separa la atención al público del estudio de señas. Solo el estudio permite guardar video.',[
+ ('A   /   ACCESO AL ESPACIO DE TRABAJO',[
+ ('Personal','Correo y contraseña|en /login',1),('Supabase Auth','Sesión en cookies|y verificación SSR',3),('Acceso activo','staff_access|y control de ruta',2),('Espacio privado','Atender, historial|y laboratorio autorizado',0)]),
+ ('B   /   ATENCIÓN   ·   VIDEO LOCAL',[
+ ('Cámara voluntaria','Manos y postura|sin micrófono',1),('Inferencia local','MediaPipe Holistic|y ONNX Runtime Web',0),('Revisión humana','Corregir el borrador|y confirmar la frase',2),('PostgreSQL','Mensaje confirmado|y atención del titular',3)]),
+ ('C   /   LABORATORIO   ·   ACCESO RESTRINGIDO',[
+ ('Estudio','Permiso registrado|y toma sin audio',1),('Storage privado','Video de la toma|y huella SHA-256',3),('Control y glosa','Análisis local y decisión|de la persona revisora',2),('Dataset y panel','Versión congelada|y comparación local',0)])],
+ '¿Quién puede ver las tomas y quién debería aprobarlas antes de entrenar?')
+
+begin(2,'De la cámara a 138 valores por cuadro','MediaPipe identifica puntos. El preprocesador de LSB transforma sus coordenadas antes de llamar al clasificador.')
+lane(169,'A   /   ADQUISICIÓN Y DETECCIÓN',[
+ ('Cámara','Video frontal|permiso explícito',1),('Ritmo objetivo','Vista de 5 o 10 Hz|captura cada 33 ms',1),('Holistic','Worker opcional|o hilo principal',0),('Puntos visibles','Hasta 21 por mano|y 33 de postura',0)])
+txt(46,362,'B   /   ORDEN EXACTO DEL VECTOR   ·   ÍNDICES DESDE CERO',16,muted,True)
+x=48
+for j,(n,c,l,idx) in enumerate([(42,1,'XY derecha','0–41'),(21,0,'Distancias','42–62'),(12,2,'Ángulos','63–74'),(42,1,'XY izquierda','75–116'),(21,0,'Distancias','117–137')]):
+ w=8*n
+ box(x,388,w-3,92,tints[c],colors[c],6)
+ for k in range(n):box(x+2+8*k,392,5,12,colors[c],r=1)
+ mid(x+w/2,433,l,15,colors[c],True);mid(x+w/2,462,idx,16)
+ x+=w
+mid(600,512,'42  +  21  +  12  +  42  +  21  =  138 valores float32 por fotograma',20,ink,True)
+for i,(label,body,c) in enumerate([('Posición relativa',['Se resta el mínimo X e Y','de cada mano por separado.'],1),('Distancia a la nariz',['Se mide en el plano de la imagen.','Una mano ausente aporta ceros.'],0),('Postura',['Ángulo de los puntos 11 a 22','respecto a la nariz, dividido por 2π.'],2)]):
+ tile(48+i*376,558,352,123,label,body,c)
+finish('02-entrada','¿Una mano borrosa o fuera del encuadre deja suficientes puntos para clasificar?')
+
+begin(3,'Dentro del Transformer boliviano v4','Grafo ONNX verificado. Las formas omiten el lote de 1. Las matrices coloreadas ilustran dimensiones, no pesos.')
+tile(46,180,270,100,'Ventana de entrada',['30 cuadros × 138 valores','16 560 bytes en float32'],1)
+tile(46,316,270,101,'Proyección inicial',['138 → 138 por cuadro','+ posición de 30 × 138'],1)
+line(181,282,181,312,end=True)
+for j in range(30):
+ for k in range(7):box(50+8.8*j,450+17*k,7,14,['#aec9f5','#80b5cd','#f7ce9f','#c9b6ea','#addfd3'][(j*j+k+j*k)%5],r=1)
+mid(181,595,'30 pasos temporales',16,muted,True)
+mid(181,625,'La ventana conserva el orden',15,muted);mid(181,647,'hasta la capa de salida.',15,muted)
+box(355,163,498,539,'#f1f5f7','#a1b2bf',19)
+mid(604,198,'BLOQUE CODIFICADOR    × 2',17,ink,True)
+line(317,365,351,365,end=True)
+for i,(key,shape) in enumerate([('Q','138 × 30'),('Kᵀ','30 × 138'),('V','138 × 30')]):
+ x=375+i*157;box(x,220,144,70,tints[1],colors[1],10);mid(x+72,247,key,18,colors[1],True);mid(x+72,275,shape,16)
+ line(x+72,292,x+72,315,end=True)
+box(375,318,458,110,tints[2],colors[2])
+mid(604,348,'Autoatención de 8 cabezas',19,colors[2],True)
+mid(604,378,'softmax(Q · Kᵀ / √30) · V',20)
+mid(604,406,'Cada cabeza puntúa 138 × 138 relaciones.',16)
+line(604,430,604,450,end=True)
+box(375,453,458,68,tints[0],colors[0])
+mid(604,481,'Proyección 1 104 → 138',18,colors[0],True)
+mid(604,505,'Suma residual y normalización',16)
+line(604,523,604,546,end=True)
+tile(375,549,458,108,'Red densa con ReLU',['138 → 552 → 138','Suma residual y normalización'],3)
+line(854,365,886,365,end=True)
+tile(890,308,266,114,'Salida del grafo',['30 × 138 → 4 140','Capa lineal → 58 logits'],1)
+line(1023,424,1023,461,end=True)
+tile(890,464,266,109,'Aplicación web',['Softmax y umbral de 0,50','Revisión de la propuesta'],0)
+mid(1023,219,'1 796 404',27,ink,True);mid(1023,245,'valores inicializados',16,muted)
+mid(1023,634,'El archivo ONNX ocupa',16,muted);mid(1023,658,'7 206 466 bytes.',17,ink,True)
+finish('03-transformer','¿Cuánto cuestan las proyecciones Q, K y V frente a la detección de puntos?')
+
+triplet(4,'04-atencion','Cómo se confirma una conversación',
+ 'Tres recorridos de la atención. El personal controla el envío y puede continuar por escrito si la cámara falla.',[
+ ('A   /   SEÑAS HACIA TEXTO',[
+ ('Movimiento','Dos intervalos activos|inician la ventana',1),('Segmento','30 cuadros y mano|en al menos 15',0),('Propuesta','Filtrar incertidumbre|y repeticiones rápidas',2),('Mensaje','Editar y confirmar|antes de guardar',3)]),
+ ('B   /   RESPUESTA DEL PERSONAL',[
+ ('Borrador','Teclado, frase frecuente|o dictado es-BO',1),('Catálogo LSB','Buscar la expresión|o su alias completo',0),('Identificador','Comprobar si existe|el clip correspondiente',2),('Avatar 3D','Reproducir a solicitud|o conservar el texto',3)]),
+ ('C   /   HISTORIAL Y ESCRITURAS SIMULTÁNEAS',[
+ ('Atención activa','Identificador y marca|de inicio de sesión',1),('Escritura','Comprobar estado|y revisión de notas',0),('Conflicto','Actualizar la vista|y revisar el borrador',2),('Reapertura','Una nueva sesión invalida|envíos de la anterior',3)])],
+ '¿Dónde debe intervenir el personal al detectar un duplicado o una edición simultánea?')
+
+triplet(5,'05-estudio','Cómo se construye una versión de datos',
+ 'La intención de atención, la glosa lingüística y la variante regional son campos distintos.',[
+ ('A   /   CAPTURA VOLUNTARIA',[
+ ('Participante','Código estable, permiso|y departamento',1),('Grabación','Hasta 15 s y 8 MiB|WebM o MP4 sin audio',1),('Subida privada','Metadatos y archivo|del titular',3),('Verificación','Tamaño, SHA-256|y revisión vigente',0)]),
+ ('B   /   CALIDAD Y DECISIÓN',[
+ ('Muestreo','Objetivo de 10 Hz|hasta 100 cuadros',1),('Calidad mínima','5 cuadros, manos ≥ 70 %|y encuadre ≥ 70 %',0),('Revisión LSB','Glosa y autorización|o repetir o rechazar',2),('Congelación','Solo tomas aprobadas|hasta 100 por versión',3)]),
+ ('C   /   GOBIERNO Y RETIRO',[
+ ('Panel','Cobertura, participantes|y etiquetas de variante',1),('Corrección','Cambiar la etiqueta|o eliminar la toma',2),('Retiro automático','Purgar JSON y variantes|de versiones afectadas',4),('Copias externas','El responsable retira|descargas anteriores',4)])],
+ '¿Conviene separar a quien graba de quien aprueba y exigir una segunda revisión?')
+
+begin(6,'Qué demuestran las pruebas del panel','Ejemplo sintético de QA. Los datos se retiraron al terminar. Este ensayo verifica la lógica del producto.')
+txt(47,197,'A   /   48 TOMAS   ·   10 CÓDIGOS DE PERSONA   ·   6 GLOSAS   ·   3 DEPARTAMENTOS',16,muted,True)
+x=48
+for n,c,label in [(35,0,'35 · Entrenamiento'),(4,2,'4'),(9,1,'9 · Prueba')]:
+ w=n*23;box(x,221,w-4,52,colors[c],r=6);mid(x+w/2-2,254,label,17,'white',True);x+=w
+txt(48,307,'La franja naranja reserva cuatro tomas para validación. Ningún participante cambia de grupo.',18,muted)
+lane(348,'B   /   EVALUACIÓN LOCAL   ·   MISMAS NUEVE TOMAS DE PRUEBA',[
+ ('Entrada','T cuadros × 138 valores|por toma',1),('Media temporal','Un vector de 138|sin trayectoria',0),('Clasificadores','Centroide y vecino|más cercano',3),('Resultados','Exactitud y F1 macro|con las seis glosas',2)])
+txt(48,547,'C   /   MEDICIÓN SINTÉTICA   ·   PORCENTAJE',16,muted,True)
+for j,(label,vals) in enumerate([('Centroide',[66.7,71.7]),('Vecino más cercano',[33.3,33.3])]):
+ yy=609+j*57;txt(49,yy,label,17,ink,True)
+ for k,x in enumerate([304,753]):
+  if not j:txt(x,573,['Exactitud','F1 macro'][k],15,muted,True)
+  box(x,yy-17,298,18,'#e3eaf0',r=5);box(x,yy-17,2.98*vals[k],18,colors[k],r=5)
+  txt(x+310,yy,str(vals[k]).replace('.',',')+' %',17,ink,True)
+finish('06-evaluacion','¿Qué glosas confunde el modelo v4 con participantes reales que nunca vio?')
+
