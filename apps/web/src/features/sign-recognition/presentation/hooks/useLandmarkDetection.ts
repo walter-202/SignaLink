@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RecognitionPerformance } from "../../application/recognition-performance";
 import {
   LandmarkDetectorError,
@@ -17,6 +17,8 @@ export type LandmarkDetectionStatus = "idle" | "loading" | "ready" | "error";
 export interface UseLandmarkDetectionOptions {
   video: HTMLVideoElement | null;
   enabled: boolean;
+  /** When false, render the landmark overlay only, without producing classifier input. */
+  captureActive?: boolean;
   frameIntervalMs?: number;
   previewIntervalMs?: number;
   onFrame?: (frame: LandmarkFrame, features: Float32Array) => void;
@@ -49,6 +51,7 @@ function getLandmarkErrorMessage(code: LandmarkDetectorErrorCode): string {
 export function useLandmarkDetection({
   video,
   enabled,
+  captureActive = true,
   frameIntervalMs = 66,
   previewIntervalMs = 100,
   onFrame,
@@ -60,6 +63,14 @@ export function useLandmarkDetection({
   const [error, setError] = useState<string | null>(null);
   const [landmarks, setLandmarks] = useState<LandmarkFrame | null>(null);
   const [features, setFeatures] = useState<Float32Array | null>(null);
+  // Change cadence without disposing MediaPipe. Each transition invalidates work
+  // already in flight, even if capture stops and restarts before the worker replies.
+  const modeRef = useRef({ captureActive });
+  const syncSampling = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    modeRef.current = { captureActive };
+    syncSampling.current?.();
+  }, [captureActive]);
   const onFrameRef = useRef(onFrame);
   useEffect(() => { onFrameRef.current = onFrame; }, [onFrame]);
 
@@ -80,7 +91,11 @@ export function useLandmarkDetection({
     }
 
     let stopped = false;
-    let animationFrame = 0;
+    let animationFrame: number | null = null;
+    let ready = false;
+    let inView = true;
+    let suspended = false;
+    let generation = 0;
     let lastDetectionAt = Number.NEGATIVE_INFINITY;
     let lastPreviewAt = Number.NEGATIVE_INFINITY;
     let previousFrameAt: number | null = null;
@@ -101,26 +116,49 @@ export function useLandmarkDetection({
     });
 
     function schedule() {
-      if (cancelled || stopped) return;
+      if (!ready || cancelled || stopped || suspended || animationFrame !== null) return;
       animationFrame = useVideoFrames
         ? sourceVideo.requestVideoFrameCallback(run)
         : window.requestAnimationFrame(run);
     }
 
     function cancelScheduledFrame() {
+      if (animationFrame === null) return;
       if (useVideoFrames) {
         sourceVideo.cancelVideoFrameCallback(animationFrame);
       } else {
         window.cancelAnimationFrame(animationFrame);
       }
+      animationFrame = null;
+    }
+
+    function updateSampling() {
+      if (cancelled || stopped) return;
+      // Scrolling away should only suspend the overlay, never an active capture.
+      const pause = document.hidden || (!inView && !modeRef.current.captureActive);
+      if (pause !== suspended) {
+        suspended = pause;
+        generation++;
+        previousFrameAt = null;
+        lastDetectionAt = lastPreviewAt = Number.NEGATIVE_INFINITY;
+        if (pause) {
+          cancelScheduledFrame();
+          setLandmarks(null);
+          setFeatures(null);
+        }
+      }
+      schedule();
     }
 
     function run(now: number): void {
-      if (cancelled || stopped) return;
+      animationFrame = null;
+      if (cancelled || stopped || suspended) return;
+      if (document.hidden) { updateSampling(); return; }
       schedule();
-
-      if (document.hidden) return;
-      if (now - lastDetectionAt < frameIntervalMs) return;
+      const sampleGeneration = generation;
+      const mode = modeRef.current;
+      const cadence = mode.captureActive ? frameIntervalMs : Math.max(previewIntervalMs, frameIntervalMs);
+      if (now - lastDetectionAt < cadence) return;
       if (sourceVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
       if (sourceVideo.videoWidth === 0 || sourceVideo.currentTime === lastVideoTime) return;
       if (detecting) {
@@ -151,8 +189,16 @@ export function useLandmarkDetection({
         detecting = false;
         if (cancelled || stopped) return;
         const detectedAt = performance.now();
-        if (document.hidden || detectedAt - detectionStartedAt > 1_000) {
+        if (sampleGeneration !== generation || mode !== modeRef.current || document.hidden || detectedAt - detectionStartedAt > 1_000) {
           metrics?.increment("landmarkStale");
+          return;
+        }
+        if (!mode.captureActive) {
+          // Keep capture telemetry independent of the preview rate.
+          previousFrameAt = null;
+          lastPreviewAt = now;
+          setLandmarks(frame);
+          setFeatures(null);
           return;
         }
         const nextFeatures = extractFeatures(frame);
@@ -187,6 +233,16 @@ export function useLandmarkDetection({
       }
     }
 
+    syncSampling.current = updateSampling;
+    document.addEventListener("visibilitychange", updateSampling);
+    const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((entries) => {
+      const latest = entries[entries.length - 1];
+      if (!latest) return;
+      inView = latest.isIntersecting;
+      updateSampling();
+    });
+    observer?.observe(sourceVideo);
+
     const loadingStartedAt = performance.now();
     void detector.initialize()
       .then(() => {
@@ -200,8 +256,9 @@ export function useLandmarkDetection({
             metrics?.record("landmarkAssetIntegrityMs", info.asset.integrityMs);
           }
         }
+        ready = true;
         setStatus("ready");
-        schedule();
+        updateSampling();
       })
       .catch((cause: unknown) => {
         if (cancelled) return;
@@ -213,6 +270,9 @@ export function useLandmarkDetection({
     return () => {
       cancelled = true;
       stopped = true;
+      syncSampling.current = null;
+      document.removeEventListener("visibilitychange", updateSampling);
+      observer?.disconnect();
       cancelScheduledFrame();
       detector.close();
     };

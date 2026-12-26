@@ -139,15 +139,15 @@ export function ConversationPanel({ onRespond, onUseSigns }: ConversationPanelPr
             <span>Revisa antes de confirmar</span>
           </div>
           <label className="sr-only" htmlFor="capture-proposal">Editar propuesta</label>
-          <textarea id="capture-proposal" value={captureText} maxLength={500} onChange={(event) => setCaptureText(event.currentTarget.value)} />
+          <textarea id="capture-proposal" disabled={isSaving} value={captureText} maxLength={500} onChange={(event) => setCaptureText(event.currentTarget.value)} />
           <p className="help-text">
             {captureScore === null
               ? "Texto revisable; no es una traducción LSB validada."
               : `Modelo LSB de referencia v4 · puntuación softmax ${(captureScore * 100).toFixed(1)}% (no calibrada). Es una etiqueta candidata, no una traducción validada.`}
           </p>
           <div className="review-actions">
-            <Button variant="secondary" size="small" onClick={cancelCapture}><X size={14} aria-hidden="true" /> Descartar</Button>
-            <span className="help-text">La transcripción sigue siendo editable; confírmala cuando esté lista.</span>
+            <Button variant="secondary" size="small" onClick={cancelCapture} disabled={isSaving}><X size={14} aria-hidden="true" /> Descartar</Button>
+            <span className="help-text">Confirma el texto con la persona antes de guardarlo.</span>
             <Button variant="primary" size="small" onClick={() => void confirmCapture()} disabled={isSaving}><ShieldCheck size={14} aria-hidden="true" /> {isSaving ? "Guardando…" : "Confirmar mensaje"}</Button>
           </div>
         </div>

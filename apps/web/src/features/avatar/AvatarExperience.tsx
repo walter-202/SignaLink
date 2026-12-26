@@ -1,5 +1,6 @@
 "use client";
 
+import { motionQA, MOTION_URL, V5_URL as V5_MODEL_URL, resolveModel } from "./motion-qa";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { DACTYLOLOGY_CATALOG } from "@/features/lsb-catalog/domain/dactylology-catalog";
@@ -12,6 +13,7 @@ const AvatarScene = dynamic(() => import("./AvatarScene"), {
 });
 
 const INSPECTION_VIEWS: ReadonlyArray<{ value: AvatarInspectionView; label: string }> = [
+  { value: "signing", label: "Espacio de señas" },
   { value: "front", label: "Frente" },
   { value: "portrait", label: "Rostro" },
   { value: "three-quarter", label: "Tres cuartos" },
@@ -19,11 +21,7 @@ const INSPECTION_VIEWS: ReadonlyArray<{ value: AvatarInspectionView; label: stri
 ];
 
 const MAX_MODEL_SIZE = 25 * 1024 * 1024;
-const V5_MODEL_URL = "/avatars/signalink_avatar_v5_refined.glb";
-const configuredModelUrl = process.env.NEXT_PUBLIC_AVATAR_MODEL_URL?.trim();
-const CONFIGURED_MODEL_URL = configuredModelUrl === "off"
-  ? null
-  : configuredModelUrl || V5_MODEL_URL;
+const CONFIGURED_MODEL_URL = resolveModel(process.env.NEXT_PUBLIC_AVATAR_MODEL_URL, motionQA);
 
 export default function AvatarExperience() {
   const [modelUrl, setModelUrl] = useState<string | null>(CONFIGURED_MODEL_URL);
@@ -32,7 +30,7 @@ export default function AvatarExperience() {
       ? "SignaLink Avatar V5.32 · prototipo"
       : CONFIGURED_MODEL_URL ? "Modelo configurado" : null,
   );
-  const [inspectionView, setInspectionView] = useState<AvatarInspectionView>("front");
+  const [inspectionView, setInspectionView] = useState<AvatarInspectionView>(CONFIGURED_MODEL_URL === MOTION_URL ? "signing" : "front");
   const [seekTime, setSeekTime] = useState(0);
   const [restartToken, setRestartToken] = useState(0);
   const [durations, setDurations] = useState<Record<string, number>>({});
@@ -57,7 +55,7 @@ export default function AvatarExperience() {
     setClips(names);
     const requested = new URLSearchParams(window.location.search).get("study")?.toUpperCase();
     const study = requested ? `QA_DACTILO_${requested}` : "";
-    setSelectedClip((current) => names.includes(current) ? current : names.includes(study) ? study : names[0] ?? "");
+    setSelectedClip((current) => names.includes(current) ? current : names.includes(study) ? study : motionQA && names.includes("HOLA") ? "HOLA" : names[0] ?? "");
     setIsPlaying(false);
   }, []);
   const handlePlaybackEnded = useCallback(() => setIsPlaying(false), []);
@@ -100,9 +98,10 @@ export default function AvatarExperience() {
 
   return (
     <main className="avatar-page avatar-lab-page">
+      <a className="sl-back" href="/atender">← Volver a la atención</a>
       <header className="page-heading avatar-lab-heading">
         <div>
-          <p className="eyebrow">Prototipo técnico · V5.32</p>
+          <p className="eyebrow">{modelUrl === MOTION_URL ? "Perfil 3 · Movimiento QA" : isBundledV5 ? "Prototipo técnico · V5.32" : "Inspección local"}</p>
           <h1>Laboratorio de avatar 3D</h1>
           <p>Revisa los volúmenes, la estructura facial y las animaciones del rig desde ángulos fijos.</p>
         </div>
@@ -133,7 +132,7 @@ export default function AvatarExperience() {
             />
           </SceneErrorBoundary>
           <span className="avatar-viewer-label">
-            {isBundledV5 ? "V5.32 · rig glTF" : modelName ?? "Figura provisional"}
+            {modelUrl === MOTION_URL ? "Perfil 3 · Movimiento QA" : isBundledV5 ? "V5.32 · rig glTF" : modelName ?? "Figura provisional"}
           </span>
           <p className="viewer-hint">Vista fija: {INSPECTION_VIEWS.find((view) => view.value === inspectionView)?.label} · sin giro automático</p>
         </div>
@@ -182,7 +181,7 @@ export default function AvatarExperience() {
             >
               {INSPECTION_VIEWS.map((view) => <option key={view.value} value={view.value}>{view.label}</option>)}
             </select>
-            <p className="help-text">Frente conserva el espacio de señas. Las demás vistas permiten inspeccionar cabeza y cuello.</p>
+            <p className="help-text">Espacio de señas encuadra las manos. Frente muestra el cuerpo entero.</p>
           </div>
 
           <div className="control-field">
@@ -253,8 +252,8 @@ export default function AvatarExperience() {
             />
           </div>
 
-          {isBundledV5 ? (
-          <dl className="avatar-lab-facts" aria-label="Ficha del modelo V5.32">
+          {isBundledV5 || modelUrl === MOTION_URL ? (
+          <dl className="avatar-lab-facts" aria-label="Ficha del modelo">
               <div><dt>Rig</dt><dd>43 articulaciones · 1 skin</dd></div>
               <div><dt>Clips y posturas</dt><dd>{technicalClipCount} técnicos · {letterStudyCount} letras provisionales</dd></div>
               <div><dt>Estado</dt><dd>Revisión requerida</dd></div>

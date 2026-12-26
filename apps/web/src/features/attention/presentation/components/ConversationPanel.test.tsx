@@ -46,6 +46,13 @@ function resetStore() {
 describe("ConversationPanel", () => {
   beforeEach(resetStore);
 
+  it("locks the proposal while saving", () => {
+    useAttentionStore.setState({ captureStatus: "reviewing", captureText: "Hola", isSaving: true });
+    render(<ConversationPanel onRespond={() => undefined} onUseSigns={() => undefined} />);
+    expect(screen.getByRole("textbox", { name: "Editar propuesta" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Descartar" })).toBeDisabled();
+  });
+
   it("lets the user review and correct a model candidate before confirming", async () => {
     act(() => {
       useAttentionStore.getState().startContinuousCapture();

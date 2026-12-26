@@ -222,6 +222,28 @@ describe("CameraPanel continuous recognition", () => {
     classifierMocks.close.mockClear();
   });
 
+  it("explains a rejected video and does not load the classifier", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValueOnce(new Error("Blocked"));
+    const blocked = { ...camera, stream: {} as MediaStream };
+    render(<SignRecognitionProvider runtime={runtime}><CameraPanel camera={blocked} /></SignRecognitionProvider>);
+    expect(await screen.findByText(/No se pudo iniciar el video/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Iniciar reconocimiento continuo" })).toBeDisabled();
+    expect(classifierMocks.initialize).not.toHaveBeenCalled();
+  });
+
+  it("waits for camera activation before initializing the classifier", async () => {
+    const idle = { ...camera, status: "idle" as const, isActive: false };
+    const { rerender } = render(
+      <SignRecognitionProvider runtime={runtime}><CameraPanel camera={idle} /></SignRecognitionProvider>,
+    );
+    await act(async () => { await Promise.resolve(); });
+    expect(classifierMocks.initialize).not.toHaveBeenCalled();
+    rerender(<SignRecognitionProvider runtime={runtime}><CameraPanel camera={camera} /></SignRecognitionProvider>);
+    await waitFor(() => expect(classifierMocks.initialize).toHaveBeenCalledOnce());
+    rerender(<SignRecognitionProvider runtime={runtime}><CameraPanel camera={idle} /></SignRecognitionProvider>);
+    await waitFor(() => expect(classifierMocks.close).toHaveBeenCalled());
+  });
+
   it("starts continuous recognition and appends a recognized sign to the transcript", async () => {
     const user = userEvent.setup();
     renderCamera();

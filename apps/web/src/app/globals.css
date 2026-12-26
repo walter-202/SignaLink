@@ -1238,3 +1238,120 @@ h1, h2, h3, p { margin-top: 0; }
 .avatar-catalog-list--symbols .avatar-catalog-badge { max-width: 100%; padding: 3px 4px; font-size: .48rem; line-height: 1.1; text-align: center; white-space: normal; }
 .avatar-catalog-empty { padding: 8px; }
 @media (max-width: 760px) { .avatar-modal-grid { grid-template-columns: 1fr; } .avatar-catalog-list { max-height: 180px; } }
+
+/* Navigation for narrow workstations and touch screens */
+.attention-nav { display: none; }
+.attention-column, #notes-area { scroll-margin-top: 7.5rem; }
+.attention-page-heading .eyebrow { color: var(--brand-strong); font-variant-numeric: tabular-nums; }
+.attention-page-heading h1 { letter-spacing: -.025em; }
+.profile-review { display: flex; align-items: center; gap: 14px; padding: 14px; }
+.profile-thumbnail { background: #e2eeee url("/avatars/signalink_perfil3.png") center / cover; width: 28%; max-width: 90px; aspect-ratio: 4/5; border-radius: 9px; }
+.profile-review p { font-size: .8rem; line-height: 1.4; color: var(--muted); margin: 4px 0; }
+.profile-review button { display: flex; gap: 6px; align-items: center; min-height: 40px; color: var(--brand-strong); font-weight: 700; cursor: pointer; font-size: .8rem; }
+.profile-review button:hover { text-decoration: underline; }
+.dialog-content.profile-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(600px, 95vw);
+  max-height: min(94dvh, 820px);
+}
+.profile-modal .dialog-body { display: flex; flex-direction: column; min-height: 0; }
+.profile-modal .dialog-heading, .profile-modal .profile-angles { flex-shrink: 0; }
+.profile-scene { height: min(54dvh, 490px); min-height: 215px; overflow: hidden; border-radius: 12px; background: #edf5f3; }
+.profile-angles, .attention-nav { padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.profile-angles { display: flex; flex-wrap: wrap; margin-top: 12px; }
+.profile-angles button, .attention-nav a {
+  display: grid; flex: 1 1 auto; place-items: center; min-height: 44px; padding-inline: 5px;
+  border-radius: 8px; color: var(--brand-strong); font-size: .82rem; font-weight: 700; cursor: pointer;
+}
+.profile-angles button:hover, .attention-nav a:hover { background: var(--brand-soft); }
+.profile-angles [aria-pressed=true] { background: var(--brand); color: white; }
+:is(.attention-nav a, .profile-angles button, .profile-review button, .attention-column, #notes-area):focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+@media (max-width: 1360px) {
+  .attention-nav { display: flex; position: sticky; top: 68px; z-index: 5; margin-bottom: 12px; box-shadow: var(--shadow-card); flex-wrap: wrap; }
+}
+@media (max-width: 480px) {
+  .attention-nav a { font-size: .76rem; padding-inline: 3px; }
+}
+
+.history-pagination, .pagination-controls { flex-wrap: wrap; }
+.history-pagination .pagination-controls button { min-width: 34px; min-height: 38px; }
+.sync-error button { font-weight: 700; text-decoration: underline; cursor: pointer; padding: 6px; }
+@media (max-width: 768px) {
+  .attention-nav { top: 60px; }
+  .attention-page .response-textarea, .notes-card textarea, .message-review textarea { font-size: 1rem; }
+  .attention-page .attention-heading-actions > .ui-button { min-height: 44px; font-size: .78rem; }
+  .history-pagination { justify-content: center; }
+}
+
+/* Keep screen-reader labels accessible, including in the standalone QA build. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.profile-angles button[aria-pressed="true"]:hover {
+  background: var(--brand-strong);
+  color: white;
+}
+@media (max-width: 530px) {
+  .app-header .clock-label { display: none; }
+  .app-header .attention-live { font-size: 0; gap: 0; width: 22px; padding: 0; justify-content: center; }
+  .app-header .attention-live > span { display: block; }
+  .app-header .brand-name { min-width: 0; white-space: normal; line-height: 1.15; }
+  .app-header .header-tools { gap: 2px; }
+  .app-header .header-tools .icon-button { width: 32px; min-height: 36px; }
+}
+@media (max-width: 375px) {
+  .app-header .brand-mark { display: none; }
+  .app-header .header-brand { gap: 4px; }
+}
+
+.avatar-dialog-content .avatar-catalog-toggle { display: none; }
+@media (max-width: 760px) {
+  .avatar-preview-card--integrated .avatar-preview-catalog { order: 2; }
+  .avatar-preview-action .ui-button { order: -1; min-height: 44px; }
+  .avatar-dialog-content .avatar-catalog-toggle { display: flex; min-height: 44px; justify-content: center; }
+  .avatar-catalog-toggle[aria-expanded="false"] + .avatar-modal-catalog { display: none; }
+  .avatar-modal-scene { height: min(51dvh, 460px); }
+  .avatar-playback-controls .ui-button--icon { width: 44px; min-height: 44px; }
+  .avatar-modal-actions .ui-button { min-height: 44px; }
+  .avatar-dialog-content .avatar-modal-toolbar { gap: 4px; }
+  .avatar-dialog-content .dialog-heading { position: sticky; top: -13px; background: var(--surface); z-index: 2; }
+}
+
+/* SignaLink • instalación y conectividad */
+.sl-install { margin: 16px auto 0; color: #00666b; font: 600 14px/1.5 system-ui, sans-serif; }
+button.sl-install { cursor: pointer; border: 1px solid #bad9d8; border-radius: 10px; background: #f3faf9; min-height: 44px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.sl-install summary { padding: 12px 0; cursor: pointer; }
+.sl-install p { font-weight: 400; margin: 0; }
+.sl-offline { position: fixed; z-index: 1000; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; padding: 8px 14px; border-radius: 10px; background: #fff1cf; color: #633400; box-shadow: 0 3px 18px #1a20301c; text-align: center; pointer-events: none; font: 600 14px/1.4 system-ui, sans-serif; }
+@media (display-mode: standalone) {
+  .sl-install { display: none !important; }
+  .login-page { min-height: 100svh; padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom)); }
+}
+
+.sl-lab { margin: 14px auto 0; text-align: center; color: #506379; font-size: 14px; }
+.sl-lab a, .sl-back { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: #00666b; }
+.sl-back { display: inline-block; margin-bottom: 12px; padding: 8px 0; }
+.sl-install + .sl-lab { margin-top: 12px; }
+
+/* Keep the fixed-camera caption readable over dark clothing. */
+.avatar-lab-page .viewer-hint {
+  width: fit-content;
+  max-width: calc(100% - 28px);
+  margin-inline: auto;
+  border-radius: 12px;
+  padding: 5px 10px;
+  color: #244749;
+  background: #fff;
+  border: 1px solid #d4e3e2;
+  font-size: 12px;
+  line-height: 1.3;
+}

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Select } from "@/components/ui/Select";
 import { StatusIndicator } from "@/components/feedback/StatusIndicator";
-import { useAttentionStore } from "@/features/attention/application/attention-store";
+import { pendingConversation, useAttentionStore } from "@/features/attention/application/attention-store";
 import { useCamera } from "@/features/camera";
 import { normalizeSpanish } from "@/features/lsb-catalog/application/normalize-spanish";
 import { resolveLsbExpression } from "@/features/lsb-catalog/application/resolve-lsb-expression";
@@ -14,6 +14,8 @@ import type { LsbExpression } from "@/features/lsb-catalog/domain/lsb-expression
 import { LsbExpressionPanel } from "@/features/lsb-catalog/presentation/LsbExpressionPanel";
 import { formatProcedureDateTime } from "@/features/procedure-history/application/filter-history";
 import { AvatarPreview } from "./components/AvatarPreview";
+import { motionQA } from "@/features/avatar/motion-qa";
+import { ProfileReview } from "./components/ProfileReview";
 import { CameraPanel } from "./components/CameraPanel";
 import { ConversationPanel } from "./components/ConversationPanel";
 import { ResponseComposer } from "./components/ResponseComposer";
@@ -40,6 +42,7 @@ export function AttentionWorkspace() {
   const responseRef = useRef<HTMLTextAreaElement>(null);
   const records = useAttentionStore((state) => state.records);
   const isReady = useAttentionStore((state) => state.isReady);
+  const isLoading = useAttentionStore((state) => state.isLoading);
   const isSaving = useAttentionStore((state) => state.isSaving);
   const syncError = useAttentionStore((state) => state.syncError);
   const loadRecords = useAttentionStore((state) => state.loadRecords);
@@ -47,6 +50,7 @@ export function AttentionWorkspace() {
   const procedureType = useAttentionStore((state) => state.procedureType);
   const setProcedureType = useAttentionStore((state) => state.setProcedureType);
   const draft = useAttentionStore((state) => state.draft);
+  const pending = useAttentionStore(pendingConversation);
   const draftResolution = resolveLsbExpression(draft);
   const draftExpression =
     draftResolution.status === "matched" ? draftResolution.expression : null;
@@ -68,7 +72,6 @@ export function AttentionWorkspace() {
   const startNewAttention = useAttentionStore((state) => state.startNewAttention);
   const record = records.find((item) => item.id === activeRecordId) ?? records[0];
   const sessionActive = record?.status === "active";
-  const autoStartAvatar = Boolean(sessionActive && draftExpression?.animationClipId);
   const camera = useCamera();
   const stopCamera = camera.stop;
 
@@ -124,8 +127,20 @@ export function AttentionWorkspace() {
     window.setTimeout(() => setToast(""), 4_000);
   }
 
-  if (!isReady) {
+  if (!isReady || (records.length === 0 && isLoading)) {
     return <div className="workspace-loading" role="status"><span className="spinner" aria-hidden="true" /> Cargando atenciones guardadas…</div>;
+  }
+
+  if (records.length === 0 && syncError) {
+    return (
+      <div className="workspace-page attention-empty-state">
+        <div className="panel-card">
+          <h1>No pudimos comprobar si tienes una atención activa</h1>
+          <p className="sync-error" role="alert">{syncError}</p>
+          <Button variant="primary" onClick={() => void loadRecords()}>Reintentar carga</Button>
+        </div>
+      </div>
+    );
   }
 
   if (records.length === 0) {
@@ -134,11 +149,9 @@ export function AttentionWorkspace() {
         <div className="panel-card">
           <h1>Inicia una atención</h1>
           <p>Las atenciones, observaciones y mensajes se guardarán en tu cuenta de personal.</p>
-          {syncError ? <p className="sync-error" role="alert">{syncError}</p> : null}
           <Button variant="primary" onClick={() => void handleNewAttention()} disabled={isSaving}>
             {isSaving ? "Iniciando…" : "Iniciar atención"}
           </Button>
-          {syncError ? <Button variant="secondary" onClick={() => void loadRecords()}>Reintentar carga</Button> : null}
         </div>
       </div>
     );
@@ -148,9 +161,9 @@ export function AttentionWorkspace() {
     <div className="workspace-page attention-page">
       <header className="page-heading attention-page-heading">
         <div>
-          <p className="eyebrow">Comunicación bidireccional con apoyo de LSB</p>
+          <p className="eyebrow">{record.id} · {sessionActive ? "En curso" : record.status === "cancelled" ? "Cancelada" : "Finalizada"}</p>
           <h1>Atención de trámite</h1>
-          <p>Revisa cada mensaje con la persona antes de continuar.</p>
+          <p>Confirma cada mensaje con la persona antes de guardarlo.</p>
         </div>
         <div className="attention-heading-actions">
           {sessionActive ? (
@@ -166,7 +179,7 @@ export function AttentionWorkspace() {
               />
             </div>
           ) : (
-            <span className="finished-session-label"><Check size={15} aria-hidden="true" /> Atención finalizada</span>
+            <span className="finished-session-label"><Check size={15} aria-hidden="true" /> {record.status === "cancelled" ? "Atención cancelada" : "Atención finalizada"}</span>
           )}
           {sessionActive ? (
             <Button variant="danger" onClick={() => setConfirmFinishOpen(true)} disabled={isSaving}>
@@ -180,22 +193,28 @@ export function AttentionWorkspace() {
         </div>
       </header>
 
-      {syncError ? <p className="sync-error" role="alert">{syncError}</p> : null}
+      {syncError && !confirmFinishOpen ? <p className="sync-error" role="alert">{syncError}</p> : null}
 
+      <nav className="attention-nav" aria-label="Secciones de la atención">
+        <a href="#chat-area">Conversación</a>
+        <a href="#camera-area">Cámara</a>
+        <a href="#reply-area">Respuesta</a>
+        <a href="#notes-area">Notas</a>
+      </nav>
       <div className="attention-grid">
-        <div className="attention-column attention-column--capture">
+        <div id="camera-area" tabIndex={-1} className="attention-column attention-column--capture">
           <CameraPanel camera={camera} />
+          {motionQA || process.env.NEXT_PUBLIC_PROFILE_REVIEW === "1" ? <ProfileReview /> : null}
         </div>
-        <div className="attention-column attention-column--conversation">
+        <div id="chat-area" tabIndex={-1} className="attention-column attention-column--conversation">
           <ConversationPanel onRespond={handleRespond} onUseSigns={handleCapture} />
         </div>
-        <aside className="attention-column attention-column--response" aria-label="Respuesta y datos del trámite">
-          <ResponseComposer textareaRef={responseRef} />
+        <aside id="reply-area" tabIndex={-1} className="attention-column attention-column--response" aria-label="Respuesta y datos del trámite">
+          <ResponseComposer key={record.id + record.sessionStartedAt} textareaRef={responseRef} />
           <div className="attention-support-grid">
             <AvatarPreview
               expression={lsbExpression}
               isDraftMatch={Boolean(draftExpression)}
-              autoStart={autoStartAvatar}
               onClipsLoaded={handleAvatarClipsLoaded}
               catalog={
                 <LsbExpressionPanel
@@ -231,7 +250,7 @@ export function AttentionWorkspace() {
               <div><dt>Duración</dt><dd>{record?.durationMinutes ?? 0} min</dd></div>
             </dl>
             </section>
-            <section className="panel-card notes-card" aria-labelledby="notes-title">
+            <section id="notes-area" tabIndex={-1} className="panel-card notes-card" aria-labelledby="notes-title">
             <header className="compact-card-heading"><h2 id="notes-title">Observaciones</h2><span className="notes-local-badge">{notesDirty ? "Pendiente de guardar" : "Guardado"}</span></header>
             <label className="sr-only" htmlFor="procedure-notes">Observaciones internas</label>
             <textarea
@@ -244,6 +263,10 @@ export function AttentionWorkspace() {
               onBlur={() => void saveNotes()}
               aria-describedby={notesError ? "notes-error" : "notes-counter"}
             />
+            {notesError && notesDirty && sessionActive ? (
+              <Button variant="secondary" size="small" disabled={isSaving}
+                onClick={() => useAttentionStore.getState().discardNoteEdit()}>Descartar cambio local</Button>
+            ) : null}
             <div className="composer-count-row">
               {notesError ? <span className="field-error" id="notes-error" role="alert">{notesError}</span> : <span className="help-text">Se guarda al salir del campo.</span>}
               <span className="character-count" id="notes-counter">{notes.length} / 300</span>
@@ -273,14 +296,17 @@ export function AttentionWorkspace() {
         footer={(
           <>
             <Button variant="secondary" onClick={() => setConfirmFinishOpen(false)}>Seguir atendiendo</Button>
-            <Button variant="danger" onClick={() => void confirmFinish()} disabled={isSaving}>Sí, finalizar</Button>
+            <Button variant="danger" onClick={() => void confirmFinish()} disabled={isSaving || !!pending}>
+              {isSaving ? "Guardando…" : "Sí, finalizar"}
+            </Button>
           </>
         )}
       >
+        {pending || syncError ? <p className="sync-error" role="alert">{pending ?? syncError}</p> : null}
         <div className="finish-summary">
           <strong>{record?.id}</strong>
           <span>{record?.procedureType}</span>
-          <span>{record?.messages.length ?? 0} mensajes revisados en esta conversación.</span>
+          <span>{record?.messages.length ?? 0} mensajes en esta conversación.</span>
         </div>
       </Dialog>
     </div>

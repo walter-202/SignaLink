@@ -1,7 +1,8 @@
 "use client";
 
 import { create } from "zustand";
-import type { ConversationMessage, HistoryRecord } from "@/features/procedure-history/domain/types";
+import { historyRpcEnabled, loadCurrentAttention, loadHistoryDetail } from "../infrastructure/history-rpc";
+import type { ConversationMessage, HistoryPreview, HistoryRecord } from "@/features/procedure-history/domain/types";
 import {
   addAttentionMessage,
   createAttentionRecord,
@@ -28,6 +29,13 @@ interface AttentionState {
   continuousCapture: boolean;
   lastCaptureWasCharacter: boolean;
   draft: string;
+  draftRevision: number;
+  replyId: string | null;
+  captureId: string | null;
+  creationId: string | null;
+  dictating: boolean;
+  setDictating: (value: boolean) => void;
+  discardNoteEdit: () => void;
   draftError: string | null;
   notes: string;
   notesError: string | null;
@@ -38,7 +46,7 @@ interface AttentionState {
   isLoading: boolean;
   isSaving: boolean;
   syncError: string | null;
-  loadRecords: () => Promise<void>;
+  loadRecords: (preferredId?: string) => Promise<void>;
   clearSyncError: () => void;
   startContinuousCapture: () => void;
   appendModelCapture: (label: string, score: number) => void;
@@ -51,14 +59,14 @@ interface AttentionState {
   setCaptureText: (value: string) => void;
   clearCapture: () => void;
   setDraft: (value: string) => void;
-  sendReply: (source?: ConversationMessage["source"]) => Promise<boolean>;
+  sendReply: (source?: Exclude<ConversationMessage["source"], "demo">) => Promise<boolean>;
   setNotes: (value: string) => void;
   saveNotes: () => Promise<void>;
   setMode: (mode: ConversationMode) => void;
   setProcedureType: (procedureType: string) => Promise<void>;
   finishAttention: () => Promise<void>;
   startNewAttention: () => Promise<void>;
-  reopenAttention: (recordId: string) => Promise<void>;
+  reopenAttention: (recordId: string, preview?: HistoryPreview) => Promise<boolean>;
 }
 
 function replaceRecord(
@@ -86,6 +94,25 @@ function getRecord(state: AttentionState): HistoryRecord | undefined {
   return state.records.find((record) => record.id === state.activeRecordId);
 }
 
+export function pendingConversation(state: AttentionState): string | null {
+  if (state.dictating) return "Detén el dictado y revisa la respuesta antes de finalizar.";
+  if (state.continuousCapture || state.captureStatus === "capturing" || state.captureStatus === "processing")
+    return "Detén la captura y revisa la propuesta antes de finalizar.";
+  if (state.captureStatus === "reviewing") return "Confirma o descarta la propuesta antes de finalizar.";
+  if (state.draft.trim()) return "Envía o borra la respuesta pendiente antes de finalizar.";
+  return null;
+}
+
+export function hasPendingAttentionWork(state: AttentionState): boolean {
+  return getRecord(state)?.status === "active" && (state.notesDirty || !!pendingConversation(state));
+}
+
+const pendingWorkNotice = "Hay trabajo pendiente en la atención actual. Vuelve a ella para guardar o revisar los cambios.";
+
+// A blur must not be dropped while another action (e.g. sending a reply) is pending.
+// Keep a single serial writer per attention, independent of the other actions' lock.
+const noteWrites = new Map<string, Promise<void>>();
+
 export const useAttentionStore = create<AttentionState>((set, get) => ({
   records: [],
   activeRecordId: "",
@@ -97,6 +124,12 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
   continuousCapture: false,
   lastCaptureWasCharacter: false,
   draft: "",
+  draftRevision: 0,
+  replyId: null,
+  captureId: null,
+  creationId: null,
+  dictating: false,
+  setDictating: (dictating) => set({ dictating }),
   draftError: null,
   notes: "",
   notesError: null,
@@ -108,17 +141,41 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
   isSaving: false,
   syncError: null,
 
-  loadRecords: async () => {
-    if (get().isLoading) return;
+  loadRecords: async (preferredId) => {
+    const before = get();
+    if (before.isLoading || before.isSaving) return;
+    if (hasPendingAttentionWork(before)) {
+      set({ syncError: pendingWorkNotice });
+      return;
+    }
     set({ isLoading: true, syncError: null });
     try {
-      const records = await listAttentionRecords();
-      const activeRecord = records.find((record) => record.status === "active") ?? records[0];
+      const preferred = before.activeRecordId || preferredId;
+      const records = historyRpcEnabled() ? await loadCurrentAttention(preferred) : await listAttentionRecords();
+      const latest = get();
+      // A slow refresh must not undo an edit, saved message or change of selection.
+      if (hasPendingAttentionWork(latest) || latest.records !== before.records || latest.isSaving) {
+        set({ isLoading: false });
+        return;
+      }
+      const activeRecord = records.find((record) => record.id === preferred && record.status === "active")
+        ?? records.find((record) => record.status === "active")
+        ?? records[0];
       set({
         records,
         activeRecordId: activeRecord?.id ?? "",
+        creationId: null,
+        syncError: preferred && activeRecord && activeRecord.id !== preferred
+          ? "La atención anterior ya no está activa. Comprueba la referencia antes de continuar."
+          : null,
         procedureType: activeRecord?.procedureType ?? "Registro ciudadano",
         notes: activeRecord?.notes ?? "",
+        notesError: null,
+        draft: "",
+        replyId: null,
+        captureId: null,
+        draftError: null,
+        mode: "capture",
         notesDirty: false,
         messages: activeRecord?.messages ?? [],
         continuousCapture: false,
@@ -142,9 +199,10 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
   clearSyncError: () => set({ syncError: null }),
 
   startContinuousCapture: () => {
-    if (getRecord(get())?.status !== "active") return;
+    if (getRecord(get())?.status !== "active" || get().isSaving || get().captureStatus === "reviewing") return;
     set({
       continuousCapture: true,
+      captureId: null,
       lastCaptureWasCharacter: false,
       captureStatus: "capturing",
       captureText: "",
@@ -203,17 +261,21 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
   confirmCapture: async () => {
     const state = get();
     const record = getRecord(state);
-    if (state.captureStatus !== "reviewing" || !state.captureText.trim() || !record || state.isSaving) return;
+    if (state.captureStatus !== "reviewing" || !state.captureText.trim() || record?.status !== "active" || state.isSaving) return;
+    const requestId = state.captureId ?? crypto.randomUUID();
+    set({ captureId: requestId });
     set({ isSaving: true, syncError: null });
     try {
       const message = await addAttentionMessage(
-        record.id,
+        record,
         createMessage("citizen", state.captureText.trim(), "reviewed-sign"),
+        requestId,
       );
       const messages = [...get().messages, message];
       set((current) => ({
         messages,
         captureStatus: "confirmed",
+        captureId: null,
         continuousCapture: false,
         lastCaptureWasCharacter: false,
         syncError: null,
@@ -228,6 +290,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
 
   setCaptureText: (captureText) => set({
     captureText,
+    captureId: null,
     captureScore: null,
     lastCaptureWasCharacter: false,
   }),
@@ -240,33 +303,39 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
     captureScore: null,
     captureProgress: 0,
   }),
-  setDraft: (draft) => set({ draft, draftError: null }),
+  setDraft: (draft) => set((state) => ({
+    draft, replyId: null, draftRevision: state.draftRevision + 1, draftError: null,
+  })),
 
   sendReply: async (source = "typed") => {
     const state = get();
     const activeRecord = getRecord(state);
-    if (activeRecord?.status !== "active" || state.isSaving) return false;
+    if (activeRecord?.status !== "active" || state.isSaving || state.dictating) return false;
     const result = replyTextSchema.safeParse(state.draft);
     if (!result.success) {
       set({ draftError: result.error.issues[0]?.message ?? "Revisa el texto antes de continuar." });
       return false;
     }
 
-    set({ isSaving: true, syncError: null });
+    const requestId = state.replyId ?? crypto.randomUUID();
+    set({ isSaving: true, syncError: null, replyId: requestId });
     try {
       const message = await addAttentionMessage(
-        activeRecord.id,
+        activeRecord,
         createMessage("staff", result.data, source),
+        requestId,
       );
-      const messages = [...get().messages, message];
-      set((current) => ({
-        messages,
-        draft: "",
-        draftError: null,
-        syncError: null,
-        records: replaceRecord(current.records, activeRecord.id, (record) => ({ ...record, messages })),
-        mode: "capture",
-      }));
+      set((current) => {
+        const sameRecord = current.activeRecordId === activeRecord.id;
+        const unchanged = sameRecord && current.draftRevision === state.draftRevision;
+        return {
+          ...(unchanged ? { replyId: null, draft: "", draftError: null, mode: "capture" as const } : {}),
+          ...(sameRecord ? { messages: [...current.messages, message], syncError: null } : {}),
+          records: replaceRecord(current.records, activeRecord.id, (record) => ({
+            ...record, messages: [...record.messages, message],
+          })),
+        };
+      });
       return true;
     } catch (error) {
       set({ syncError: error instanceof Error ? error.message : "No se pudo guardar la respuesta." });
@@ -279,33 +348,54 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
   setNotes: (notes) => {
     const result = procedureNotesSchema.safeParse(notes);
     if (!result.success) {
-      set({ notes, notesError: result.error.issues[0]?.message ?? "Revisa las observaciones." });
+      set({ notes, notesDirty: true, notesError: result.error.issues[0]?.message ?? "Revisa las observaciones." });
       return;
     }
-    const activeRecord = getRecord(get());
-    set((state) => ({
-      notes,
-      notesError: null,
-      notesDirty: true,
-      records: activeRecord
-        ? replaceRecord(state.records, activeRecord.id, (record) => ({ ...record, notes }))
-        : state.records,
-    }));
+    set({ notes, notesError: null, notesDirty: true });
+  },
+
+  discardNoteEdit: () => {
+    const record = getRecord(get());
+    if (!record || noteWrites.has(record.id)) return;
+    set({ notes: record.notes, notesDirty: false, notesError: null });
   },
 
   saveNotes: async () => {
-    const state = get();
-    const record = getRecord(state);
-    if (!record || !state.notesDirty || state.isSaving) return;
-    set({ isSaving: true, syncError: null });
-    try {
-      await updateAttentionRecord(record.id, { notes: state.notes });
-      set({ notesDirty: false, notesError: null, syncError: null });
-    } catch (error) {
-      set({ syncError: error instanceof Error ? error.message : "No se pudieron guardar las observaciones." });
-    } finally {
-      set({ isSaving: false });
-    }
+    const record = getRecord(get());
+    if (record?.status !== "active" || !get().notesDirty) return;
+    const id = record.id;
+    const pending = noteWrites.get(id);
+    if (pending) return pending;
+
+    const write = Promise.resolve().then(async () => {
+      try {
+        while (get().activeRecordId === id && get().notesDirty) {
+          const { notes } = get();
+          if (!procedureNotesSchema.safeParse(notes).success) return;
+          const latest = getRecord(get());
+          if (!latest || latest.status !== "active" || latest.sessionStartedAt !== record.sessionStartedAt) return;
+          const notesRevision = await updateAttentionRecord(latest, { notes });
+          set((state) => ({
+            records: replaceRecord(state.records, id, (item) => ({ ...item, notes, notesRevision })),
+          }));
+          // If the user edited again during the write, persist the new text next.
+          if (get().activeRecordId === id && get().notes === notes) {
+            set({ notesDirty: false, notesError: null });
+          }
+        }
+      } catch (error) {
+        if (get().activeRecordId === id) {
+          const reason = error instanceof Error && error.message.includes("Actualiza el historial")
+            ? "Cambió la atención. Copia tu nota, descarta el cambio local y actualiza el historial."
+            : "No se guardaron las observaciones. Vuelve a salir del campo para reintentar.";
+          set({ notesError: reason });
+        }
+      } finally {
+        noteWrites.delete(id);
+      }
+    });
+    noteWrites.set(id, write);
+    return write;
   },
 
   setMode: (mode) => set({ mode }),
@@ -320,7 +410,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
       records: replaceRecord(current.records, record.id, (item) => ({ ...item, procedureType })),
     }));
     try {
-      await updateAttentionRecord(record.id, { procedureType });
+      await updateAttentionRecord(record, { procedureType });
     } catch (error) {
       set((current) => ({
         procedureType: current.activeRecordId === record.id ? previousType : current.procedureType,
@@ -338,7 +428,17 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
     if (!record || record.status !== "active" || state.isSaving) return;
     set({ isSaving: true, syncError: null });
     try {
-      const { durationMinutes } = await finishAttentionRecord(record.id);
+      await get().saveNotes();
+      if (get().activeRecordId !== record.id || get().notesDirty) {
+        set({ syncError: "No se finalizó la atención. Revisa y guarda las observaciones pendientes." });
+        return;
+      }
+      const pending = pendingConversation(get());
+      if (pending) {
+        set({ syncError: pending });
+        return;
+      }
+      const { durationMinutes } = await finishAttentionRecord(record);
       set((current) => ({
         records: replaceRecord(current.records, record.id, (item) => ({ ...item, status: "completed", durationMinutes })),
         continuousCapture: false,
@@ -357,12 +457,14 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
   },
 
   startNewAttention: async () => {
-    if (get().isSaving) return;
-    set({ isSaving: true, syncError: null });
+    if (get().isSaving || get().isLoading || getRecord(get())?.status === "active") return;
+    const requestId = get().creationId ?? crypto.randomUUID();
+    set({ isSaving: true, syncError: null, creationId: requestId });
     try {
-      const record = await createAttentionRecord("Registro ciudadano");
+      const record = await createAttentionRecord("Registro ciudadano", requestId);
       set((current) => ({
-        records: [record, ...current.records],
+        records: historyRpcEnabled() ? [record] : [record, ...current.records.filter((item) => item.id !== record.id)],
+        creationId: null,
         activeRecordId: record.id,
         procedureType: record.procedureType,
         continuousCapture: false,
@@ -372,6 +474,8 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         captureScore: null,
         captureProgress: 0,
         draft: "",
+        replyId: null,
+        captureId: null,
         draftError: null,
         notes: "",
         notesError: null,
@@ -387,19 +491,46 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
     }
   },
 
-  reopenAttention: async (recordId) => {
-    const record = get().records.find((item) => item.id === recordId);
-    if (!record || record.status !== "completed" || get().isSaving) return;
+  reopenAttention: async (recordId, preview) => {
+    const before = get();
+    const remote = historyRpcEnabled() ? preview : undefined;
+    const target = remote ?? before.records.find((item) => item.id === recordId);
+    if (before.isSaving || before.isLoading || !target || target.id !== recordId || target.status === "cancelled") return false;
+    const sameActive = target.status === "active" && before.activeRecordId === recordId;
+    if (sameActive && (!remote || hasPendingAttentionWork(before))) return true;
+    if (hasPendingAttentionWork(before)) {
+      set({ syncError: pendingWorkNotice });
+      return false;
+    }
     set({ isSaving: true, syncError: null });
     try {
-      await reopenAttentionRecord(recordId);
+      const record = remote ? await loadHistoryDetail(remote) : target;
+      if (hasPendingAttentionWork(get()) || get().activeRecordId !== before.activeRecordId) {
+        set({ syncError: pendingWorkNotice });
+        return false;
+      }
+      const session = record.status === "completed"
+        ? await reopenAttentionRecord(record)
+        : { sessionStartedAt: record.sessionStartedAt, durationMinutes: record.durationMinutes };
+      // The user may have returned to the previous conversation while the request ran.
+      if (hasPendingAttentionWork(get()) || get().activeRecordId !== before.activeRecordId) {
+        set((state) => ({
+          records: replaceRecord(state.records, recordId, (item) => ({ ...item, ...session, status: "active" })),
+          syncError: "Se reabrió la atención, pero conservamos tu trabajo en la anterior. Puedes continuar desde el historial.",
+        }));
+        return false;
+      }
       set((state) => ({
-        records: replaceRecord(state.records, recordId, (item) => ({ ...item, status: "active" })),
+        records: remote ? [{ ...record, ...session, status: "active" }]
+          : replaceRecord(state.records, recordId, (item) => ({ ...item, ...session, status: "active" })),
+        isReady: true,
         activeRecordId: recordId,
         procedureType: record.procedureType,
         messages: record.messages,
         notes: record.notes,
         notesDirty: false,
+        notesError: null,
+        mode: "capture",
         continuousCapture: false,
         lastCaptureWasCharacter: false,
         captureStatus: "idle",
@@ -407,11 +538,15 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         captureScore: null,
         captureProgress: 0,
         draft: "",
+        replyId: null,
+        captureId: null,
         draftError: null,
         syncError: null,
       }));
+      return true;
     } catch (error) {
       set({ syncError: error instanceof Error ? error.message : "No se pudo reabrir la atención." });
+      return false;
     } finally {
       set({ isSaving: false });
     }

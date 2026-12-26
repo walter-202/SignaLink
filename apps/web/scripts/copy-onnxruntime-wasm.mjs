@@ -25,3 +25,4 @@ for (const file of files) {
 }
 
 console.log(`Copied ${files.length} ONNX Runtime WASM files (${(totalBytes / 1024 / 1024).toFixed(1)} MiB) to public/onnxruntime/wasm.`);
+

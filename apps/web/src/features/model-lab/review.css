@@ -1,0 +1,21 @@
+.slab .rv-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:20px;align-items:start}
+.slab .rv-list{display:flex;overflow:auto;gap:8px;margin-bottom:14px;padding:2px;white-space:nowrap}
+.slab .rv-list button[aria-pressed=true]{background:#e3f5f1;border-color:var(--sea)}
+.slab .rv video{width:100%;height:clamp(192px,29vh,300px);background:#142d42;border-radius:12px;display:block;margin:12px 0 8px;object-fit:contain}
+.slab .rv h3{font-weight:bold;font-size:17px;letter-spacing:-.02em}
+.slab .rv-divider{height:1px;background:var(--line);margin:18px 0}
+.slab .rv-meter{display:grid;grid-template-columns:86px 1fr 46px;align-items:center;gap:10px;margin:10px 0;font-size:14px}
+.slab .rv-meter strong{text-align:right}
+.rv-meter div,.rv-split{background:#e8eef2;height:9px;border-radius:10px;overflow:hidden}
+.rv-meter i{height:100%;display:block;border-radius:10px}
+.slab .rv-note{margin:16px 0;padding:13px 15px;border-radius:10px;background:#eaf3fa;color:#23506c;font-size:14px;font-weight:600}
+.slab .rv label{display:block;font-weight:600;font-size:14px;margin:14px 0}
+.slab .rv select,.slab .rv input:not([type=checkbox]){display:block;background:white;border:1px solid #bbccd2;border-radius:8px;width:100%;padding:10px;margin-top:6px;font:16px Arial;min-height:44px}
+.slab .rv label.rv-check{display:flex;gap:10px;align-items:center}
+.slab .rv input[type=checkbox]{accent-color:var(--sea);width:19px;height:19px;flex:none}
+.slab .rv-amber{background:#fff1da;color:#914911}
+.slab .rv .rv-reject,.slab .rv .warning{color:#a52932}
+.slab .rv .rv-version{padding:14px 0;border-top:1px solid var(--line)}
+.slab .rv-split{background:linear-gradient(to right,#077774 80%,#6e9fc3 80% 90%,#e8a14f 90%);margin:12px 0}
+@media(max-width:870px){.slab .rv-grid{grid-template-columns:1fr;gap:14px}.slab .rv section{padding:16px;min-width:0}.slab .rv button{min-height:44px;font-size:13px;padding:10px}.slab .rv video{height:214px}.slab .rv p{margin:10px 0}.slab .rv .line{gap:6px}}
+@media(max-width:620px){.slab nav:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:8px 0 12px}.slab nav:has(button:nth-child(6)) button{font-size:13px;padding:8px 0;min-height:42px}.slab .rv-list{margin-bottom:8px}.slab .rv .line b{font-size:12px}.slab .rv .rv-meter{font-size:13px;margin:7px 0}}

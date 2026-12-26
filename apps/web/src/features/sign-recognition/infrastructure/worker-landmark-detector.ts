@@ -1,11 +1,31 @@
 import { LandmarkDetectorError, type LandmarkDetector, type LandmarkDetectorDiagnostics, type LandmarkDetectorErrorCode } from "../application/ports/landmark-detector";
-import type { LandmarkFrame } from "../domain/landmarks";
-import { DEFAULT_WASM_PATH, mapHolisticResult } from "./mediapipe-holistic-landmark-detector";
+import type { LandmarkFrame, LandmarkPoint } from "../domain/landmarks";
+import { DEFAULT_WASM_PATH } from "./mediapipe-holistic-landmark-detector";
 import type { HolisticWorkerRequest, HolisticWorkerResponse } from "./holistic-worker-protocol";
 import { configuredHolisticModelAsset, loadHolisticModelAsset } from "./holistic-model-asset";
 import type { HolisticModelAsset } from "../domain/holistic-model-asset";
 
 export const HOLISTIC_WORKER_URL = "/mediapipe/1.1.1/holistic-worker.js";
+
+// Native resolution by default. Use a fixed cap only in a measured QA build.
+// Avoid a second canvas and preserve the full frame in either orientation.
+export function workerFrameOptions(width: number, height: number, maxEdge: number): ImageBitmapOptions | undefined {
+  if (!Number.isSafeInteger(maxEdge) || maxEdge < 960 || width <= 0 || height <= 0) return;
+  const longest = Math.max(width, height);
+  if (longest <= maxEdge) return;
+  const scale = maxEdge / longest;
+  return {
+    resizeWidth: Math.max(1, Math.round(width * scale)),
+    resizeHeight: Math.max(1, Math.round(height * scale)),
+    resizeQuality: "high",
+  };
+}
+
+// postMessage has already structured-cloned these arrays into this thread.
+// Keep the same missing-limb convention as mapHolisticResult without another copy.
+function points(group?: LandmarkPoint[][]): LandmarkPoint[] | null {
+  return group?.[0]?.length ? group[0] : null;
+}
 
 export class WorkerLandmarkDetector implements LandmarkDetector {
   private worker: Worker | null = null;
@@ -21,7 +41,12 @@ export class WorkerLandmarkDetector implements LandmarkDetector {
   private info: LandmarkDetectorDiagnostics = { mode: "worker" };
   private downloadController = new AbortController();
 
-  constructor(private readonly asset?: HolisticModelAsset) {}
+  private resizeSupported = true;
+
+  constructor(
+    private readonly asset?: HolisticModelAsset,
+    private readonly maxEdge = Number(process.env.NEXT_PUBLIC_MEDIAPIPE_MAX_EDGE),
+  ) {}
 
   static supported(): boolean {
     return typeof Worker !== "undefined" && typeof createImageBitmap === "function" && typeof OffscreenCanvas !== "undefined";
@@ -68,7 +93,21 @@ export class WorkerLandmarkDetector implements LandmarkDetector {
     let bitmap: ImageBitmap | null = null;
     try {
       const startedAt = performance.now();
-      bitmap = await createImageBitmap(video);
+      const options = this.resizeSupported
+        ? workerFrameOptions(video.videoWidth, video.videoHeight, this.maxEdge)
+        : undefined;
+      if (options) {
+        try {
+          bitmap = await createImageBitmap(video, options);
+        } catch (cause) {
+          if (this.closed) throw new LandmarkDetectorError("closed");
+          if (!(cause instanceof TypeError || (cause instanceof DOMException && cause.name === "NotSupportedError"))) throw cause;
+          this.resizeSupported = false;
+          bitmap = await createImageBitmap(video);
+        }
+      } else {
+        bitmap = await createImageBitmap(video);
+      }
       this.info.framePreparationMs = performance.now() - startedAt;
       if (this.closed) throw new LandmarkDetectorError("closed");
       const id = ++this.requestId;
@@ -101,7 +140,12 @@ export class WorkerLandmarkDetector implements LandmarkDetector {
       this.info.workerMs = data.workerMs;
       const pending = this.pending;
       this.pending = null;
-      pending.resolve(mapHolisticResult(data.result, data.timestampMs));
+      pending.resolve({
+        pose: points(data.result.poseLandmarks),
+        leftHand: points(data.result.leftHandLandmarks),
+        rightHand: points(data.result.rightHandLandmarks),
+        timestampMs: data.timestampMs,
+      });
     } else if (data.type === "error") {
       this.fail(data.code);
     }

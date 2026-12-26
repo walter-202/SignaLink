@@ -2,7 +2,8 @@
 
 /* eslint-disable react-hooks/immutability -- AnimationAction is a Three.js imperative handle configured in effects. */
 
-import { useAnimations, useGLTF } from "@react-three/drei";
+import { useAnimations } from "@react-three/drei/core/useAnimations";
+import { useGLTF } from "@react-three/drei/core/Gltf";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
@@ -18,7 +19,7 @@ import {
 } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
-export type AvatarInspectionView = "front" | "portrait" | "three-quarter" | "profile";
+export type AvatarInspectionView = "front" | "signing" | "portrait" | "three-quarter" | "profile";
 
 interface GltfAvatarProps {
   modelUrl: string;
@@ -75,8 +76,12 @@ export default function GltfAvatar({
     if (!autoFrame || !(camera instanceof PerspectiveCamera) || size.width <= 0 || size.height <= 0 || bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3());
     const dimensions = bounds.getSize(new Vector3());
-    const isHeadView = inspectionView !== "front";
-    if (isHeadView) {
+    const signing = inspectionView === "signing";
+    const isHeadView = !signing && inspectionView !== "front";
+    if (signing) {
+      center.set(0, 1.36, 0.06);
+      dimensions.set(0.86, 0.94, 0.54);
+    } else if (isHeadView) {
       // Inspection presets frame the head and neck; the attention view keeps
       // the full signing space and never receives a different camera angle.
       const headHeight = Math.min(dimensions.y, 0.66);
@@ -90,7 +95,7 @@ export default function GltfAvatar({
     camera.fov = 32;
     const halfFovTangent = Math.tan(MathUtils.degToRad(camera.fov / 2));
     const aspect = size.width / size.height;
-    const fill = isHeadView ? 0.88 : 0.78;
+    const fill = signing ? 0.90 : isHeadView ? 0.88 : 0.78;
     const verticalDistance = dimensions.y / (2 * halfFovTangent * fill);
     const horizontalDistance = dimensions.x / (2 * halfFovTangent * aspect * fill);
     const distance = Math.max(verticalDistance, horizontalDistance) + dimensions.z * (isHeadView ? 0.25 : 0.4);

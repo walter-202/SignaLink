@@ -1,8 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { PwaRuntime } from "@/components/Pwa";
 import "./globals.css";
 
+export const viewport: Viewport = { themeColor: "#006b70", viewportFit: "cover" };
+
 export const metadata: Metadata = {
+  manifest: "/manifest.webmanifest",
+  applicationName: "SignaLink",
+  icons: { icon: "/pwa/icon-192.png", apple: "/pwa/apple.png" },
+  appleWebApp: { capable: true, title: "SignaLink", statusBarStyle: "default" },
   title: "La Voz de tus Manos | Atención accesible",
   description: "Prototipo de atención accesible con apoyo de Lengua de Señas Boliviana.",
 };
@@ -12,7 +19,7 @@ export default function RootLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="es">
-      <body>{children}</body>
+      <body><PwaRuntime />{children}</body>
     </html>
   );
 }

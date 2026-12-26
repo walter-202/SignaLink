@@ -10,6 +10,7 @@
     postMessage: (message: Response) => void;
     onmessage: (event: MessageEvent<Request>) => void;
     Vision: Vision;
+    signaLinkWorkerCPU?: boolean;
   };
   let detector: import("@mediapipe/tasks-vision").HolisticLandmarker | null = null;
   let initializing = false;
@@ -21,7 +22,7 @@
       try {
         scope.importScripts(new URL("./vision_bundle.js", scope.location.href).href);
         const files = await scope.Vision.FilesetResolver.forVisionTasks(data.wasmPath);
-        let delegate: "GPU" | "CPU" = "GPU";
+        let delegate: "GPU" | "CPU" = scope.signaLinkWorkerCPU ? "CPU" : "GPU";
         const create = (delegate: "GPU" | "CPU") => scope.Vision.HolisticLandmarker.createFromOptions(files, {
           baseOptions: { modelAssetBuffer: new Uint8Array(data.modelBuffer), delegate },
           runningMode: "VIDEO",
@@ -32,7 +33,11 @@
           outputPoseSegmentationMasks: false,
         });
         try { detector = await create(delegate); }
-        catch { delegate = "CPU"; detector = await create(delegate); }
+        catch (error) {
+          if (delegate === "CPU") throw error;
+          delegate = "CPU";
+          detector = await create(delegate);
+        }
         scope.postMessage({ type: "ready", delegate });
       } catch {
         scope.postMessage({ type: "error", code: "model-load" });

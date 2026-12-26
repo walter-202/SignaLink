@@ -74,11 +74,16 @@ export function LandmarkOverlay({ video, frame }: LandmarkOverlayProps) {
 
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    const pixelRatio = window.devicePixelRatio || 1;
-    canvas.width = Math.round(width * pixelRatio);
-    canvas.height = Math.round(height * pixelRatio);
+    if (!width || !height) return;
+    // These guides are only a visual aid. Keep the native video for inference.
+    const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+    const targetWidth = Math.round(width * pixelRatio);
+    const targetHeight = Math.round(height * pixelRatio);
+    // Assigning even an unchanged dimension clears and resets the canvas.
+    if (canvas.width !== targetWidth) canvas.width = targetWidth;
+    if (canvas.height !== targetHeight) canvas.height = targetHeight;
 
-    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    context.setTransform(targetWidth / width, 0, 0, targetHeight / height, 0, 0);
     context.clearRect(0, 0, width, height);
 
     if (!video || !frame || video.videoWidth === 0 || video.videoHeight === 0) {

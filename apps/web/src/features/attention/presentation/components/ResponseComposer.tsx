@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
+import { useOffline } from "@/components/Pwa";
 import { Bookmark, Info, Keyboard, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -18,6 +19,7 @@ interface ResponseComposerProps {
 }
 
 export function ResponseComposer({ textareaRef }: ResponseComposerProps) {
+  const offline = useOffline();
   const draft = useAttentionStore((state) => state.draft);
   const draftError = useAttentionStore((state) => state.draftError);
   const setDraft = useAttentionStore((state) => state.setDraft);
@@ -27,14 +29,17 @@ export function ResponseComposer({ textareaRef }: ResponseComposerProps) {
   const activeRecordId = useAttentionStore((state) => state.activeRecordId);
   const [source, setSource] = useState<"typed" | "frequent-phrase" | "dictation">("typed");
   const [phrasesOpen, setPhrasesOpen] = useState(false);
-  const [dictationActive, setDictationActive] = useState(false);
+  const dictationActive = useAttentionStore((state) => state.dictating);
+  const setDictationActive = useAttentionStore((state) => state.setDictating);
+  useEffect(() => () => setDictationActive(false), [setDictationActive]);
   const [composerNotice, setComposerNotice] = useState("");
   const [infoOpen, setInfoOpen] = useState(false);
   const dictationBaseRef = useRef("");
   const sessionActive = records.find((record) => record.id === activeRecordId)?.status === "active";
 
   async function handleSend() {
-    if (await sendReply(source)) setSource("typed");
+    if (offline) return;
+    if (await sendReply(source) && !useAttentionStore.getState().draft) setSource("typed");
   }
 
   function startDictation() {
@@ -44,6 +49,8 @@ export function ResponseComposer({ textareaRef }: ResponseComposerProps) {
   }
 
   function updateDraftFromDictation(transcript: string) {
+    const current = useAttentionStore.getState();
+    if (current.activeRecordId !== activeRecordId || !sessionActive) return;
     const text = transcript.trim();
     if (!text) return;
     const nextDraft = [dictationBaseRef.current, text].filter(Boolean).join(" ");
@@ -110,7 +117,7 @@ export function ResponseComposer({ textareaRef }: ResponseComposerProps) {
           size="small"
           variant="primary"
           onClick={handleSend}
-          disabled={!sessionActive || dictationActive || isSaving || !draft.trim()}
+          disabled={offline || !sessionActive || dictationActive || isSaving || !draft.trim()}
           aria-label="Enviar respuesta"
           title="Enviar respuesta"
         >

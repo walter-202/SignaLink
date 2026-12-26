@@ -18,8 +18,8 @@ export function filterHistory(
 ): HistoryRecord[] {
   const query = filters.query.trim().toLocaleLowerCase("es-BO");
   const cutoff = new Date(anchor);
-  if (filters.dateRange === "7days") cutoff.setDate(cutoff.getDate() - 7);
-  if (filters.dateRange === "30days") cutoff.setDate(cutoff.getDate() - 30);
+  if (filters.dateRange === "7days") cutoff.setDate(cutoff.getDate() - 6);
+  if (filters.dateRange === "30days") cutoff.setDate(cutoff.getDate() - 29);
   const inclusiveCutoff = startOfLocalDay(cutoff);
 
   return records
@@ -63,6 +63,6 @@ export function formatProcedureDateTime(value: string, anchor: Date = new Date()
   const anchorDay = startOfLocalDay(anchor);
   const recordDay = startOfLocalDay(date);
   if (recordDay === anchorDay) return `Hoy, ${timeLabel}`;
-  if (recordDay === anchorDay - 86_400_000) return `Ayer, ${timeLabel}`;
+  if (recordDay === new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - 1).getTime()) return `Ayer, ${timeLabel}`;
   return `${dateLabel}, ${timeLabel}`;
 }

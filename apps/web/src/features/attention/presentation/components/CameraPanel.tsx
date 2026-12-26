@@ -33,10 +33,19 @@ import type { SignClassifier } from "@/features/sign-recognition/application/por
 
 const landmarksEnabledByDefault = process.env.NEXT_PUBLIC_SIGN_LANDMARKS !== "off";
 const duplicateLabelWindowMs = 900;
-type ModelLoadStatus = "loading" | "ready" | "error";
+type ModelLoadStatus = "idle" | "loading" | "ready" | "error";
 
 interface CameraPanelProps {
   camera: UseCameraReturn;
+}
+
+function previewInterval(): number {
+  if (typeof navigator === "undefined") return 100;
+  const { deviceMemory, hardwareConcurrency, connection } = navigator as Navigator & {
+    deviceMemory?: number; connection?: { saveData?: boolean };
+  };
+  return connection?.saveData || (deviceMemory && deviceMemory <= 4) ||
+    (hardwareConcurrency && hardwareConcurrency <= 4) ? 200 : 100;
 }
 
 export function CameraPanel({ camera }: CameraPanelProps) {
@@ -44,7 +53,7 @@ export function CameraPanel({ camera }: CameraPanelProps) {
   const landmarkRuntime = useLandmarkRuntime();
   const { manifest } = model;
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [modelLoadStatus, setModelLoadStatus] = useState<ModelLoadStatus>("loading");
+  const [modelLoadStatus, setModelLoadStatus] = useState<ModelLoadStatus>("idle");
   const [loadedModelKey, setLoadedModelKey] = useState<string | null>(null);
   const currentModelReady = modelLoadStatus === "ready" && loadedModelKey === `${manifest.id}@${manifest.version}`;
   const [modelLoadDetail, setModelLoadDetail] = useState("Preparando el motor de inferencia local…");
@@ -52,6 +61,10 @@ export function CameraPanel({ camera }: CameraPanelProps) {
   const [modelCaptureError, setModelCaptureError] = useState<string | null>(null);
   const [landmarksEnabled, setLandmarksEnabled] = useState(landmarksEnabledByDefault);
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null);
+  const [playingStream, setPlayingStream] = useState<MediaStream | null>(null);
+  const [failedStream, setFailedStream] = useState<MediaStream | null>(null);
+  const previewFailed = !!camera.stream && failedStream === camera.stream;
+  const previewReady = !camera.stream || playingStream === camera.stream;
   const videoRef = useRef<HTMLVideoElement>(null);
   const classifierRef = useRef<SignClassifier | null>(null);
   const pipelineRef = useRef<ContinuousRecognitionPipeline | null>(null);
@@ -79,17 +92,23 @@ export function CameraPanel({ camera }: CameraPanelProps) {
   const handleLandmarkFrame = useCallback((...args: Parameters<ContinuousRecognitionPipeline["push"]>) => {
     pipelineRef.current?.push(...args);
   }, []);
+  const recognitionEnabled = sessionActive && camera.isActive && previewReady && landmarksEnabled;
+  // Reset before the detector starts so its startup timings survive ONNX initialization.
+  useEffect(() => { if (recognitionEnabled) metrics.reset(); }, [metrics, recognitionEnabled]);
   const landmarkDetection = useLandmarkDetection({
     video: videoElement,
-    enabled: camera.isActive && landmarksEnabled,
+    enabled: recognitionEnabled,
+    captureActive: continuousCapture,
     frameIntervalMs: manifest.frameIntervalMs,
+    previewIntervalMs: previewInterval(),
     extractFeatures: model.extractFeatures,
     onFrame: handleLandmarkFrame,
     metrics,
   });
-  const canStartRecognition = sessionActive
-    && camera.isActive
-    && landmarksEnabled
+  const classifierEnabled = recognitionEnabled && landmarkDetection.status === "ready";
+  const isSaving = useAttentionStore((state) => state.isSaving);
+  const canStartRecognition = recognitionEnabled
+    && !isSaving
     && landmarkDetection.status === "ready"
     && currentModelReady
     && captureStatus !== "reviewing";
@@ -107,11 +126,36 @@ export function CameraPanel({ camera }: CameraPanelProps) {
   }, [landmarkRuntime.mode, cancelCapture, metrics]);
 
   useEffect(() => {
-    if (!camera.isActive || !landmarksEnabled) return;
+    if (!recognitionEnabled) return;
     const monitor = new BrowserResponsivenessMonitor(metrics);
-    monitor.start();
-    return () => monitor.stop();
-  }, [camera.isActive, landmarksEnabled, landmarkRuntime.mode, metrics]);
+    // A quick tab switch can fall below the pipeline's 1 s frame-gap threshold.
+    // Invalidate partial sequences and pending classifications across that boundary.
+    function handleVisibility() {
+      const capturing = useAttentionStore.getState().continuousCapture;
+      if (document.hidden) {
+        monitor.stop();
+        if (capturing) {
+          pipelineRef.current?.stop();
+          lastProgressRef.current = 0;
+          lastAcceptedRef.current = null;
+        }
+      } else {
+        monitor.start();
+        if (capturing) {
+          pipelineRef.current?.start();
+          resumeContinuousCapture();
+          setCaptureProgress(0);
+          setModelCaptureError("Se interrumpió la captura al cambiar de ventana. Repite la última seña.");
+        }
+      }
+    }
+    if (!document.hidden) monitor.start();
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      monitor.stop();
+    };
+  }, [recognitionEnabled, landmarkRuntime.mode, metrics, resumeContinuousCapture, setCaptureProgress]);
 
   function changeLandmarkMode(mode: LandmarkRuntimeMode) {
     const state = useAttentionStore.getState();
@@ -128,12 +172,20 @@ export function CameraPanel({ camera }: CameraPanelProps) {
 
   useEffect(() => {
     let cancelled = false;
+    if (!classifierEnabled) {
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setModelLoadStatus("idle");
+        setLoadedModelKey(null);
+        setModelCaptureError(null);
+      });
+      return () => { cancelled = true; };
+    }
     let classifier: SignClassifier | null = null;
     const loadingStartedAt = performance.now();
-
-    metrics.reset();
     queueMicrotask(() => {
       if (cancelled) return;
+      setLoadedModelKey(null);
       setModelLoadStatus("loading");
       setModelLoadDetail("Preparando el motor de inferencia local…");
       setModelCaptureError(null);
@@ -221,7 +273,7 @@ export function CameraPanel({ camera }: CameraPanelProps) {
       if (classifierRef.current === classifier) classifierRef.current = null;
       classifier?.close();
     };
-  }, [model, manifest, modelLoadAttempt, cancelCapture, metrics, appendModelCapture, resumeContinuousCapture, setCaptureProgress, setCaptureProcessing, stopContinuousCapture]);
+  }, [classifierEnabled, model, manifest, modelLoadAttempt, cancelCapture, metrics, appendModelCapture, resumeContinuousCapture, setCaptureProgress, setCaptureProcessing, stopContinuousCapture]);
 
   useEffect(() => {
     pipelineRef.current?.stop();
@@ -243,12 +295,13 @@ export function CameraPanel({ camera }: CameraPanelProps) {
 
   useEffect(() => {
     if (!continuousCapture) return;
-    if (camera.isActive && landmarksEnabled && landmarkDetection.status === "ready" && currentModelReady) return;
+    if (camera.isActive && previewReady && landmarksEnabled && landmarkDetection.status === "ready" && currentModelReady) return;
     pipelineRef.current?.stop();
     lastProgressRef.current = 0;
     stopContinuousCapture();
   }, [
     camera.isActive,
+    previewReady,
     continuousCapture,
     landmarkDetection.status,
     landmarksEnabled,
@@ -259,9 +312,22 @@ export function CameraPanel({ camera }: CameraPanelProps) {
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !camera.stream) return;
-    video.srcObject = camera.stream;
-    void video.play().catch(() => undefined);
+    const stream = camera.stream;
+    let cancelled = false;
+    video.srcObject = stream;
+    void video.play().then(() => {
+      if (!cancelled) {
+        setFailedStream(null);
+        setPlayingStream(stream);
+      }
+    }).catch(() => {
+      if (!cancelled) {
+        setPlayingStream(null);
+        setFailedStream(stream);
+      }
+    });
     return () => {
+      cancelled = true;
       video.srcObject = null;
     };
   }, [camera.stream]);
@@ -373,7 +439,7 @@ export function CameraPanel({ camera }: CameraPanelProps) {
           <span className="camera-panel-icon" aria-hidden="true"><Camera size={17} /></span>
           <div>
             <h2>Captura de señas</h2>
-            <p>Cámara y clasificador {manifest.languageCode}</p>
+            <p>Reconocimiento local · {manifest.languageCode}</p>
           </div>
         </div>
         <Button
@@ -496,6 +562,11 @@ export function CameraPanel({ camera }: CameraPanelProps) {
         ) : null}
       </div>
 
+      {previewFailed ? (
+        <p className="camera-model-error" role="alert">
+          No se pudo iniciar el video. Detén la cámara y vuelve a activarla, o continúa por escrito.
+        </p>
+      ) : null}
       <div className="camera-control-row">
         <p className="camera-control-hint" id="camera-capture-hint">{captureHint}</p>
         <div className="camera-shutter-group">
@@ -539,14 +610,14 @@ export function CameraPanel({ camera }: CameraPanelProps) {
 
       <p className="camera-disclaimer">
         <ShieldCheck size={14} aria-hidden="true" />
-        Video, landmarks y clasificación se procesan en este navegador; no se graban ni se envían. {manifest.validationStatus === "experimental" ? "Modelo experimental; cada propuesta requiere revisión humana." : "Cada propuesta requiere revisión humana."}
+        El video se procesa en este dispositivo. No se graba ni se envía. {manifest.validationStatus === "experimental" ? "Modelo experimental; cada propuesta requiere revisión humana." : "Cada propuesta requiere revisión humana."}
       </p>
 
       <Dialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
         title="Ajustes de captura"
-        description="La cámara y la inferencia se ejecutan en el dispositivo; el modelo seleccionado se carga automáticamente."
+        description="El reconocimiento se ejecuta en este dispositivo."
       >
         <div className="camera-settings-block">
           <label className="field-label" htmlFor="recognition-model">Modelo de reconocimiento</label>
@@ -564,6 +635,7 @@ export function CameraPanel({ camera }: CameraPanelProps) {
             <strong>{manifest.name}</strong> · v{manifest.version} · {formatMiB(manifest.modelBytes)}
           </p>
           <div className="camera-model-load-state" aria-live="polite">
+            {modelLoadStatus === "idle" ? <p className="help-text">El modelo se prepara con la cámara activa y la detección de manos habilitada.</p> : null}
             {modelLoadStatus === "loading" ? <p className="help-text" role="status">{modelLoadDetail}</p> : null}
             {currentModelReady ? <p className="help-text" role="status">{modelLoadDetail} SHA-256 verificado. El runtime WASM también se guarda en caché del navegador.</p> : null}
             {modelLoadStatus === "error" ? (
@@ -576,7 +648,7 @@ export function CameraPanel({ camera }: CameraPanelProps) {
                 }}>Reintentar carga</Button>
               </div>
             ) : null}
-            <p className="help-text">{manifest.task}. Intervalo solicitado: {manifest.frameIntervalMs} ms; los FPS reales dependen del equipo. Estado: {manifest.validationStatus === "experimental" ? "experimental, sin validación lingüística" : "validado según su ficha"}. <a href={manifest.sourceUrl} target="_blank" rel="noreferrer">Origen y licencia: {manifest.license}</a>.</p>
+            <p className="help-text">{manifest.task}. La captura solicita un fotograma cada {manifest.frameIntervalMs} ms. La vista previa procesa hasta 10 por segundo. La frecuencia real depende del equipo. Estado {manifest.validationStatus === "experimental" ? "experimental, sin validación lingüística" : "validado según su ficha"}. <a href={manifest.sourceUrl} target="_blank" rel="noreferrer">Origen y licencia: {manifest.license}</a>.</p>
           </div>
         </div>
         <section className="camera-settings-block">
@@ -595,7 +667,11 @@ export function CameraPanel({ camera }: CameraPanelProps) {
           <input
             type="checkbox"
             checked={landmarksEnabled}
-            onChange={(event) => setLandmarksEnabled(event.currentTarget.checked)}
+            onChange={(event) => {
+              // Preserve the draft for review before releasing the classifier.
+              if (!event.currentTarget.checked && continuousCapture) handleRecognitionToggle();
+              setLandmarksEnabled(event.currentTarget.checked);
+            }}
           />
         </label>
         <p className="help-text">Encuadre sugerido: buena iluminación, manos y torso visibles. La vista previa no se almacena.</p>

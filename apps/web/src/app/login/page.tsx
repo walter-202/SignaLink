@@ -1,3 +1,4 @@
+import { InstallApp } from "@/components/Pwa";
 import { redirect } from "next/navigation";
 import { Hand } from "lucide-react";
 import { LoginForm } from "@/features/auth/presentation/LoginForm";
@@ -52,6 +53,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         )}
 
         <p className="login-footnote">Las cuentas de personal se habilitan desde Supabase Auth; no hay registro público en esta aplicación.</p>
+        <InstallApp />
+        {process.env.NEXT_PUBLIC_SIGNALINK_MOTION_QA === "1" && (
+          <p className="sl-lab"><a href="/avatar-lab">Probar avatar 3D</a> · Demo de QA, 14 MB</p>
+        )}
       </section>
     </main>
   );

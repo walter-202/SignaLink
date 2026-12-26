@@ -8,6 +8,7 @@ import {
   Clock3,
   Hand,
   History,
+  FlaskConical,
   LogOut,
   Maximize,
   Menu,
@@ -27,7 +28,8 @@ const navigation = [
   { href: "/historial", label: "Historial", description: "Atenciones guardadas", icon: History },
 ];
 
-export default function AppShell({ children }: { children: ReactNode }) {
+export default function AppShell({ children, showLab = false }: { children: ReactNode; showLab?: boolean }) {
+  const routes = showLab ? [...navigation, { href: "/laboratorio", label: "Laboratorio", description: "Modelos y plan LSB", icon: FlaskConical }] : navigation;
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -70,6 +72,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
       if (error) {
         setSignOutError("No se pudo cerrar la sesión. Intenta otra vez.");
         return;
+      }
+      useAttentionStore.setState(useAttentionStore.getInitialState(), true);
+      try {
+        sessionStorage.removeItem("signalink.active-reference");
+      } catch {
+        // Session storage is optional.
       }
       router.replace("/login");
       router.refresh();
@@ -148,7 +156,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
           <nav className="sidebar-navigation" id="primary-navigation" aria-label="Secciones">
-            {navigation.map(({ href, label, description, icon: Icon }) => {
+            {routes.map(({ href, label, description, icon: Icon }) => {
               const current = pathname === href;
               return (
                 <Link

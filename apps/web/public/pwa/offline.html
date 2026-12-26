@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es-BO"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#006b70"><title>Sin conexión · SignaLink</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#eff7f6;color:#13243c;font:16px/1.5 system-ui,sans-serif}
+main{background:white;max-width:430px;padding:clamp(22px,6vw,38px);border-radius:22px;border:1px solid #d2e4e2;box-shadow:0 18px 60px #184e4b12}
+header{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700}img{border-radius:11px}
+h1{line-height:1.15;font-size:30px;margin:28px 0 12px;letter-spacing:-.03em}p{color:#455870;margin:0 0 1.5em}
+button,a{font:600 16px system-ui;text-align:center;border-radius:12px;padding:14px;color:#00666b}
+button{border:0;background:#006b70;color:white;width:100%;cursor:pointer}a:not([hidden]){display:block;margin-top:8px}
+:focus-visible{outline:3px solid #db8407;outline-offset:4px}small{display:block;font-size:14px;margin-top:16px;color:#506379}
+</style></head><body><main><header><img src="/pwa/icon-192.png" width="44" height="44" alt="">SignaLink</header>
+<h1>Sin conexión</h1><p id="message" role="status">Conéctate a internet para continuar con las atenciones y consultar el historial.</p>
+<button type="button" id="retry">Volver a intentar</button>
+<a hidden id="lab" href="/avatar-lab">Abrir avatar 3D sin conexión</a>
+<small>Los mensajes y el historial no se guardan en la caché de esta aplicación.</small>
+</main><script src="/pwa/offline.js"></script></body></html>

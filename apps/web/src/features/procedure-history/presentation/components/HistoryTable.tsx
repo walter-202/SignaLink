@@ -8,6 +8,7 @@ import type { HistoryRecord } from "../../domain/types";
 
 interface HistoryTableProps {
   records: HistoryRecord[];
+  total: number;
   selectedId: string;
   page: number;
   pageSize: number;
@@ -17,7 +18,8 @@ interface HistoryTableProps {
 }
 
 export function HistoryTable({
-  records,
+  records: pageRecords,
+  total,
   selectedId,
   page,
   pageSize,
@@ -25,19 +27,19 @@ export function HistoryTable({
   onPageChange,
   onClearFilters,
 }: HistoryTableProps) {
-  const pageCount = Math.max(1, Math.ceil(records.length / pageSize));
-  const pageRecords = records.slice((page - 1) * pageSize, page * pageSize);
-  const firstItem = records.length ? (page - 1) * pageSize + 1 : 0;
-  const lastItem = Math.min(page * pageSize, records.length);
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const firstPage = Math.max(1, Math.min(page - 2, pageCount - 4));
+  const firstItem = total ? (page - 1) * pageSize + 1 : 0;
+  const lastItem = Math.min(page * pageSize, total);
 
   return (
     <section className="panel-card history-list-card" aria-labelledby="history-list-title">
       <header className="history-list-heading">
         <h2 id="history-list-title">Lista de atenciones</h2>
-        <span className="results-count">{records.length} resultados</span>
+        <span className="results-count">{total} resultados</span>
       </header>
 
-      {records.length === 0 ? (
+      {total === 0 ? (
         <div className="history-empty" role="status">
           <SearchX size={28} aria-hidden="true" />
           <strong>No encontramos atenciones</strong>
@@ -91,12 +93,12 @@ export function HistoryTable({
           </div>
 
           <footer className="history-pagination">
-            <div className="pagination-summary">Mostrar <strong>{pageSize}</strong> · {firstItem}–{lastItem} de {records.length}</div>
+            <div className="pagination-summary">Mostrar <strong>{pageSize}</strong> · {firstItem}–{lastItem} de {total}</div>
             <nav className="pagination-controls" aria-label="Paginación del historial">
               <Button variant="secondary" size="icon" onClick={() => onPageChange(Math.max(1, page - 1))} disabled={page <= 1} aria-label="Página anterior">
                 <ChevronLeft size={17} aria-hidden="true" />
               </Button>
-              {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
+              {Array.from({ length: Math.min(5, pageCount) }, (_, index) => index + firstPage).map((pageNumber) => (
                 <Button
                   className={page === pageNumber ? "pagination-current" : ""}
                   variant={page === pageNumber ? "primary" : "secondary"}
@@ -116,7 +118,7 @@ export function HistoryTable({
           </footer>
         </>
       )}
-      {records.length > 0 ? <p className="list-hint"><FileClock size={13} aria-hidden="true" /> Cada atención solo es visible desde la cuenta que la registró.</p> : null}
+      {total > 0 ? <p className="list-hint"><FileClock size={13} aria-hidden="true" /> Cada atención solo es visible desde la cuenta que la registró.</p> : null}
     </section>
   );
 }

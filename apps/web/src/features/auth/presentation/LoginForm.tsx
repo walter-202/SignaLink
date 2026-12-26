@@ -11,6 +11,7 @@ interface LoginFormProps {
 }
 
 function safeRedirectPath(value: string | undefined): string {
+  if (value === "/laboratorio") return value;
   if (value === "/historial" || value?.startsWith("/historial/")) return value;
   if (value === "/atender" || value?.startsWith("/atender/")) return value;
   return "/atender";

@@ -43,5 +43,9 @@ await mkdir(workerDirectory, { recursive: true });
 await copyFile(join(mediaPipePackageRoot, "vision_bundle.js"), join(workerDirectory, "vision_bundle.js"));
 const workerSource = await readFile(join(webRoot, "src/features/sign-recognition/infrastructure/holistic.worker.ts"), "utf8");
 const worker = ts.transpileModule(workerSource, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } });
-await writeFile(join(workerDirectory, "holistic-worker.js"), worker.outputText);
+// Prefer CPU only for deployments measured with software-rendered graphics.
+const workerCPU = process.env.SIGNALINK_MEDIAPIPE_WORKER_CPU === "1";
+await writeFile(join(workerDirectory, "holistic-worker.js"),
+  `globalThis.signaLinkWorkerCPU = ${workerCPU};\n` + worker.outputText);
 console.log("Prepared opt-in MediaPipe 1.1.1 classic Worker from local sources.");
+

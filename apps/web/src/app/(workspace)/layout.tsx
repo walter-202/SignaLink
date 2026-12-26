@@ -1,3 +1,4 @@
+import { labAllowed } from "@/features/model-lab/access";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -28,7 +29,7 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
       <SignRecognitionProvider>
         <CameraProvider>
           <AttentionDataBootstrap>
-            <AppShell>{children}</AppShell>
+            <AppShell showLab={labAllowed(data.claims.sub, process.env.SIGNALINK_LAB_ADMIN_IDS)}>{children}</AppShell>
           </AttentionDataBootstrap>
         </CameraProvider>
       </SignRecognitionProvider>

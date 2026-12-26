@@ -42,6 +42,8 @@ export function decodeModelPrediction(logits: ArrayLike<number>, model: SignMode
 export class OnnxSequenceClassifier implements SignClassifier {
   private session: import("onnxruntime-web/wasm").InferenceSession | null = null;
   private runtime: typeof import("onnxruntime-web/wasm") | null = null;
+  // Only one run can own this CPU tensor. Never share inputs across sessions.
+  private reusable: { values: Float32Array; tensor: import("onnxruntime-web/wasm").Tensor } | null = null;
   private closed = false;
   private readonly downloadController = new AbortController();
   private initializing: Promise<void> | null = null;
@@ -69,8 +71,12 @@ export class OnnxSequenceClassifier implements SignClassifier {
 
     onStage?.(`Descargando el modelo (${(this.model.modelBytes / (1024 * 1024)).toFixed(1)} MiB)…`);
     const downloadStartedAt = performance.now();
-    const response = await fetch(this.model.modelUrl, { cache: "force-cache", signal: this.downloadController.signal });
+    const response = await fetch(this.model.modelUrl + "?v=" + this.model.sha256, { cache: "force-cache", credentials: "omit", signal: this.downloadController.signal });
     if (!response.ok) throw new Error(`No se pudo descargar el modelo (${response.status}).`);
+    if (Number(response.headers.get("content-length")) > this.model.modelBytes && !response.headers.has("content-encoding")) {
+      await response.body?.cancel();
+      throw new Error("El tamaño del modelo no coincide con su manifiesto.");
+    }
     const modelBytes = new Uint8Array(await response.arrayBuffer());
     if (this.closed) throw new Error("El clasificador está cerrado.");
     if (modelBytes.byteLength !== this.model.modelBytes) throw new Error("El tamaño del modelo no coincide con su manifiesto.");
@@ -128,23 +134,37 @@ export class OnnxSequenceClassifier implements SignClassifier {
       throw new Error(`La captura necesita ${this.model.inputShape[1]} fotogramas.`);
     }
 
-    const input = new Float32Array(this.model.inputShape[1] * this.model.inputShape[2]);
-    sequence.forEach((frame, frameIndex) => {
-      if (frame.length !== this.model.inputShape[2]) {
-        throw new Error(`El fotograma ${frameIndex + 1} no contiene ${this.model.inputShape[2]} características.`);
+    const width = this.model.inputShape[2];
+    for (let i = 0; i < sequence.length; ++i) {
+      const frame = sequence[i];
+      if (!frame || frame.length !== width) {
+        throw new Error(`El fotograma ${i + 1} no contiene ${width} características.`);
       }
-      if (!frame.every(Number.isFinite)) throw new Error("La captura contiene características no finitas.");
-      input.set(frame, frameIndex * this.model.inputShape[2]);
-    });
-
-    const tensor = new runtime.Tensor("float32", input, [...this.model.inputShape]);
-    const outputs = await session.run({ [this.model.inputName]: tensor });
-    const output = outputs[this.model.outputName];
-    if (!output || !(output.data instanceof Float32Array) || output.dims.length < 1 || output.dims.length > 2
-      || (output.dims.length === 2 && output.dims[0] !== 1) || output.dims.at(-1) !== this.model.outputClasses) {
-      throw new Error("El modelo no devolvió logits float32.");
+      for (let j = 0; j < width; ++j) {
+        if (!Number.isFinite(frame[j])) throw new Error("La captura contiene características no finitas.");
+      }
     }
-    return decodeModelPrediction(output.data, this.model);
+    if (!this.reusable) {
+      const values = new Float32Array(sequence.length * width);
+      this.reusable = { values, tensor: new runtime.Tensor("float32", values, [...this.model.inputShape]) };
+    }
+    const { values, tensor } = this.reusable;
+    try {
+      for (let i = 0; i < sequence.length; ++i) values.set(sequence[i]!, i * width);
+      const outputs = await session.run({ [this.model.inputName]: tensor }, [this.model.outputName]);
+      const output = outputs[this.model.outputName];
+      try {
+        if (!output || !(output.data instanceof Float32Array) || output.dims.length < 1 || output.dims.length > 2
+          || (output.dims.length === 2 && output.dims[0] !== 1) || output.dims.at(-1) !== this.model.outputClasses) {
+          throw new Error("El modelo no devolvió logits float32.");
+        }
+        return decodeModelPrediction(output.data, this.model);
+      } finally {
+        output?.dispose?.();
+      }
+    } finally {
+      values.fill(0);
+    }
   }
 
   close(): void {
@@ -154,7 +174,11 @@ export class OnnxSequenceClassifier implements SignClassifier {
     this.session = null;
     this.runtime = null;
     if (session) {
-      const release = () => session.release();
+      const release = async () => {
+        const input = this.reusable;
+        this.reusable = null;
+        try { input?.tensor.dispose?.(); } finally { await session.release(); }
+      };
       // A model switch invalidates results immediately but releases WASM only after its run settles.
       const disposal = this.running ? this.running.then(release, release) : release();
       void disposal.catch(() => undefined); // close() is best-effort and cannot report into an unmounted view.

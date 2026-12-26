@@ -10,9 +10,18 @@ describe("filterHistory", () => {
       dateRange: "30days",
     }, MOCK_HISTORY_ANCHOR);
 
-    expect(results).toHaveLength(18);
+    expect(results).toHaveLength(17);
     expect(results[0]?.id).toBe("AT-2024-0018");
-    expect(results.at(-1)?.id).toBe("AT-2024-0001");
+    expect(results.at(-1)?.id).toBe("AT-2024-0002");
+  });
+
+  it.each([7, 30])("includes exactly %i local dates including today", (days) => {
+    const rows = Array.from({ length: 32 }, (_, i) => ({
+      ...MOCK_HISTORY[0]!, startedAt: new Date(2026, 11, 24 - i, 0).toISOString(),
+    }));
+    expect(filterHistory(rows, {
+      query: "", status: "all", dateRange: days === 7 ? "7days" : "30days",
+    }, new Date(2026, 11, 24, 12))).toHaveLength(days);
   });
 
   it("searches by reference, procedure, and conversation content", () => {

@@ -12,6 +12,7 @@ interface DialogProps {
   children: ReactNode;
   className?: string;
   footer?: ReactNode;
+  returnFocusRef?: { readonly current: HTMLElement | null };
 }
 
 export function Dialog({
@@ -22,6 +23,7 @@ export function Dialog({
   children,
   className = "",
   footer,
+  returnFocusRef,
 }: DialogProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -30,6 +32,12 @@ export function Dialog({
         <DialogPrimitive.Content
           className={"dialog-content " + className}
           aria-modal="true"
+          onCloseAutoFocus={(event) => {
+            const button = returnFocusRef?.current;
+            if (!button?.isConnected) return;
+            event.preventDefault();
+            button.focus({ preventScroll: true });
+          }}
         >
           <div className="dialog-heading">
             <div>

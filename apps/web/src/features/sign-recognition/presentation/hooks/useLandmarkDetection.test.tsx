@@ -102,3 +102,133 @@ it("keeps one async detection in flight, skips stale results and ignores a resul
   expect(onFrame).toHaveBeenCalledOnce();
   expect(metrics.snapshot().counters.frames).toBe(1);
 });
+
+it("keeps a single detector across preview and capture and drops work from prior modes", async () => {
+  const video = document.createElement("video");
+  Object.defineProperties(video, { readyState: { value: 4 }, videoWidth: { value: 640 }, currentTime: { value: 0, writable: true } });
+  let scheduled!: VideoFrameRequestCallback;
+  video.requestVideoFrameCallback = vi.fn((callback) => { scheduled = callback; return 1; });
+  video.cancelVideoFrameCallback = vi.fn();
+  let finish!: (frame: LandmarkFrame) => void;
+  const detector: LandmarkDetector = {
+    initialize: vi.fn(async () => undefined), close: vi.fn(), isReady: () => true,
+    detect: vi.fn(() => new Promise<LandmarkFrame>((resolve) => { finish = resolve; })),
+  };
+  const factory = () => detector;
+  const wrapper = ({ children }: { children: ReactNode }) => <SignRecognitionContext.Provider value={factory}>{children}</SignRecognitionContext.Provider>;
+  const extractFeatures = vi.fn(() => new Float32Array(138));
+  const onFrame = vi.fn();
+  const metrics = new RecognitionPerformance();
+  const { result, rerender, unmount } = renderHook(({ captureActive }) => useLandmarkDetection({
+    video, enabled: true, captureActive, frameIntervalMs: 33, onFrame, metrics, extractFeatures,
+  }), { wrapper, initialProps: { captureActive: false } });
+  await waitFor(() => expect(result.current.status).toBe("ready"));
+  const tick = (now: number) => act(() => { video.currentTime = now / 1_000; scheduled(now, {} as VideoFrameCallbackMetadata); });
+  const resolveFrame = (timestampMs: number) => act(async () => {
+    finish({ timestampMs, pose: null, leftHand: null, rightHand: null });
+  });
+  tick(0);
+  await resolveFrame(0);
+  tick(33); tick(66); tick(99);
+  expect(result.current.landmarks?.timestampMs).toBe(0);
+  expect(detector.detect).toHaveBeenCalledOnce();
+  expect(extractFeatures).not.toHaveBeenCalled();
+  tick(100);
+  rerender({ captureActive: true });
+  await resolveFrame(100);
+  expect(onFrame).not.toHaveBeenCalled();
+  tick(133);
+  await resolveFrame(133);
+  tick(166);
+  await resolveFrame(166);
+  expect(onFrame).toHaveBeenCalledTimes(2);
+  tick(199);
+  rerender({ captureActive: false });
+  rerender({ captureActive: true });
+  await resolveFrame(199);
+  expect(extractFeatures).toHaveBeenCalledTimes(2);
+  expect(metrics.snapshot().counters.frames).toBe(2);
+  expect(metrics.snapshot().counters.landmarkStale).toBe(2);
+  expect(detector.initialize).toHaveBeenCalledOnce();
+  unmount();
+  expect(detector.close).toHaveBeenCalledOnce();
+});
+
+it("suspends offscreen preview, keeps foreground capture and invalidates a quick tab switch", async () => {
+  const video = document.createElement("video");
+  Object.defineProperties(video, {
+    readyState: { value: 4 }, videoWidth: { value: 640 }, currentTime: { value: 0, writable: true },
+  });
+  const pending = new Map<number, VideoFrameRequestCallback>();
+  let id = 0;
+  video.requestVideoFrameCallback = (callback) => { pending.set(++id, callback); return id; };
+  video.cancelVideoFrameCallback = (key) => { pending.delete(key); };
+  const tick = (now: number) => act(() => {
+    video.currentTime = now / 1_000;
+    const callback = pending.get(id);
+    pending.delete(id);
+    callback?.(now, {} as VideoFrameCallbackMetadata);
+  });
+  let intersect!: (visible: boolean) => void;
+  const disconnect = vi.fn();
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+      intersect = (visible) => callback([{ isIntersecting: visible }]);
+    }
+    observe = vi.fn();
+    disconnect = disconnect;
+  });
+  const originalHidden = Object.getOwnPropertyDescriptor(document, "hidden");
+  const hide = (hidden: boolean) => act(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  let finish!: (frame: LandmarkFrame) => void;
+  const detector: LandmarkDetector = {
+    initialize: vi.fn(async () => undefined), close: vi.fn(), isReady: () => true,
+    detect: vi.fn(() => new Promise<LandmarkFrame>((resolve) => { finish = resolve; })),
+  };
+  const factory = () => detector;
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    <SignRecognitionContext.Provider value={factory}>{children}</SignRecognitionContext.Provider>;
+  const onFrame = vi.fn();
+  const extractFeatures = vi.fn(() => new Float32Array(138));
+  const resolveFrame = (timestampMs: number) => act(async () => {
+    finish({ timestampMs, pose: null, leftHand: null, rightHand: null });
+  });
+  const { result, rerender, unmount } = renderHook(({ captureActive }) => useLandmarkDetection({
+    video, enabled: true, captureActive, frameIntervalMs: 33, onFrame, extractFeatures,
+  }), { wrapper, initialProps: { captureActive: false } });
+  try {
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(pending.size).toBe(1);
+    act(() => intersect(false));
+    expect(pending.size).toBe(0);
+    rerender({ captureActive: true });
+    expect(pending.size).toBe(1);
+    tick(0);
+    hide(true);
+    expect(pending.size).toBe(0);
+    hide(false);
+    expect(pending.size).toBe(1);
+    await resolveFrame(0);
+    expect(onFrame).not.toHaveBeenCalled();
+    tick(34);
+    await resolveFrame(34);
+    expect(onFrame).toHaveBeenCalledOnce();
+    rerender({ captureActive: false });
+    expect(pending.size).toBe(0);
+    act(() => intersect(true));
+    expect(pending.size).toBe(1);
+    expect(detector.initialize).toHaveBeenCalledOnce();
+  } finally {
+    unmount();
+    if (originalHidden) Object.defineProperty(document, "hidden", originalHidden);
+    else Reflect.deleteProperty(document, "hidden");
+    vi.unstubAllGlobals();
+  }
+  expect(disconnect).toHaveBeenCalledOnce();
+  expect(detector.close).toHaveBeenCalledOnce();
+  expect(pending.size).toBe(0);
+});
+

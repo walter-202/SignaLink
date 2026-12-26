@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => {
 vi.mock("onnxruntime-web/wasm", () => ({
   env: { wasm: {} }, InferenceSession: { create: mocks.create },
   Tensor: class {
-    constructor(type: string, data: Float32Array, dims: number[]) { mocks.tensor(type, data, dims); }
+    constructor(type: string, public data: Float32Array, dims: number[]) { mocks.tensor(type, data.slice(), dims); }
   },
 }));
 
@@ -42,10 +42,51 @@ describe("OnnxSequenceClassifier", () => {
   it("uses the selected window, feature count, labels and identity instead of the v4 constants", async () => {
     const classifier = new OnnxSequenceClassifier(model);
     await classifier.initialize();
+    // The reusable tensor starts empty and is scrubbed after inference.
+    let inputAtRun: Float32Array | undefined;
+    mocks.session.run.mockImplementationOnce(({ input }) => {
+      inputAtRun = input.data.slice();
+      return Promise.resolve({ output: { data: new Float32Array([0, 2]), dims: [1, 2] } });
+    });
     const result = await classifier.classify(frames());
-    expect(mocks.tensor).toHaveBeenCalledWith("float32", new Float32Array([1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3]), [1, 4, 3]);
+    expect(mocks.tensor).toHaveBeenCalledWith("float32", new Float32Array(12), [1, 4, 3]);
+    expect(inputAtRun).toEqual(new Float32Array([1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3]));
     expect(result).toMatchObject({ modelId: "test-short", modelVersion: "1.0.0", label: "B", decision: "candidate" });
     expect(result.margin).toBeGreaterThan(0.7);
+    classifier.close();
+  });
+
+  it("reuses a single input tensor, clears values and disposes outputs", async () => {
+    const classifier = new OnnxSequenceClassifier(model);
+    const dispose = vi.fn();
+    const output = { data: new Float32Array([0, 2]), dims: [1, 2], dispose };
+    mocks.session.run.mockResolvedValueOnce({ output }).mockResolvedValueOnce({ output });
+    await classifier.initialize();
+    await classifier.classify(frames());
+    await classifier.classify(frames());
+    expect(mocks.tensor).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledTimes(2);
+    const tensor = mocks.session.run.mock.calls[0]![0].input;
+    expect(mocks.session.run.mock.calls[1]![0].input).toBe(tensor);
+    expect(tensor.data).toEqual(new Float32Array(12));
+    classifier.close();
+  });
+
+  it("clears features on a rejected run and accepts the next sequence", async () => {
+    const classifier = new OnnxSequenceClassifier(model);
+    await classifier.initialize();
+    mocks.session.run.mockRejectedValueOnce(new Error("failure"));
+    await expect(classifier.classify(frames())).rejects.toThrow("failure");
+    expect(mocks.session.run.mock.calls[0]![0].input.data).toEqual(new Float32Array(12));
+    await expect(classifier.classify(frames())).resolves.toMatchObject({ label: "B" });
+    classifier.close();
+  });
+
+  it("rejects sparse frames without reading stale values", async () => {
+    const classifier = new OnnxSequenceClassifier(model);
+    await classifier.initialize();
+    await expect(classifier.classify(new Array<Float32Array>(4))).rejects.toThrow("fotograma");
+    expect(mocks.session.run).not.toHaveBeenCalled();
     classifier.close();
   });
 

@@ -1,21 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MessageCircle, RotateCcw, ShieldCheck, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { StatusIndicator } from "@/components/feedback/StatusIndicator";
 import { formatProcedureDateTime } from "../../application/filter-history";
-import type { HistoryRecord } from "../../domain/types";
+import { loadHistoryDetail } from "@/features/attention/infrastructure/history-rpc";
+import type { HistoryRecord, HistoryPreview } from "../../domain/types";
 
 interface HistoryDetailPanelProps {
-  record: HistoryRecord | undefined;
+  record: HistoryRecord | HistoryPreview | undefined;
+  busy: boolean;
   onReopen: (recordId: string) => void;
 }
 
-export function HistoryDetailPanel({ record, onReopen }: HistoryDetailPanelProps) {
+export function HistoryDetailPanel({ record, onReopen, busy }: HistoryDetailPanelProps) {
   const [conversationOpen, setConversationOpen] = useState(false);
   const [reopenConfirmOpen, setReopenConfirmOpen] = useState(false);
+
+  const [detail, setDetail] = useState<HistoryRecord>();
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const preview = record && "messageCount" in record ? record : undefined;
+
+  function showConversation(open: boolean) {
+    setDetail(undefined);
+    setError(null);
+    setConversationOpen(open);
+  }
+
+  useEffect(() => {
+    if (!conversationOpen || !preview) return;
+    let cancelled = false;
+    void loadHistoryDetail(preview).then((result) => {
+      if (!cancelled) setDetail(result);
+    }).catch((cause: unknown) => {
+      if (!cancelled) setError(cause instanceof Error ? cause.message : "No se pudo abrir la conversación.");
+    });
+    return () => { cancelled = true; };
+  }, [conversationOpen, preview, attempt]);
 
   if (!record) {
     return (
@@ -27,6 +51,7 @@ export function HistoryDetailPanel({ record, onReopen }: HistoryDetailPanelProps
     );
   }
 
+  const conversation = preview ? detail?.messages : record.messages;
   const latest = record.messages.at(-1);
   const canReopen = record.status === "completed";
   const visibleMessages = record.messages.slice(-4);
@@ -48,7 +73,7 @@ export function HistoryDetailPanel({ record, onReopen }: HistoryDetailPanelProps
       </section>
 
       <section className="detail-section conversation-summary-section">
-        <div className="detail-section-heading"><h3>Resumen de la conversación</h3><span>{record.messages.length} mensajes</span></div>
+        <div className="detail-section-heading"><h3>Resumen de la conversación</h3><span>{preview?.messageCount ?? record.messages.length} mensajes</span></div>
         {visibleMessages.length ? (
           <ul className="conversation-summary">
             {visibleMessages.map((message) => (
@@ -76,11 +101,16 @@ export function HistoryDetailPanel({ record, onReopen }: HistoryDetailPanelProps
       </section>
 
       <footer className="detail-actions">
-        <Button variant="primary" onClick={() => setConversationOpen(true)}>
+        <Button variant="primary" onClick={() => showConversation(true)}>
           <MessageCircle size={15} aria-hidden="true" /> Ver conversación
         </Button>
+        {record.status === "active" ? (
+          <Button variant="secondary" disabled={busy} onClick={() => onReopen(record.id)}>
+            Continuar atención
+          </Button>
+        ) : null}
         {canReopen ? (
-          <Button variant="secondary" onClick={() => setReopenConfirmOpen(true)}>
+          <Button variant="secondary" disabled={busy} onClick={() => setReopenConfirmOpen(true)}>
             <RotateCcw size={15} aria-hidden="true" /> Reabrir atención
           </Button>
         ) : null}
@@ -88,20 +118,28 @@ export function HistoryDetailPanel({ record, onReopen }: HistoryDetailPanelProps
 
       <Dialog
         open={conversationOpen}
-        onOpenChange={setConversationOpen}
+        onOpenChange={showConversation}
         title={`Conversación · ${record.id}`}
         description="Mensajes guardados durante esta atención."
         className="conversation-dialog"
       >
-        <ol className="dialog-conversation-list">
-          {record.messages.map((message) => (
-            <li className={message.sender === "staff" ? "dialog-message dialog-message--staff" : "dialog-message"} key={message.id}>
-              <strong>{message.sender === "citizen" ? "Persona usuaria · propuesta de seña revisada" : "Personal de atención · texto"}</strong>
-              <p>{message.text}</p>
-              <time>{message.time}</time>
-            </li>
-          ))}
-        </ol>
+        {error ? (
+          <p role="alert" className="sync-error">
+            {error} <button type="button" onClick={() => { setError(null); setAttempt((v) => v + 1); }}>Reintentar</button>
+          </p>
+        ) : !conversation ? <p role="status">Cargando conversación…</p>
+          : !conversation.length ? <p>Esta atención aún no contiene mensajes.</p>
+          : (
+            <ol className="dialog-conversation-list">
+              {conversation.map((message) => (
+                <li className={message.sender === "staff" ? "dialog-message dialog-message--staff" : "dialog-message"} key={message.id}>
+                  <strong>{message.sender === "citizen" ? "Persona usuaria · propuesta de seña revisada" : "Personal de atención · texto"}</strong>
+                  <p>{message.text}</p>
+                  <time>{message.time}</time>
+                </li>
+              ))}
+            </ol>
+          )}
       </Dialog>
 
       <Dialog
@@ -112,7 +150,7 @@ export function HistoryDetailPanel({ record, onReopen }: HistoryDetailPanelProps
         footer={(
           <>
             <Button variant="secondary" onClick={() => setReopenConfirmOpen(false)}>Cancelar</Button>
-            <Button variant="primary" onClick={() => { void onReopen(record.id); setReopenConfirmOpen(false); }}>
+            <Button variant="primary" disabled={busy} onClick={() => { void onReopen(record.id); setReopenConfirmOpen(false); }}>
               <ShieldCheck size={15} aria-hidden="true" /> Reabrir atención
             </Button>
           </>

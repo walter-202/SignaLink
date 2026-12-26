@@ -1,5 +1,6 @@
 "use client";
 
+import { motionQA, MOTION_URL, V5_URL, resolveModel } from "@/features/avatar/motion-qa";
 import dynamic from "next/dynamic";
 import {
   useCallback,
@@ -19,11 +20,8 @@ import type { LsbExpression } from "@/features/lsb-catalog/domain/lsb-expression
 import { AvatarClipCatalog, type AvatarCatalogSelection } from "./AvatarClipCatalog";
 
 const MAX_MODEL_SIZE = 25 * 1024 * 1024;
-const BUNDLED_AVATAR_URL = "/avatars/signalink_avatar_v5_refined.glb";
-const CONFIGURED_MODEL_URL =
-  process.env.NEXT_PUBLIC_LSB_AVATAR_MODEL_URL === "off"
-    ? null
-    : process.env.NEXT_PUBLIC_LSB_AVATAR_MODEL_URL || BUNDLED_AVATAR_URL;
+const BUNDLED_AVATAR_URL = motionQA ? MOTION_URL : V5_URL;
+const CONFIGURED_MODEL_URL = resolveModel(process.env.NEXT_PUBLIC_LSB_AVATAR_MODEL_URL, motionQA);
 const IS_BUNDLED_MODEL_DISABLED =
   process.env.NEXT_PUBLIC_LSB_AVATAR_MODEL_URL === "off";
 const AvatarScene = dynamic(() => import("@/features/avatar/AvatarScene"), {
@@ -71,6 +69,8 @@ export function AvatarPreview({
   const [currentTime, setCurrentTime] = useState(0);
   const [restartToken, setRestartToken] = useState(0);
   const [fileError, setFileError] = useState("");
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const [showCatalog, setShowCatalog] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [catalogOverride, setCatalogOverride] = useState<{
     expressionId: string | null;
@@ -113,7 +113,8 @@ export function AvatarPreview({
       (CONFIGURED_MODEL_URL !== BUNDLED_AVATAR_URL ||
         activeClipId === "HOLA" || activeClipId.startsWith("QA_DACTILO_")),
   );
-  const isLoadingModel = hasModel && !clipsLoaded && !modelError;
+  const isLoadingModel = dialogOpen && hasModel && !clipsLoaded && !modelError;
+  const playing = dialogOpen && Boolean(selectedClip) && isPlaying;
 
   const resetPlaybackState = useCallback(() => {
     setClips([]);
@@ -145,15 +146,31 @@ export function AvatarPreview({
   }, []);
 
   useEffect(() => {
-    if (!isPlaying || !selectedClip || duration <= 0) return;
-    const startedAt = Date.now() - currentTimeRef.current;
-    const timer = window.setInterval(() => {
-      const next = Math.min(Date.now() - startedAt, duration);
+    if (!playing || duration <= 0) return;
+    // The UI clock only drives the seconds label. The mixer signals completion.
+    const startedAt = performance.now() - currentTimeRef.current;
+    const tick = () => {
+      const elapsed = performance.now() - startedAt;
+      const next = isLooping ? elapsed % duration : Math.min(elapsed, duration - 1);
+      const second = Math.floor(next / 1_000);
+      if (second !== Math.floor(currentTimeRef.current / 1_000)) {
+        setCurrentTime(second * 1_000);
+      }
       currentTimeRef.current = next;
-      setCurrentTime(next);
-    }, 120);
-    return () => window.clearInterval(timer);
-  }, [isPlaying, selectedClip, duration]);
+    };
+    const pauseWhenHidden = () => {
+      if (document.hidden) {
+        tick();
+        setIsPlaying(false);
+      }
+    };
+    const timer = window.setInterval(tick, 150);
+    document.addEventListener("visibilitychange", pauseWhenHidden);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", pauseWhenHidden);
+    };
+  }, [playing, selectedClip, duration, isLooping, restartToken]);
 
   const handleAnimationsLoaded = useCallback(
     (names: string[]) => {
@@ -165,7 +182,7 @@ export function AvatarPreview({
       setClipsLoaded(true);
       setModelError(null);
       onClipsLoaded?.(names);
-      setIsPlaying(Boolean(nextClip));
+      setIsPlaying(Boolean(nextClip) && !document.hidden);
       setCurrentTime(0);
       currentTimeRef.current = 0;
     },
@@ -227,7 +244,7 @@ export function AvatarPreview({
 
   function togglePlayback() {
     if (!selectedClip) return;
-    if (currentTimeRef.current >= duration) {
+    if (!playing && duration > 0 && currentTimeRef.current >= duration) {
       setCurrentTime(0);
       currentTimeRef.current = 0;
       setRestartToken((value) => value + 1);
@@ -262,7 +279,7 @@ export function AvatarPreview({
   }
 
   useEffect(() => {
-    if (!autoStart || !expression?.id) {
+    if (!autoStart || isDraftMatch || !expression?.id) {
       autoStartedExpressionRef.current = null;
       return;
     }
@@ -275,7 +292,7 @@ export function AvatarPreview({
     autoStartedExpressionRef.current = expression.id;
     loadConfiguredModel();
     setDialogOpen(true);
-  }, [autoStart, canLoadConfiguredModel, expression?.id, loadConfiguredModel]);
+  }, [autoStart, isDraftMatch, canLoadConfiguredModel, expression?.id, loadConfiguredModel]);
 
   useEffect(() => {
     if (!dialogOpen || !canLoadConfiguredModel || hasModel || activeModelError) {
@@ -295,12 +312,12 @@ export function AvatarPreview({
   } else if (expression && !hasModel && canLoadConfiguredModel) {
     statusMessage =
       CONFIGURED_MODEL_URL === BUNDLED_AVATAR_URL
-        ? (isDraftMatch ? "Coincidencia exacta: «Hola»." : "Clip de «Hola» disponible.") +
-          " El modelo se carga bajo demanda (6.96 MB)."
+        ? (isDraftMatch ? "Coincidencia exacta del borrador." : "Clip disponible.") +
+          " El modelo se descarga cuando abras la escena."
         : (isDraftMatch
             ? "Coincidencia exacta del catálogo."
             : "Expresión seleccionada del catálogo.") +
-          " El modelo se cargará para buscar el clip asociado.";
+          " Abre la escena para buscar el clip asociado.";
   } else if (expression && !hasModel && IS_BUNDLED_MODEL_DISABLED) {
     statusMessage = "El avatar 3D está desactivado en esta instalación.";
   } else if (expression && !hasModel) {
@@ -386,7 +403,11 @@ export function AvatarPreview({
         <Button
           size="small"
           variant="secondary"
-          onClick={openPreview}
+          aria-haspopup="dialog"
+          onClick={(event) => {
+            opener.current = event.currentTarget;
+            openPreview();
+          }}
           aria-describedby="avatar-load-help"
         >
           {isLoadingModel ? "Cargando avatar…" : "Abrir escena 3D"}
@@ -399,8 +420,17 @@ export function AvatarPreview({
 
       <Dialog
         open={dialogOpen}
-        onOpenChange={(open) => { setDialogOpen(open); if (!open) setCatalogOverride(null); }}
-        title="Vista 3D de respuesta"
+        returnFocusRef={opener}
+        onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) {
+            stopPlayback();
+            setIsLooping(false);
+            setShowCatalog(false);
+            setCatalogOverride(null);
+          }
+        }}
+        title={modelUrl === MOTION_URL ? "Movimiento QA · Sin validación LSB" : "Vista 3D de respuesta"}
         description={
           expression
             ? (isDraftMatch ? "Coincidencia exacta: " : "Expresión seleccionada: ") +
@@ -421,9 +451,10 @@ export function AvatarPreview({
               <SceneErrorBoundary key={modelUrl} onError={handleModelError}>
                 <AvatarScene
                   modelUrl={modelUrl}
-                  autoFrame={modelUrl === BUNDLED_AVATAR_URL}
+                  autoFrame={modelUrl === V5_URL || modelUrl === MOTION_URL}
+                  inspectionView={modelUrl === MOTION_URL ? "signing" : "front"}
                   animationName={selectedClip}
-                  isPlaying={isPlaying}
+                  isPlaying={playing}
                   isLooping={isLooping}
                   speed={1}
                   restartToken={restartToken}
@@ -470,10 +501,10 @@ export function AvatarPreview({
                 onClick={togglePlayback}
                 disabled={!selectedClip}
                 aria-label={
-                  isPlaying ? "Pausar animación LSB" : "Reproducir animación LSB"
+                  playing ? "Pausar animación LSB" : "Reproducir animación LSB"
                 }
               >
-                {isPlaying ? (
+                {playing ? (
                   <Pause size={17} fill="currentColor" aria-hidden="true" />
                 ) : (
                   <Play size={17} fill="currentColor" aria-hidden="true" />
@@ -549,7 +580,11 @@ export function AvatarPreview({
             <p className="help-text">El GLB cargó, pero no contiene animaciones.</p>
           ) : null}
           </div>
-          <aside className="avatar-modal-catalog" aria-label="Catálogo LSB">
+          <Button className="avatar-catalog-toggle" aria-controls="scene-catalog"
+            aria-expanded={showCatalog} onClick={() => setShowCatalog(value => !value)}>
+            {showCatalog ? "Ocultar catálogo" : "Explorar catálogo"}
+          </Button>
+          <aside id="scene-catalog" className="avatar-modal-catalog" aria-label="Catálogo LSB">
             {dialogCatalog ? (
               <div
                 onSubmitCapture={(event) => {
