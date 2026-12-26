@@ -8,9 +8,9 @@ import "./studio.css";
 
 const regions={BO:"Sin especificar",LP:"La Paz",CB:"Cochabamba",SC:"Santa Cruz",OR:"Oruro",PT:"Potosí",CH:"Chuquisaca",TJ:"Tarija",BE:"Beni",PD:"Pando"};
 const seconds=(ms:number)=>(ms/1000).toFixed(1).replace(".",",")+" s";
-export default function Studio({batchNo}:{batchNo:number}){
+export default function Studio({batchNo,initialIntent}:{batchNo:number;initialIntent?:number}){
  const [participant,setP]=useState(""), [consent,setC]=useState(""), [approved,approve]=useState(false);
- const [intent,choose]=useState(""),[region,area]=useState("BO"),[batch,setBatch]=useState(batchNo);
+ const [intent,choose]=useState(initialIntent!==undefined&&proposals[initialIntent]?String(initialIntent):""),[region,area]=useState("BO"),[batch,setBatch]=useState(batchNo);
  const [rows,setRows]=useState<Take[]>([]),[edit,editing]=useState<Take|null>(null),[confirm,ask]=useState("");
  const [draft,setDraft]=useState<Draft|null>(null),[current,show]=useState<Take|null>(null);
  const [stream,setStream]=useState<MediaStream|null>(null),[playback,play]=useState<Blob|null>(null);

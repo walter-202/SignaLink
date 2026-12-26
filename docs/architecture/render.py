@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLM'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMN'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -331,3 +331,13 @@ box(47,612,1105,86,tints[0],r=12)
 txt(68,646,'Hoy hay un solo archivo. Cambiar el nivel conserva las 58 salidas y no genera una nueva descarga.',18,colors[0],True)
 txt(68,677,'Próxima prioridad para revisión lingüística y entrenamiento del básico ampliado · SÍ, NO y AYUDA.',17)
 finish('M-niveles','V4 es experimental. La cobertura del catálogo no mide la exactitud de cada seña.')
+
+triplet(-13,'N-atencion-lsb','¿Pudieron entenderse durante el trámite?',
+ 'Ejemplo de atención presencial en Bolivia. Cada dirección necesita una comprobación independiente.',[
+ ('A   /   PERSONA SORDA → PERSONAL   ·   MENSAJE DE ENTRADA',[
+ ('Pedir ayuda','La persona elige|cómo comunicarse',0),('Comprobar cobertura','AYUDA todavía falta|en la cámara v4',4),('Otra vía','Ofrecer escritura|o intérprete de LSB',1),('Confirmar','La persona verifica|el mensaje recibido',0)]),
+ ('B   /   PERSONAL → PERSONA SORDA   ·   RESPUESTA',[
+ ('Respuesta breve','Escribir o dictar|y revisar el texto',1),('Buscar la frase','Coincidencia completa|y revisión en LSB',3),('Sin clip validado','Mantener el texto|y ofrecer apoyo',2),('Verificar','¿Quedó claro el|siguiente paso?',0)]),
+ ('C   /   LABORATORIO PRIVADO   ·   SEPARADO DE LA ATENCIÓN',[
+ ('Priorizar','20 situaciones|5 términos esenciales',1),('Preparar una toma','Intención propuesta|sin activar la cámara',2),('Estudio autorizado','Consentimiento y|revisión de la glosa',3),('Evaluar','Comprensión con|personas usuarias',0)])],
+ 'Las atenciones no alimentan el entrenamiento. Referencia, etiqueta, clip y validación son datos distintos.')

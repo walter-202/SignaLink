@@ -61,7 +61,7 @@ Este objetivo constituye una formulación preliminar, pendiente de consolidació
 - Sesiones con cuenta de personal activa. La persona atendida no necesita registrarse.
 - Captura de señas mediante cámara.
 - Carga y ejecución de modelos compatibles de reconocimiento.
-- Reconocimiento experimental con LSB v4. La selección entre modelos aprobados sigue pendiente.
+- Reconocimiento experimental con LSB v4. El selector conserva el vocabulario básico. Hoy solo hay un modelo de cámara.
 - Presentación de interpretaciones sugeridas.
 - Confirmación, corrección y descarte de mensajes.
 - Escritura y edición de respuestas.
@@ -85,7 +85,7 @@ Este objetivo constituye una formulación preliminar, pendiente de consolidació
 - Administración avanzada de trámites.
 - Traducción ilimitada entre múltiples lenguas de señas.
 
-El entrenamiento de modelos LSB propios se desarrollará como línea de investigación separada y no bloqueará la construcción del MVP.
+El [catálogo de atención](docs/architecture/README.md#catalogo-atencion) organiza el trabajo en torno a trámites presenciales. El entrenamiento de candidatos se mantiene separado de la atención y requiere un estudio autorizado.
 
 ---
 

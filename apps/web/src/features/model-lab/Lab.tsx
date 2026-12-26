@@ -1,4 +1,6 @@
 "use client";
+import AttentionCatalog from "./AttentionCatalog";
+import type {Draft as CatalogDraft} from "./attention-catalog";
 import Studio from "./Studio";
 import { useState, useRef } from "react";
 import { resources, start, proposals, parsePlan, total, commit, type Plan } from "./catalog";
@@ -27,6 +29,8 @@ function exportPlan(p:Plan){
 }
 export default function Lab({studioEnabled=false}:{studioEnabled?:boolean}){
   const [tab,setTab]=useState("Comparar");
+  const [catalog,editCatalog]=useState<CatalogDraft>({});
+  const [promptIntent,prompt]=useState<number>();
   const [filter,setFilter]=useState("Todos");
   const [chosen,choose]=useState("us");
   const [plan,setPlan]=useState(start);
@@ -42,9 +46,10 @@ export default function Lab({studioEnabled=false}:{studioEnabled?:boolean}){
   return <div className="slab">
     <div className="lh"><div><small>SignaLink　 /　 Administración</small><h1>Laboratorio de señas</h1></div>
       <span className="tag"><i/> Supabase QA</span></div>
-    <nav aria-label="Laboratorio">{["Comparar",...(studioEnabled?["Estudio","Revisión","Datasets","Entrenamiento"]:[]),"Plan LSB","Versiones"].map(t=>
-      <button key={t} aria-pressed={t===tab} onClick={()=>{if(tab==="Estudio"&&t!==tab&&!window.confirm("¿Salir del estudio? Perderás cualquier toma sin guardar."))return;setTab(t);setMessage("")}}>{t==="Versiones"?"Lotes":t}{t==="Versiones"?" ("+plan.history.length+")":""}</button>)}</nav>
-    {studioEnabled&&tab==="Entrenamiento"?<Training/>:studioEnabled&&(tab==="Revisión"||tab==="Datasets")?<Review key={tab} datasets={tab==="Datasets"}/>:studioEnabled&&tab==="Estudio"?<Studio batchNo={Math.max(1,plan.history.length)}/>:tab==="Comparar"?<>
+    <nav aria-label="Laboratorio">{["Comparar",...(studioEnabled?["Catálogo","Estudio","Revisión","Datasets","Entrenamiento"]:[]),"Plan LSB","Versiones"].map(t=>
+      <button key={t} aria-pressed={t===tab} onClick={()=>{if(tab==="Estudio"&&t!==tab&&!window.confirm("¿Salir del estudio? Perderás cualquier toma sin guardar."))return;if(t!==tab)prompt(undefined);setTab(t);setMessage("")}}>{t==="Versiones"?"Lotes":t}{t==="Versiones"?" ("+plan.history.length+")":""}</button>)}</nav>
+    {studioEnabled&&tab==="Catálogo"?<AttentionCatalog draft={catalog} change={editCatalog}
+      open={id=>{prompt(id);setTab("Estudio");setMessage("")}}/>:studioEnabled&&tab==="Entrenamiento"?<Training/>:studioEnabled&&(tab==="Revisión"||tab==="Datasets")?<Review key={tab} datasets={tab==="Datasets"}/>:studioEnabled&&tab==="Estudio"?<Studio initialIntent={promptIntent} batchNo={Math.max(1,plan.history.length)}/>:tab==="Comparar"?<>
       <div className="line"><div className="filters">{["Todos","LSA","ASL","CSL","LSB"].map(f=><button aria-pressed={f===filter} key={f} onClick={()=>{
         setFilter(f);choose(resources.find(m=>f==="Todos"||m.language.includes(f))!.id)
       }}>{f}</button>)}</div><span className="quiet">{rows.length} referencias</span></div>
@@ -83,7 +88,7 @@ export default function Lab({studioEnabled=false}:{studioEnabled?:boolean}){
        <div className="target"><strong>{invalid?"—":total(draft).toLocaleString("es-BO")}</strong> clips previstos para este lote</div>
        <p>{invalid?"Usa enteros de 1 a 500 participantes y de 1 a 100 repeticiones.":"Total acumulado si se añade este lote · "+(count+total(draft)).toLocaleString("es-BO")+" clips."}</p>
        <button className="primary" disabled={invalid||!draft.taken.length} onClick={()=>{setPlan(commit(plan));setTab("Versiones");setMessage("Lote guardado en memoria. Exporta el plan para conservarlo.")}}>Guardar lote en el plan</button>
-       <p className="warning">Son metas de planificación. Esta versión no graba videos, valida señas ni inicia entrenamientos.</p></section></div>:
+       <p className="warning">Son metas de planificación. El plan no activa la cámara, valida señas ni inicia entrenamientos.</p></section></div>:
        <section><small>Historial del plan</small><h2>{locked.length} de 20 intenciones planificadas</h2>
        <p>{count.toLocaleString("es-BO")} clips previstos en {plan.history.length} lotes. Cada lote conserva las decisiones anteriores.</p>
        {plan.history.map((b,i)=><div key={i} className="batch"><b>Lote {i+1} · {total(b).toLocaleString("es-BO")} clips</b>

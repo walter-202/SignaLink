@@ -18,7 +18,7 @@ Abre `http://localhost:3000`. La ruta `/` redirige a `/atender`.
 - **`/login`**: acceso de personal con correo y contraseña de Supabase Auth. La aplicación no ofrece registro público.
 - **`/atender`**: atención activa guardada, cámara y landmarks locales opcionales, captura LSB continua experimental con ONNX, transcripción editable y confirmación humana, conversación, respuestas escritas o dictadas, frases frecuentes, observaciones, catálogo de saludos documentados y vista previa 3D bajo demanda.
 - **`/historial`**: búsqueda, filtros por estado y fecha, paginación, resumen de conversaciones guardadas, detalle y reapertura confirmada.
-- **`/laboratorio`** · Estudio privado con control de calidad, revisión, versiones y panel de entrenamiento. Requiere permisos adicionales.
+- **`/laboratorio`** · Estudio privado con [catálogo de atención bidireccional](../../docs/architecture/README.md#catalogo-atencion), control de calidad, revisión, versiones y panel de entrenamiento. Requiere permisos adicionales.
 
 La interfaz se adapta a móvil, incluye navegación por teclado, etiquetas para controles, estados accesibles, opción de contraste alto y respeto por `prefers-reduced-motion`.
 

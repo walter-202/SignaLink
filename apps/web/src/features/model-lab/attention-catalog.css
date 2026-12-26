@@ -1,0 +1,50 @@
+.slab .ac{--ink:#15334a;overflow-wrap:anywhere}
+.slab .ac-line,.slab .ac button{display:flex;align-items:center;gap:8px}
+.slab .ac-line{justify-content:space-between;flex-wrap:wrap}
+.slab .ac h2{font-size:27px;line-height:1.2;margin:6px 0}
+.slab .ac h3{font-size:16px;margin:4px 0 8px;letter-spacing:-.02em;color:var(--ink)}
+.slab .ac-overview,.slab .ac dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 18px}
+.slab .ac-overview>div{border:1px solid var(--line);border-radius:13px;background:white;padding:13px 16px;display:flex;gap:12px;align-items:center;color:#3b5467;font-size:14px}
+.slab .ac-overview strong{font-size:28px;letter-spacing:-.04em;color:var(--sea)}
+.slab .ac-overview>div:last-child strong{color:#9b4a13}
+.slab .ac-body{display:grid;grid-template-columns:minmax(240px,30%) minmax(0,1fr);gap:16px;align-items:start}
+.slab .ac section{min-width:0;padding:20px}
+.slab .ac select{padding:10px 12px;min-height:42px;background:white;color:var(--ink);border:1px solid #b7c9cf;border-radius:9px;font:inherit;max-width:100%}
+.slab .ac select:focus-visible,.slab .ac summary:focus-visible{outline:3px solid #1867b5;outline-offset:2px}
+.slab .ac-list select,.slab .ac-editor select{width:100%;display:block;margin:6px 0 10px}
+.slab .ac-find{position:relative}.slab .ac-find svg{position:absolute;left:11px;top:13px;color:#526478}
+.slab .ac-find input[type=search]{padding-left:35px;font-weight:400}
+.slab .ac-scroll{max-height:440px;overflow:auto;display:grid;gap:5px;margin-top:12px;padding:4px}
+.slab .ac-scroll button{justify-content:space-between;width:100%;text-align:left;padding:12px;color:var(--ink);font-size:14px;line-height:1.6}
+.slab .ac-scroll button[aria-pressed=true]{background:#eaf7f4;border-color:#00726d;box-shadow:inset 3px 0 #00726d}
+.slab .ac-directions,.slab .ac-editor{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.slab .ac-directions>div{padding:16px;border-radius:12px;color:#00645e;background:#eaf7f4}
+.slab .ac-directions>div+div{background:#eef4fe;color:#305588}
+.slab .ac-directions b{color:inherit}
+.slab .ac-directions p,.slab .ac-example p{margin:6px 0 0;font-size:14px}
+.slab .ac-example{border-left:3px solid #cc8532;padding:4px 14px;margin:18px 0}
+.slab .ac-example p{font-size:16px;color:#15334a;font-weight:600;margin:4px 0}
+.slab .ac-evidence{border-block:1px solid var(--line);padding:12px 0}
+.slab .ac dl{background:#f5f8fa;border-radius:10px;padding:12px;font-size:13px}
+.slab .ac dd{margin:0;font-size:16px;font-weight:700}
+.slab .ac-editor label{margin:0;min-width:0}
+.slab .ac [role=status]:not(:empty){padding:8px;background:#eff8f6;color:#145d55}
+@media(max-width:799px){
+ .slab .ac-body{grid-template-columns:minmax(0,1fr)}
+ .slab .ac section{padding:14px}
+ .slab .ac-overview{gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .slab .ac-overview>div{padding:10px;display:block;font-size:12px}
+ .slab .ac-overview strong{display:block;font-size:22px}
+ .slab .ac-scroll{max-height:160px}
+ .slab .ac button{padding:10px;font-size:13px}
+ .slab .ac select{font-size:16px}
+ .slab .ac dl{grid-template-columns:1fr 1fr}
+ .slab .ac-directions,.slab .ac-editor{grid-template-columns:minmax(0,1fr)}
+}
+.slab .ac-context{display:block;width:100%;margin-top:4px}
+@media(max-width:559px){
+ .slab:has(.ac) nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .slab:has(.ac) nav button{min-width:0;font-size:14px;padding:8px 0;overflow-wrap:anywhere}
+ .slab .ac-evidence .ac-line h3{flex-basis:100%}
+ .slab .ac-evidence .ac-line select{flex:1}
+}

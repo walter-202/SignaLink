@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexo N · Catálogo de atención](#catalogo-atencion)** · [Recorrido de ida y vuelta](figures/N-atencion-lsb.svg)
+
 **[Anexo M · Selección automática por nivel](#niveles)** · [Diagrama](figures/M-niveles.svg)
 
 **[Anexos K y L · Rendimiento en el navegador](entrenador.md#rendimiento-en-el-navegador)** · [Destilación e INT8](figures/K-destilacion.svg) · [Medición](figures/L-medicion.svg)
@@ -145,6 +147,28 @@ La **intención** describe el trámite, por ejemplo «pedir ayuda». La **glosa*
 **Reglas de calidad.** Las [reglas](../../apps/web/src/features/model-lab/quality-rules.ts) exigen al menos cinco muestras. Al menos una mano con sus 21 puntos dentro del margen del 2 % debe verse en el 70 % de los cuadros. Nariz y ambos hombros deben estar dentro del margen en el 70 %, con visibilidad de al menos 0,5 si se informa. Los porcentajes se redondean a enteros. El movimiento es informativo. Estas reglas pueden aceptar una imagen estática y no aseguran que ambas manos estén completas en una seña bimanual. El servidor comprueba forma y umbrales declarados. No repite la inferencia del navegador.
 
 **Retiro.** Una corrección invalida la evaluación anterior. Al eliminar una toma se retira el objeto antes de sus metadatos. Las versiones afectadas conservan la referencia histórica, pero pierden contenido y anotaciones. Una descarga previa queda fuera del alcance del servidor. Antes de invitar a participantes reales hacen falta un procedimiento verificable de consentimiento, plazo de conservación, rastreo de copias y revisión independiente. Los datos seudonimizados siguen siendo sensibles.
+
+<a id="catalogo-atencion"></a>
+### Catálogo de atención
+
+![Dos sentidos de la comunicación en un trámite presencial y estudio separado](figures/N-atencion-lsb.svg)
+
+En **Laboratorio → Catálogo**, el personal habilitado para el estudio puede consultar 20 situaciones de atención. El [catálogo de trabajo](../../apps/web/src/features/model-lab/attention-catalog.ts) combina 57 etiquetas del clasificador, una propuesta en español por situación y dos términos de confirmación. Excluye la salida de espacio y elimina duplicados. Se priorizan AYUDA, SÍ, NO, REPETIR e INTÉRPRETE como hipótesis de trabajo para consultar con personas sordas. Estas cinco expresiones no están en la cámara v4. No se ha cambiado el contrato mínimo del selector.
+
+| Pregunta para el personal | Qué comprueba la ficha | Qué sigue pendiente |
+|---|---|---|
+| ¿Puede la persona expresar su solicitud por cámara? | Correspondencia exacta en las etiquetas de v4. | Comprobar la interpretación con la persona antes de confirmar. |
+| ¿Puede el personal responder visualmente? | Referencia del módulo, pose de deletreo o clip provisional de ese término. | Validar la respuesta completa en LSB. Mantener el texto y ofrecer un intérprete cuando corresponda. |
+| ¿Hay evidencia de entrenamiento? | Tomas, participantes distintos, regiones y variantes para la glosa de una versión vigente. | Evaluar con personas nuevas. Un ejemplo sintético solo comprueba el software. |
+| ¿Dónde falla el candidato? | F1 de prueba y confusión de validación de la última revisión exitosa para esa versión y modo. | Una métrica ausente queda en blanco con un guion. No se aplica a la cámara v4 ni al avatar. |
+
+[La ficha](../../apps/web/src/features/model-lab/AttentionCatalog.tsx) consulta las versiones vigentes, el resumen del estudio y los resultados por cuenta, sin descargar vídeo ni pesos. Para contar coincidencias normaliza mayúsculas, espacios y Unicode NFC conservando tildes y Ñ. Las glosas sin correspondencia permanecen visibles en Entrenamiento. Una coincidencia textual no demuestra equivalencia lingüística. El botón Actualizar vuelve a la versión vigente más reciente.
+
+**Preparar toma** abre Estudio con la intención elegida. No transfiere glosas, datos de la persona atendida, audio, vídeo ni consentimiento. Una intención de estudio puede requerir varias señas. La persona revisora debe evaluar la toma y decidir la glosa. Para volver a usar las fichas, exportar el plan de trabajo e importarlo en otra sesión. Solo se guardan atributos de planificación editados. El plan es local y reemplaza el borrador en memoria tras confirmación. No aprueba animaciones ni modifica las versiones de Supabase.
+
+**Criterio de evaluación propuesto.** Con consentimiento, observar si la persona pudo formular su necesidad, si el personal entendió y si la persona pudo confirmar el paso siguiente en la modalidad que prefiera. Medir por trámite los intercambios completados sobre los intentados, correcciones, tiempo y apoyos solicitados. Separar el resultado de comunicación del desempeño del modelo y registrar la modalidad utilizada. No penalizar el uso de intérprete. El panel no registra estas observaciones automáticamente.
+
+**Reproducción de QA.** Desde apps/web, con esbuild y playwright-core disponibles y CHROMIUM apuntando al ejecutable local, ejecutar `node qa/attention-catalog.mjs`. Activar `SIGNALINK_CAPTURE=1` para capturas. El ensayo usa datos sintéticos con lecturas simuladas, sin credenciales. Comprueba anchos de 1440 y 390 px, acceso al catálogo, cambio de versión, planificación y apertura de Estudio sin encender la cámara.
 
 <a id="evaluacion"></a>
 ## 6. Qué comparar y qué optimizar primero
