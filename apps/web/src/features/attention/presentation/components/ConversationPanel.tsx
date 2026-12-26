@@ -8,6 +8,7 @@ import { useAttentionStore } from "@/features/attention/application/attention-st
 import type { ConversationMessage } from "@/features/procedure-history/domain/types";
 
 interface ConversationPanelProps {
+  reviewOnly?: boolean;
   onRespond: () => void;
   onUseSigns: () => void;
 }
@@ -22,7 +23,7 @@ function getMessageSourceLabel(source: ConversationMessage["source"]): string {
   }
 }
 
-export function ConversationPanel({ onRespond, onUseSigns }: ConversationPanelProps) {
+export function ConversationPanel({ onRespond, onUseSigns, reviewOnly }: ConversationPanelProps) {
   const messages = useAttentionStore((state) => state.messages);
   const captureStatus = useAttentionStore((state) => state.captureStatus);
   const captureText = useAttentionStore((state) => state.captureText);
@@ -45,7 +46,7 @@ export function ConversationPanel({ onRespond, onUseSigns }: ConversationPanelPr
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === false ? "smooth" : "auto";
     list.scrollTo({ top: list.scrollHeight, behavior });
   }, [messages.length, captureStatus]);
 
@@ -62,7 +63,7 @@ export function ConversationPanel({ onRespond, onUseSigns }: ConversationPanelPr
         <span className="review-badge"><ShieldCheck size={14} aria-hidden="true" /> Revisión manual</span>
       </header>
 
-      <ol className="conversation-timeline" ref={listRef} aria-label="Mensajes de la atención" aria-live="polite" aria-relevant="additions">
+      {!reviewOnly && <ol className="conversation-timeline" ref={listRef} aria-label="Mensajes de la atención" aria-live="polite" aria-relevant="additions">
         {messages.length === 0 ? (
           <li className="conversation-empty">
             <MessageCircle size={23} aria-hidden="true" />
@@ -93,7 +94,7 @@ export function ConversationPanel({ onRespond, onUseSigns }: ConversationPanelPr
             </li>
           );
         })}
-      </ol>
+      </ol>}
 
       {continuousCapture ? (
         <div className="message-review message-review--live" aria-labelledby="live-review-title">
@@ -160,14 +161,14 @@ export function ConversationPanel({ onRespond, onUseSigns }: ConversationPanelPr
         </div>
       ) : null}
 
-      <footer className="conversation-actions">
+      {!reviewOnly && <footer className="conversation-actions">
         <Button variant="secondary" size="large" onClick={onUseSigns} disabled={!sessionActive}>
           <CameraActionIcon /> <span><strong>Usar señas</strong><small>Preparar cámara para señas</small></span>
         </Button>
         <Button variant="secondary" size="large" onClick={onRespond} disabled={!sessionActive}>
           <Keyboard size={20} aria-hidden="true" /> <span><strong>Responder</strong><small>Escribir o dictar</small></span>
         </Button>
-      </footer>
+      </footer>}
 
       <Dialog
         open={selectedMessage !== null}

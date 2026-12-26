@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMN'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNO'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -43,16 +43,17 @@ def tile(x,y,w,h,name,notes,c):
  box(x,y,w,h,tints[c],colors[c],12)
  mid(x+w/2,y+32,name,19,colors[c],True)
  for i,s in enumerate(notes):mid(x+w/2,y+60+i*24,s,16)
-def lane(y,label,items):
+def lane(y,label,items,split=None):
  txt(46,y+16,label,16,muted,True)
  n=len(items);gap=37;w=(1104-(n-1)*gap)/n
  for i,(t,b,c) in enumerate(items):
   x=48+i*(w+gap)
   tile(x,y+31,w,109,t,b.split('|'),c)
-  if i:line(x-gap+5,y+86,x-5,y+86,end=True)
-def triplet(n,key,title,subtitle,rows,foot):
+  if i==split:mid(x-gap/2,y+92,'o',18,muted,True)
+  elif i:line(x-gap+5,y+86,x-5,y+86,end=True)
+def triplet(n,key,title,subtitle,rows,foot,split_last=None):
  begin(n,title,subtitle)
- for i,(label,items) in enumerate(rows):lane(175+i*185,label,items)
+ for i,(label,items) in enumerate(rows):lane(175+i*185,label,items,split_last if i==2 else None)
  finish(key,foot)
 triplet(1,'01-sistema','Qué procesa cada parte de SignaLink',
  'La PWA separa la atención al público del estudio de señas. Solo el estudio permite guardar video.',[
@@ -341,3 +342,13 @@ triplet(-13,'N-atencion-lsb','¿Pudieron entenderse durante el trámite?',
  ('C   /   LABORATORIO PRIVADO   ·   SEPARADO DE LA ATENCIÓN',[
  ('Priorizar','20 situaciones|5 términos esenciales',1),('Preparar una toma','Intención propuesta|sin activar la cámara',2),('Estudio autorizado','Consentimiento y|revisión de la glosa',3),('Evaluar','Comprensión con|personas usuarias',0)])],
  'Las atenciones no alimentan el entrenamiento. Referencia, etiqueta, clip y validación son datos distintos.')
+
+triplet(-14,'O-turno','¿Qué sigue después de pedir un turno?',
+ 'La persona revisa su solicitud y decide si entendió la última respuesta del personal.',[
+ ('A   /   PERSONA ATENDIDA   ·   SOLICITUD Y REVISIÓN',[
+ ('Saludo','Hola, ¿qué necesitas?|Elegir una opción',0),('Escribir o usar señas','«Turno» aún falta|en la cámara v4',1),('Revisar','Corregir el mensaje|antes de confirmar',3),('Confirmar','Mostrar la solicitud|al personal',0)]),
+ ('B   /   PERSONAL   ·   RESPUESTA',[
+ ('Leer la solicitud','Verificar el trámite|y el apoyo disponible',1),('Explicar','Escribir o dictar|el siguiente paso',3),('Guardar','Si falla, conservar|el borrador y reintentar',2),('Devolver la pantalla','Texto grande y aviso|de cobertura LSB',0)]),
+ ('C   /   PERSONA ATENDIDA   ·   ¿QUEDÓ CLARO EL SIGUIENTE PASO?',[
+ ('Necesito apoyo','Pedir otra explicación|o un intérprete',2),('Volver al paso B','El personal prepara|una nueva respuesta',1),('Sí, entendí','Confirmar solo la|última respuesta',0),('Revisión final','Volver a leer o|confirmar el cierre',3)])],
+ 'La guía facilita la comunicación. El personal gestiona los turnos y el contacto con intérpretes.',split_last=2)

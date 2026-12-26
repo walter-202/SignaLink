@@ -1,5 +1,6 @@
 "use client";
 
+import { onSaved, transition, type Guide, type GuideAction } from "./turn-guide";
 import { create } from "zustand";
 import { historyRpcEnabled, loadCurrentAttention, loadHistoryDetail } from "../infrastructure/history-rpc";
 import type { ConversationMessage, HistoryPreview, HistoryRecord } from "@/features/procedure-history/domain/types";
@@ -18,6 +19,8 @@ export type CaptureStatus = "idle" | "capturing" | "processing" | "reviewing" | 
 export type ConversationMode = "capture" | "reply";
 
 interface AttentionState {
+  guide: Guide | null;
+  guideAction: (action: GuideAction) => void;
   records: HistoryRecord[];
   activeRecordId: string;
   procedureType: string;
@@ -100,6 +103,8 @@ export function pendingConversation(state: AttentionState): string | null {
     return "Detén la captura y revisa la propuesta antes de finalizar.";
   if (state.captureStatus === "reviewing") return "Confirma o descarta la propuesta antes de finalizar.";
   if (state.draft.trim()) return "Envía o borra la respuesta pendiente antes de finalizar.";
+  if (state.guide && (state.guide.phase !== "done" || state.messages.at(-1)?.id !== state.guide.responseId))
+    return "Falta confirmar la comprensión de la última respuesta. Continúa la guía o sal de ella sin confirmar.";
   return null;
 }
 
@@ -114,6 +119,15 @@ const pendingWorkNotice = "Hay trabajo pendiente en la atención actual. Vuelve 
 const noteWrites = new Map<string, Promise<void>>();
 
 export const useAttentionStore = create<AttentionState>((set, get) => ({
+  guide: null,
+  guideAction: (action) => set((state) => {
+    if (state.isSaving || state.isLoading || getRecord(state)?.status !== "active" ||
+        state.continuousCapture || state.dictating ||
+        ["reviewing", "capturing", "processing"].includes(state.captureStatus)) return state;
+    if (action.type === "start" && (state.draft.trim() || state.notesDirty)) return state;
+    const guide = transition(state.guide, action, state.messages.at(-1));
+    return guide === state.guide ? state : { guide };
+  }),
   records: [],
   activeRecordId: "",
   procedureType: "Registro ciudadano",
@@ -163,6 +177,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         ?? records[0];
       set({
         records,
+        guide: null,
         activeRecordId: activeRecord?.id ?? "",
         creationId: null,
         syncError: preferred && activeRecord && activeRecord.id !== preferred
@@ -274,6 +289,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
       const messages = [...get().messages, message];
       set((current) => ({
         messages,
+        guide: onSaved(current.guide, message),
         captureStatus: "confirmed",
         captureId: null,
         continuousCapture: false,
@@ -330,7 +346,8 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         const unchanged = sameRecord && current.draftRevision === state.draftRevision;
         return {
           ...(unchanged ? { replyId: null, draft: "", draftError: null, mode: "capture" as const } : {}),
-          ...(sameRecord ? { messages: [...current.messages, message], syncError: null } : {}),
+          ...(sameRecord ? { messages: [...current.messages, message], syncError: null,
+            guide: unchanged ? onSaved(current.guide, message) : current.guide } : {}),
           records: replaceRecord(current.records, activeRecord.id, (record) => ({
             ...record, messages: [...record.messages, message],
           })),
@@ -440,6 +457,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
       }
       const { durationMinutes } = await finishAttentionRecord(record);
       set((current) => ({
+        guide: null,
         records: replaceRecord(current.records, record.id, (item) => ({ ...item, status: "completed", durationMinutes })),
         continuousCapture: false,
         lastCaptureWasCharacter: false,
@@ -465,6 +483,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
       set((current) => ({
         records: historyRpcEnabled() ? [record] : [record, ...current.records.filter((item) => item.id !== record.id)],
         creationId: null,
+        guide: null,
         activeRecordId: record.id,
         procedureType: record.procedureType,
         continuousCapture: false,
@@ -524,6 +543,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         records: remote ? [{ ...record, ...session, status: "active" }]
           : replaceRecord(state.records, recordId, (item) => ({ ...item, ...session, status: "active" })),
         isReady: true,
+        guide: null,
         activeRecordId: recordId,
         procedureType: record.procedureType,
         messages: record.messages,

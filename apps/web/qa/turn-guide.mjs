@@ -1,0 +1,141 @@
+// Component QA with an in-memory persistence adapter. No remote accounts or real video.
+import { build } from "esbuild";
+import { chromium } from "playwright-core";
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const adapter = `
+const start="2026-01-01T10:00:00Z";
+const history=window.qa={messages:[],active:false};
+export function createClient(){
+ return {from(table){
+   if(!["attentions","attention_messages"].includes(table))throw Error(table);
+   let data,filters={};
+   return {
+     select(){return this},eq(key,v){filters[key]=v;return this},
+     insert(v){data=v;return this},update(v){data=v;return this},
+     async single(){
+       if(table==="attentions"){
+         if(history.active)throw Error("duplicate");
+         history.active=true;history.id=data.id;
+         return {data:{id:data.id,reference:"QA-001",procedure_type:data.procedure_type,started_at:start,
+          session_started_at:start,duration_minutes:0,status:"active",notes:"",notes_revision:0}};
+       }
+       if(!history.active||data.attention_id!==history.id||data.session_started_at!==start||
+          data.sender!=="staff"||data.state!=="sent"||data.source!=="typed")throw Error("message");
+       if(data.body==="Reintento"&&!history.failed){history.failed=true;return {error:{code:"fail"}}}
+       history.messages.push(data);
+       return {data:{...data,created_at:start}};
+     },
+     async maybeSingle(){
+       if(!history.active||table!=="attentions"||filters.reference!=="QA-001"||filters.status!=="active"||
+          filters.session_started_at!==start||data.status!=="completed")throw Error("transition");
+       history.active=false;
+       return {data:{duration_minutes:2,session_started_at:start}};
+     }
+   };
+ }};
+}`;
+const code=`
+import {createRoot} from "react-dom/client";
+import {AttentionWorkspace} from "./src/features/attention/presentation/AttentionWorkspace";
+import {useAttentionStore} from "./src/features/attention/application/attention-store";
+import {CameraProvider} from "./src/features/camera";
+import {SpeechRecognitionProvider} from "./src/features/communication";
+import {SignRecognitionProvider} from "./src/features/sign-recognition";
+useAttentionStore.setState({isReady:true});
+createRoot(document.getElementById("root")).render(<CameraProvider><SpeechRecognitionProvider>
+ <SignRecognitionProvider><AttentionWorkspace/></SignRecognitionProvider>
+</SpeechRecognitionProvider></CameraProvider>);
+`;
+const b=await build({
+ stdin:{contents:code,loader:"tsx",resolveDir:process.cwd()},bundle:true,write:false,outfile:"flow.js",jsx:"automatic",
+ define:{"process.env.NODE_ENV":'"production"',"process.env":"{}"},
+ plugins:[{name:"local-qa",setup(ctx){
+  ctx.onResolve({filter:/^(@\/lib\/supabase\/client|next\/navigation|next\/dynamic|@\/features\/avatar\/AvatarScene)$/},
+    ({path})=>({namespace:"local",path}));
+  ctx.onLoad({filter:/.*/,namespace:"local"},({path})=>({contents:path.startsWith("@/lib")?adapter:
+    path==="next/navigation"?'export const usePathname=()=>"/atender"':path==="next/dynamic"?
+    'export default ()=>()=>null':'export default ()=>null'}));
+ }}]
+});
+const css=readFileSync("src/design-system/tokens.css","utf8")+"\n"+
+ readFileSync("src/app/globals.css","utf8").replace(/^@import .*;$/gm,"")+"\n"+
+ b.outputFiles.find(f=>f.path.endsWith(".css")).text;
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+try{
+ for(const width of [1440,390]){
+  const page=await browser.newPage({viewport:{width,height:width===390?844:900},isMobile:width===390,hasTouch:width===390,reducedMotion:"reduce"});
+  page.setDefaultTimeout(4500);
+  const errors=[];
+  page.on("pageerror",e=>{errors.push(e.message);console.log(e.message.slice(0,130))});
+  await page.route("**/*",r=>r.request().url()==="http://localhost/atender"?
+    r.fulfill({contentType:"text/html",body:'<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>main{padding:clamp(10px,2vw,28px)}button{cursor:pointer;font-family:inherit}</style><main id="root"></main></html>'}):r.abort());
+  await page.goto("http://localhost/atender");
+  await page.addStyleTag({content:css});
+  await page.addScriptTag({content:b.outputFiles.find(f=>f.path.endsWith(".js")).text});
+  const button=name=>page.getByRole("button",{name,exact:true});
+  const click=name=>button(name).click();
+  const see=t=>page.getByText(t,{exact:true}).first().waitFor();
+  const shot=async step=>{
+   assert(!await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
+   if(process.env.SIGNALINK_CAPTURE)await page.screenshot({path:"Turno-"+width+"-"+step+".png",fullPage:true});
+  };
+  await click("Iniciar atención");
+  await click("Guiar solicitud de turno");
+  await see("Hola, ¿qué necesitas?");
+  await click("Quiero solicitar un intérprete de LSB.");
+  await click("Revisar solicitud");
+  await click("Confirmar solicitud");
+  await see("Se solicitó un intérprete de LSB");
+  await click("Salir de la guía");
+  await click("Volver a atención libre");
+  await click("Guiar solicitud de turno");
+  assert.equal(await page.getByLabel("Tu solicitud").inputValue(),"");
+  await click("Usar señas");
+  await see("Confirma tu mensaje antes de guardarlo");
+  await click("Volver al teclado");
+  await click("Quiero solicitar un turno.");
+  await shot("inicio");
+  await click("Revisar solicitud");
+  await click("Corregir");
+  await page.getByLabel("Tu solicitud").fill("Quiero un turno para renovar mi documento.");
+  await click("Revisar solicitud");
+  await click("Confirmar solicitud");
+  await see("¿Qué debe hacer la persona ahora?");
+  const reply=async text=>{
+   await page.getByLabel("Respuesta para la conversación").fill(text);
+   await click("Enviar respuesta");
+  };
+  await reply("Reintento");
+  await page.getByRole("alert").waitFor();
+  assert.equal(await page.getByLabel("Respuesta para la conversación").inputValue(),"Reintento");
+  await reply("Primero, dirígete a la mesa de información.");
+  await see("¿Te quedó claro el siguiente paso?");
+  await click("Explícamelo de otra forma");
+  await see("Explica el siguiente paso de otra manera");
+  await shot("aclaracion");
+  await reply("Vamos juntos a la mesa de información para pedir tu turno.");
+  await see("¿Te quedó claro el siguiente paso?");
+  await shot("respuesta");
+  await click("Solicitar intérprete");
+  await see("Se solicitó un intérprete de LSB");
+  await reply("Voy a consultar si hay un intérprete disponible. Puedes esperar aquí.");
+  await click("Sí, entendí");
+  await click("Volver a revisar");
+  await click("Sí, entendí");
+  await see("Comprensión confirmada");
+  await shot("cierre");
+  await click("Finalizar atención");
+  await click("Seguir atendiendo");
+  await click("Finalizar atención");
+  await click("Sí, finalizar");
+  await see("Atención finalizada");
+  const record=await page.evaluate(()=>window.qa);
+  assert.equal(record.active,false);assert.equal(record.messages.length,3);
+  assert(!JSON.stringify(record).includes("renovar mi documento"));
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log(width,"OK");
+ }
+}finally{await browser.close()}

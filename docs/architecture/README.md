@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexo O · Solicitud de turno](#turno)** · [Diagrama](figures/O-turno.svg)
+
 **[Anexo N · Catálogo de atención](#catalogo-atencion)** · [Recorrido de ida y vuelta](figures/N-atencion-lsb.svg)
 
 **[Anexo M · Selección automática por nivel](#niveles)** · [Diagrama](figures/M-niveles.svg)
@@ -107,6 +109,24 @@ En **Atención → Ajustes de captura → Nivel y sección** la persona indica e
 ## 4. Atención, respuesta visual e historial
 
 ![Rutas para reconocer, responder y gestionar conflictos](figures/04-atencion.svg)
+
+<a id="turno"></a>
+### Solicitud de turno en una pantalla compartida
+
+![Solicitud, respuesta y confirmación con retorno al personal si se pide apoyo](figures/O-turno.svg)
+
+En `/atender`, inicia una atención o termina de revisar cualquier trabajo pendiente. Elige **Guiar solicitud de turno**. La [guía](../../apps/web/src/features/attention/presentation/components/TurnGuide.tsx) oculta la conversación anterior mientras se comparte la pantalla. La institución sigue a cargo de reservar el turno y contactar a intérpretes.
+
+1. **Persona atendida.** Puede elegir una frase, escribir y corregir antes de confirmar. Si elige «Usar señas», la cámara requiere activación. El modelo v4 carece de TURNO. El teclado sigue disponible. Solo una propuesta de cámara revisada y guardada pasa al siguiente paso por esa vía.
+2. **Personal.** Comprueba la solicitud, explica el siguiente paso y revisa lo escrito o dictado. El proveedor de dictado del navegador puede procesar el audio. Si falla el envío, se conserva el borrador. Tras guardar se muestra la respuesta en letra grande. No hay traducción validada en LSB del trámite completo.
+3. **Persona atendida.** Puede pedir otra explicación o solicitar un intérprete. En ambos casos se vuelve al personal y hace falta otra respuesta. La [máquina de estados](../../apps/web/src/features/attention/application/turn-guide.ts) vincula «Sí, entendí» al identificador del último mensaje enviado por el personal. Se puede volver a revisar antes del cierre.
+4. **Cierre.** El personal confirma por separado que finalizará la atención. Un fallo de guardado deja la atención abierta. Se puede salir de la guía y continuar en atención libre sin afirmar que la persona entendió.
+
+**Privacidad.** La solicitud de teclado y la decisión de comprensión solo viven en la memoria de la guía. Al salir, recargar o cerrar se pierden. En el historial quedan las propuestas de cámara confirmadas, las respuestas del personal y el estado del trámite. Una respuesta que copie datos personales también los conservará. El cierre por sí solo no acredita comprensión. Ninguna de estas elecciones entrena al modelo.
+
+**Prueba reproducible.** Con las dependencias web instaladas, desde `apps/web` ejecuta `CHROMIUM=/ruta/al/ejecutable SIGNALINK_CAPTURE=1 node qa/turn-guide.mjs`. El [recorrido](../../apps/web/qa/turn-guide.mjs) usa esbuild 0.25.12 y playwright-core 1.54.2 disponibles en el entorno de prueba. Simula la persistencia, la navegación y la carga dinámica. Comprueba corrección, salida, fallo de envío, nueva explicación, solicitud de intérprete y cierre a 1440 y 390 px. No prueba una cámara física, un teléfono real, la sesión remota de Supabase ni la comprensión lingüística. Las [pruebas de estado](../../apps/web/src/features/attention/application/turn-guide.test.ts) cubren además la propuesta de cámara, mensajes desactualizados y errores de cierre.
+
+### Atención libre y servicios compartidos
 
 **Caso de uso.** Una persona hace una seña. Si se propone HOLA, el [compositor](../../apps/web/src/features/attention/application/sign-transcript.ts) la agrega a un borrador. Une caracteres consecutivos de deletreo, trata LL como dígrafo y gestiona espacios. El personal corrige o descarta antes de confirmar. Una respuesta se puede escribir, dictar en es-BO o elegir de frases frecuentes. El contenido de una atención no pasa automáticamente al dataset.
 

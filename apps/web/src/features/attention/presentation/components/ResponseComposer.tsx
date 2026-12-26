@@ -16,9 +16,10 @@ const frequentPhrases = [
 
 interface ResponseComposerProps {
   textareaRef?: Ref<HTMLTextAreaElement>;
+  guided?: boolean;
 }
 
-export function ResponseComposer({ textareaRef }: ResponseComposerProps) {
+export function ResponseComposer({ textareaRef, guided = false }: ResponseComposerProps) {
   const offline = useOffline();
   const draft = useAttentionStore((state) => state.draft);
   const draftError = useAttentionStore((state) => state.draftError);
@@ -73,7 +74,7 @@ export function ResponseComposer({ textareaRef }: ResponseComposerProps) {
         rows={2}
         maxLength={500}
         value={draft}
-        disabled={!sessionActive || dictationActive}
+        disabled={!sessionActive || dictationActive || (guided && isSaving)}
         placeholder={!sessionActive ? "Inicia una atención para responder." : dictationActive ? "El dictado está activo…" : "Escribe una respuesta en español…"}
         aria-describedby={draftError ? "response-error" : "response-counter"}
         onChange={(event) => {
@@ -94,7 +95,7 @@ export function ResponseComposer({ textareaRef }: ResponseComposerProps) {
       </div>
       <div className="composer-tools">
         <VoiceInputButton
-          disabled={!sessionActive}
+          disabled={!sessionActive || (guided && isSaving)}
           onStart={startDictation}
           onListeningChange={setDictationActive}
           onTranscriptComplete={updateDraftFromDictation}
@@ -102,7 +103,7 @@ export function ResponseComposer({ textareaRef }: ResponseComposerProps) {
         <Button size="small" variant="secondary" onClick={() => document.getElementById("response-draft")?.focus()} disabled={!sessionActive || dictationActive}>
           <Keyboard size={15} aria-hidden="true" /> Usar teclado
         </Button>
-        <Button
+        {!guided && <Button
           size="small"
           variant="secondary"
           aria-expanded={phrasesOpen}
@@ -111,7 +112,7 @@ export function ResponseComposer({ textareaRef }: ResponseComposerProps) {
           disabled={!sessionActive || dictationActive}
         >
           <Bookmark size={15} aria-hidden="true" /> Frases frecuentes
-        </Button>
+        </Button>}
         <Button
           className="send-response-button"
           size="small"

@@ -18,6 +18,7 @@ import { motionQA } from "@/features/avatar/motion-qa";
 import { ProfileReview } from "./components/ProfileReview";
 import { CameraPanel } from "./components/CameraPanel";
 import { ConversationPanel } from "./components/ConversationPanel";
+import { TurnGuide } from "./components/TurnGuide";
 import { ResponseComposer } from "./components/ResponseComposer";
 
 const procedureOptions = [
@@ -50,6 +51,8 @@ export function AttentionWorkspace() {
   const procedureType = useAttentionStore((state) => state.procedureType);
   const setProcedureType = useAttentionStore((state) => state.setProcedureType);
   const draft = useAttentionStore((state) => state.draft);
+  const guide = useAttentionStore(state => state.guide);
+  const guideAction = useAttentionStore(state => state.guideAction);
   const pending = useAttentionStore(pendingConversation);
   const draftResolution = resolveLsbExpression(draft);
   const draftExpression =
@@ -82,6 +85,10 @@ export function AttentionWorkspace() {
   useEffect(() => {
     if (!sessionActive) stopCamera();
   }, [sessionActive, stopCamera]);
+
+  useEffect(() => {
+    if (guide?.phase && guide.phase !== "camera") stopCamera();
+  }, [guide?.phase, stopCamera]);
 
   function handleRespond() {
     setMode("reply");
@@ -159,6 +166,7 @@ export function AttentionWorkspace() {
 
   return (
     <div className="workspace-page attention-page">
+      {guide && sessionActive ? <TurnGuide guide={guide} camera={camera} onFinish={() => setConfirmFinishOpen(true)} /> : <>
       <header className="page-heading attention-page-heading">
         <div>
           <p className="eyebrow">{record.id} · {sessionActive ? "En curso" : record.status === "cancelled" ? "Cancelada" : "Finalizada"}</p>
@@ -182,9 +190,16 @@ export function AttentionWorkspace() {
             <span className="finished-session-label"><Check size={15} aria-hidden="true" /> {record.status === "cancelled" ? "Atención cancelada" : "Atención finalizada"}</span>
           )}
           {sessionActive ? (
+            <>
+            <Button variant="primary" disabled={isSaving || isLoading || !!pending || notesDirty}
+              title={pending ?? (notesDirty ? "Guarda las notas pendientes." : undefined)}
+              onClick={() => { stopCamera(); setLsbSelection(null); guideAction({type:"start"}); }}>
+              Guiar solicitud de turno
+            </Button>
             <Button variant="danger" onClick={() => setConfirmFinishOpen(true)} disabled={isSaving}>
               Finalizar atención <Square size={14} aria-hidden="true" />
             </Button>
+            </>
           ) : (
             <Button variant="primary" onClick={() => void handleNewAttention()} disabled={isSaving}>
               {isSaving ? "Guardando…" : "Iniciar nueva atención"}
@@ -277,6 +292,7 @@ export function AttentionWorkspace() {
       </div>
 
       <p className="prototype-note"><strong>Revisión humana:</strong> el modelo de referencia solo propone etiquetas de un vocabulario limitado y aún no está validado como traductor LSB. Confirma o corrige cada propuesta antes de guardarla; la cámara y sus imágenes no se almacenan.</p>
+      </>}
       <div className="sr-only" role="status" aria-live="polite">{toast}</div>
 
       <Dialog
