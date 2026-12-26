@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCD'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEF'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -157,7 +157,7 @@ triplet(0,'A-incremental','De una toma revisada al modelo candidato',
  ('B   /   COMPARAR   ·   NAVEGADOR',[
  ('Por participante','Separar entrenamiento,|validación y prueba',0),('Por toma','138 medias y cambio|entre dos mitades',3),('Por clase','Centroide, temporal|y vecino si es viable',1),('Por versión','Exactitud y F1 macro|sin cambiar el ONNX',0)]),
  ('C   /   ENTRENAR EN QA   ·   PUBLICACIÓN PENDIENTE',[
- ('PyTorch en CPU','Tareas por versión|de datos autorizados',2),('Historial','Pesos ONNX, hash|y mapa de clases',3),('Comparar','WASM y WebGPU|calidad por seña',1),('Aprobación','Revisión lingüística|y plan de reversión',2)])],
+ ('PyTorch en CPU','Tareas por versión|de datos autorizados',2),('Historial','Pesos ONNX, hash|y mapa de clases',3),('Comparar','Mismas tomas|cambio por seña',1),('Aprobación','Revisión lingüística|y plan de reversión',2)])],
  '¿Se conservan las señas anteriores al añadir nuevas personas, regiones y clases?')
 
 triplet(-1,'B-aprendizaje','Cómo detectar una pérdida de aciertos',
@@ -173,12 +173,12 @@ triplet(-1,'B-aprendizaje','Cómo detectar una pérdida de aciertos',
 triplet(-2,'C-entrenador','Del panel al archivo ONNX',
  'La cuenta revisora usa el panel y un proceso Python independiente. Supabase conserva la cola y los resultados.',[
  ('A   /   SOLICITAR   ·   PANEL Y SUPABASE QA',[
- ('Versión v2','Glosas en tres grupos|sin cruzar personas',0),('Red neuronal','Elegir 1 a 30 épocas|y poner en cola',1),('Trabajo privado','Un activo por cuenta|revisión consecutiva',3),('Tomar trabajo','Proceso Python|con la misma cuenta',2)]),
+ ('Versión v2','Glosas en tres grupos|sin cruzar personas',0),('Red neuronal','Elegir pesos y épocas|y poner en cola',1),('Trabajo privado','Un activo por cuenta|revisión consecutiva',3),('Tomar trabajo','Proceso Python|con la misma cuenta',2)]),
  ('B   /   ENTRENAR   ·   PYTORCH EN CPU',[
  ('Lectura por lotes','32 tomas por página|revisar permisos',1),('Preparación','30 × 138 por toma|usar el reloj disponible',0),('Optimización','AdamW y pérdida|de entropía cruzada',3),('Validación','Conservar los pesos|de menor pérdida',2)]),
  ('C   /   VERIFICAR Y CONSERVAR   ·   SIN PUBLICAR EN ATENCIÓN',[
  ('Grupo de prueba','Exactitud y F1 macro|por revisión',0),('ONNX Runtime','Misma predicción|error máximo ≤ 0,001',3),('Supabase','Métricas y SHA-256|modelo privado',1),('Panel','Historial, gráfico|ONNX y archivo JSON',0)])],
- 'Al retirar el dataset se purgan los pesos del servidor. Las descargas previas requieren seguimiento.')
+ 'Retirar los datos purga la revisión y sus derivadas. Rastrear las descargas previas.')
 
 triplet(-3,'D-red-temporal','Qué aprende la red temporal',
  'Cada ventana representa una seña aislada. Las dimensiones omiten el eje de lote. Ejemplo de tres clases.',[
@@ -189,3 +189,23 @@ triplet(-3,'D-red-temporal','Qué aprende la red temporal',
  ('C   /   ENSAYO SINTÉTICO   ·   10 CÓDIGOS DE PARTICIPANTE SIN CRUCES',[
  ('18 para aprender','6 personas simuladas|20 épocas',1),('6 para validar','2 personas simuladas|mejor época 19',0),('6 para evaluar','2 personas simuladas|6 aciertos de 6',2),('Archivo de QA','16 059 bytes|3 etiquetas artificiales',3)])],
  'El ensayo comprueba la integración. La calidad de LSB requiere signantes reales y revisión lingüística.')
+
+triplet(-4,'E-pesos','Cómo se reutilizan los pesos de una revisión',
+ 'El panel registra la revisión de origen. Python entrena con las tomas anteriores y las nuevas en CPU.',[
+ ('A   /   ELEGIR UNA BASE   ·   PANEL Y SUPABASE',[
+ ('Dataset v2','40 tomas de QA|30 previas + 10 nuevas',0),('Pesos iniciales','r1 sobre dataset v1|misma cuenta y modo',1),('Compatibilidad','Glosa, grupo, revisión|y persona sin cambios',3),('Integridad','Validar SHA-256|y forma de 8 tensores',1)]),
+ ('B   /   CONSTRUIR LA RED   ·   EJEMPLO CON UNA CUARTA SEÑA',[
+ ('Normalización','Conservar la media|y escala de r1',0),('Capas comunes','Proyección 138 → 16|convolución 16 → 16',1),('Salida 96 → 4','Copiar filas A, B y C|por nombre de glosa',3),('Nueva fila D','Inicializar pesos|y sesgo con semilla',2)]),
+ ('C   /   AJUSTAR Y REGISTRAR   ·   SIN MEZCLAR PARTICIPANTES ENTRE GRUPOS',[
+ ('24 para aprender','18 anteriores y 6 de D|AdamW reiniciado',1),('Tasas de ajuste','0,001 capas comunes|0,005 clasificador',3),('8 para validar','Conservar la época|de menor pérdida',0),('Guardar r2','ONNX y métricas|revisión y hash de r1',1)])],
+ 'El costo por época crece con el dataset. Medir tiempo y calidad frente a empezar desde cero.')
+
+triplet(-5,'F-regresiones','Cómo saber si se olvidó una seña',
+ 'Ejemplo sintético de la prueba de regresión. El total de aciertos puede ocultar una caída por clase.',[
+ ('A   /   EVALUAR   ·   MISMAS TOMAS DE PRUEBA PARA AMBAS REVISIONES',[
+ ('Separar clases','Señas conocidas A y B|seña nueva C aparte',1),('Modelo base','4 tomas conocidas|predice A o B',0),('Nuevo modelo','Las mismas 4 tomas|predice A, B o C',3),('Si predice C','Cuenta como error|en una toma A o B',2)]),
+ ('B   /   COMPARAR   ·   EJEMPLO DE UNA CAÍDA COMPENSADA',[
+ ('Seña A','2 de 2 → 1 de 2|pierde un acierto',4),('Seña B','1 de 2 → 2 de 2|gana un acierto',0),('Exactitud','3 de 4 → 3 de 4|cambio de 0 puntos',1),('Alerta por A','La mejora en B|no cancela la alerta',4)]),
+ ('C   /   REVISAR   ·   DECISIÓN HUMANA',[
+ ('Otras alertas','Caída de exactitud|o de F1 macro',4),('Clase nueva C','1 de 1 por separado|sin referencia previa',3),('Revisión','Verificar etiquetas|y diversidad de tomas',2),('Atención','El clasificador v4|sigue activo',0)])],
+ 'Una alerta pide revisión. Para decidir una publicación hacen falta datos externos y validación en LSB.')

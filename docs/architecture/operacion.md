@@ -36,7 +36,7 @@ Revisar primero el historial de [migraciones](../../supabase/migrations). En una
 
 La rama incremental añade [una migración v2](../../supabase/migrations/20261226042219_signalink_incremental_foundations.sql) y [pruebas separadas](incremental.md). La migración ya figura en el historial de QA. Aplicar una sola vez antes de desplegar clientes v2 en entornos nuevos. La PWA anterior puede leer v1. Evitar combinar clientes antiguos con nuevas descargas v2.
 
-La migración de la [cola de entrenamiento neuronal](entrenador.md) ya se aplicó a Supabase QA. La guía describe el proceso Python y cómo reproducir las pruebas con datos sintéticos.
+La migración de la [cola de entrenamiento neuronal](entrenador.md) ya se aplicó a Supabase QA. Para el [ajuste incremental](entrenador.md#ajuste-incremental) aplicar después, en orden, [pesos](../../supabase/migrations/20261226053411_signalink_training_incremental_weights.sql) y [validación](../../supabase/migrations/20261226053733_signalink_training_incremental_guard.sql). Ambas están en QA. Actualizar el proceso Python antes de habilitar el nuevo panel. Los procesos anteriores desconocen el origen de los pesos y sus informes incrementales se rechazan. La guía describe el proceso Python y cómo reproducir las pruebas con datos sintéticos.
 
 ## Verificar la rama
 

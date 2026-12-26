@@ -10,7 +10,7 @@ const temp=mkdtempSync(join(tmpdir(),"nn-panel-"));
 const folder=process.env.SIGNALINK_NEURAL_RESULTS;
 const metrics=folder?JSON.parse(readFileSync(join(folder,"metrics.json"),"utf8")):{
  accuracy:.75,macro_f1:.733,loss:.42,parity_max_abs:5e-7,
- labels:["A","B"],train:24,validation:8,test:8, best_epoch:2, f1_by_label:[.8,.667],
+ labels:["QA-A","QA-B"],train:24,validation:8,test:8, best_epoch:2, f1_by_label:[.8,.667],
  history:[{epoch:1,train_loss:.9,val_loss:.8},{epoch:2,train_loss:.4,val_loss:.42}]
 };
 const bytes=folder?readFileSync(join(folder,"model.onnx")):Buffer.from("fixture for the SHA-256 check only");
@@ -33,28 +33,42 @@ const samples=fixture??["train","validation","test"].flatMap(split=>Array.from({
  gloss:metrics.labels[i%metrics.labels.length],participant:split+"-"+i,split,region:"LP"
 })));
 const current={version:1,synthetic:true,samples};
+const next={...current,version:3,samples:[...samples,...["train","validation","test","test"].map((split,i)=>({
+ gloss:"QA-NUEVA",participant:"QA-N-"+split+i,split,region:"LP"
+}))]};
 const incomplete={version:2,synthetic:true,samples:samples.filter(r=>r.split!=="test")};
 const jobs=window.jobs=[];
 const make=epochs=>({id:"job"+jobs.length,synthetic:true,epochs,version:1,status:"queued",
  revision:jobs.length+1,created_at:new Date().toISOString()});
-window.finish=()=>Object.assign(jobs[0],{status:"succeeded",metrics,model_sha256:"${sha}"});
+window.finish=()=>Object.assign(jobs[0],{status:"succeeded",metrics:{...metrics,architecture:"temporal-conv-16/v1"},model_sha256:"${sha}"});
 export function createClient(){
  return {
   from(table){
    if(table==="studio_versions")return {select(){return this},is(){return this},
-    async order(){return {data:[{version:2},{version:1}]}}};
+    async order(){return {data:[{version:2},{version:1},{version:3}]}}};
    if(table!=="studio_nn_jobs")throw Error(table);
    const filter={};
    return {select(){return this},eq(k,v){filter[k]=v;return this},order(){return this},
+    lt(k,v){filter["lt_"+k]=v;return this},
+    async limit(n){
+     if(window.baseFailure)return {error:true};
+     const data=jobs.filter(j=>j.status===filter.status&&j.synthetic===filter.synthetic&&
+       j.version<filter.lt_version&&j.metrics?.architecture===filter["metrics->>architecture"]).slice(0,n);
+     return {data:structuredClone(data)};
+    },
     async range(start,end){
      const data=jobs.filter(j=>j.version===filter.version&&j.synthetic===filter.synthetic).slice(start,end+1);
      return {data:structuredClone(data)};
     }};
   },
   async rpc(name,params){
-   if(name==="studio_training_summary")return {data:params.p_version===1?current:incomplete};
+   if(name==="studio_training_summary")return {data:params.p_version===1?current:params.p_version===3?next:incomplete};
    if(name==="studio_nn_enqueue"&&params.p_version===1){
     jobs.unshift(make(params.p_epochs));
+    return {data:jobs[0].id};
+   }
+   if(name==="studio_nn_enqueue_incremental"&&params.p_version===3&&params.p_parent_id==="job1"&&params.p_epochs===10){
+    jobs.unshift({...make(params.p_epochs),version:3,parent_id:params.p_parent_id});
     return {data:jobs[0].id};
    }
    if(name==="studio_nn_cancel"&&params.p_id===jobs[0].id){jobs[0].status="cancelled";return {}}
@@ -136,12 +150,78 @@ try{
   await history.selectOption("job0");
   assert.equal(await download.count(),0);
   await history.selectOption("job1");
-  await page.evaluate(()=>{window.jobs[0].status="withdrawn"});
+  if(!folder){
+   const base=page.getByLabel("Pesos iniciales",{exact:true});
+   assert.equal(await base.locator("option").count(),1);
+   await page.getByLabel("Dataset").selectOption("3");
+   await base.selectOption("job1");
+   assert.equal(await base.locator("option").count(),2);
+   await page.getByText(/Entrenamiento incremental/).waitFor();
+   await queue.click();
+   await cancel.waitFor();
+   const comparison=page.getByTestId("nn-comparison");
+   const regression=page.getByTestId("nn-regression");
+   const newClasses=page.getByTestId("nn-new-classes");
+   await page.evaluate(sha=>{
+    // Synthetic edge case: unchanged averages hide one sign with fewer hits.
+    const previous=window.jobs[1].metrics;
+    const stats={accuracy:.75,macro_f1:.733};
+    const rows=[{label:"QA-A",n:4,before:4,after:2},{label:"QA-B",n:4,before:2,after:4}];
+    Object.assign(window.jobs[0],{status:"succeeded",model_sha256:sha,metrics:{
+     ...previous,parent_revision:2,parent_sha256:sha,train:25,validation:9,test:10,accuracy:.70,macro_f1:.674,labels:["QA-A","QA-B","QA-NUEVA"],f1_by_label:[],
+     comparison:{samples:8,before:{...stats},after:{...stats},classes:rows,
+      regressions:["QA-A"],regressed:true,new_classes:[{label:"QA-NUEVA",n:2,correct:1}]}
+    }});
+   },sha);
+   await refresh.click();
+   await regression.waitFor();
+   assert.match(await regression.innerText(),/Señas con menos aciertos: 1/);
+   assert.match(await comparison.getByRole("row",{name:/QA-A/}).innerText(),/4\/4\s+2\/4\s+-50 pp/);
+   assert.match(await newClasses.innerText(),/QA-NUEVA\s+1\/2\s+50/);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(process.env.SIGNALINK_CAPTURE==="1")await page.screenshot({path:"neural-regression-"+width+".png",fullPage:true});
+   const incremental=JSON.parse(await file(btn("Etiquetas y métricas JSON")));
+   assert.equal(incremental.parent_id,"job1");
+   assert.equal(incremental.metrics.parent_revision,2);
+   assert.equal(incremental.metrics.parent_sha256,sha);
+   await page.evaluate(()=>{
+    const c=window.jobs[0].metrics.comparison;
+    c.regressions=[];c.regressed=false;c.classes[0].after=4;c.classes[1].after=2;c.after.macro_f1=.5;
+   });
+   await refresh.click();
+   await page.getByText(/Bajó el F1 macro/).waitFor();
+   await page.evaluate(()=>{window.jobs[0].metrics.comparison.after.macro_f1=.733});
+   await refresh.click();
+   await page.getByText(/Sin regresiones/).waitFor();
+   assert.equal(await regression.count(),0);
+   await page.evaluate(()=>{
+    const m=window.jobs[0].metrics;
+    m.comparison.new_classes=[];m.labels.pop();m.test=8;
+   });
+   await refresh.click();
+   await page.getByText(/Sin regresiones/).waitFor();
+   assert.equal(await newClasses.count(),0);
+   await page.evaluate(()=>{window.jobs[0].metrics.comparison.samples=0;window.baseFailure=true});
+   await refresh.click();
+   await page.getByText(/Comparación incompleta/).waitFor();
+   await page.getByText(/No se pudieron consultar las revisiones/).waitFor();
+   assert.ok(await queue.isDisabled());
+   await page.evaluate(()=>{window.baseFailure=false;window.jobs[1].status="withdrawn"});
+   await refresh.click();
+   await page.getByText(/La revisión base ya no/).waitFor();
+   assert.ok(await queue.isDisabled());
+   await base.selectOption("");
+   assert.ok(await queue.isEnabled());
+   await page.getByLabel("Dataset").selectOption("1");
+   await history.selectOption("job1");
+  }else{
+   await page.evaluate(()=>{window.jobs[0].status="withdrawn"});
+  }
   await refresh.click();
   await page.getByText(/Este resultado fue retirado/).waitFor();
   assert.equal(await download.count(),0);
   assert.deepEqual(errors,[]);
   await page.close();
-  console.log({width,sha,realFile:Boolean(folder),result:"OK · grupos, épocas, cola, cancelación, métricas, descarga, SHA, historial, retiro"});
+  console.log({width,sha,realFile:Boolean(folder),result:"OK · grupos, épocas, cola, cancelación, métricas, descarga, SHA, historial, retiro"+(folder?"":", base, regresiones, señas nuevas, comparación incompleta")});
  }
 }finally{await browser.close();rmSync(temp,{recursive:true,force:true})}

@@ -14,7 +14,7 @@
 <text x="172.125" y="290" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">sin cruzar personas</text>
 <rect x="333.25" y="206" width="248.25" height="109" rx="12" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
 <text x="457.375" y="238" font-size="19" font-weight="700" fill="#315eaa" text-anchor="middle">Red neuronal</text>
-<text x="457.375" y="266" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Elegir 1 a 30 épocas</text>
+<text x="457.375" y="266" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Elegir pesos y épocas</text>
 <text x="457.375" y="290" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">y poner en cola</text>
 <path d="M301.25,261 L328.25,261" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="618.5" y="206" width="248.25" height="109" rx="12" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
@@ -69,5 +69,5 @@
 <path d="M871.75,631 L898.75,631" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="42" y="733" width="1116" height="61" rx="12" fill="#152f46" stroke="none" stroke-width="1.5"/>
 <text x="63" y="770" font-size="15" font-weight="700" fill="#8fe4cf" text-anchor="start">PARA REVISAR</text>
-<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">Al retirar el dataset se purgan los pesos del servidor. Las descargas previas requieren seguimiento.</text>
+<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">Retirar los datos purga la revisión y sus derivadas. Rastrear las descargas previas.</text>
 </svg>

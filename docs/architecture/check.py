@@ -68,6 +68,10 @@ def main():
     for key in buckets:
         if f"(figures/{key}.svg)" not in guide:
             raise SystemExit(f"Falta diagrama {key} en la guía.")
+    for name in ("A-incremental", "B-aprendizaje", "C-entrenador", "D-red-temporal",
+                 "E-pesos", "F-regresiones"):
+        if f"(figures/{name}.svg)" not in guide:
+            raise SystemExit(f"Falta anexo {name} en la guía.")
     for doc in (HERE / "README.md", HERE / "operacion.md", HERE / "incremental.md", HERE / "entrenador.md"):
         for link in re.findall(r"\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
             target = unquote(link.split("#")[0])
@@ -83,7 +87,7 @@ def main():
     changed = [k for k in sorted(set(current) | set(expected)) if expected.get(k) != current.get(k)]
     if changed:
         raise SystemExit("Revisar estos diagramas y sus dependencias → " + ", ".join(changed))
-    print("Seis diagramas, cuatro anexos, enlaces y huellas de Git verificados.")
+    print("Seis diagramas, seis anexos, enlaces y huellas de Git verificados.")
 
 
 if __name__ == "__main__":

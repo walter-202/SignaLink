@@ -59,8 +59,8 @@
 <path d="M301.25,631 L328.25,631" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="618.5" y="576" width="248.25" height="109" rx="12" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
 <text x="742.625" y="608" font-size="19" font-weight="700" fill="#315eaa" text-anchor="middle">Comparar</text>
-<text x="742.625" y="636" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">WASM y WebGPU</text>
-<text x="742.625" y="660" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">calidad por seña</text>
+<text x="742.625" y="636" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Mismas tomas</text>
+<text x="742.625" y="660" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">cambio por seña</text>
 <path d="M586.5,631 L613.5,631" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="903.75" y="576" width="248.25" height="109" rx="12" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
 <text x="1027.875" y="608" font-size="19" font-weight="700" fill="#a55712" text-anchor="middle">Aprobación</text>

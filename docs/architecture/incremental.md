@@ -53,7 +53,7 @@ En Laboratorio → Entrenamiento → Aprendizaje, selecciona el dataset actual, 
 - Cada toma de entrenamiento aporta un vector de 276 valores. Se reconstruye el centroide anterior en memoria y se combina con el bloque nuevo según el tamaño de cada grupo. Por ejemplo, 40 tomas antiguas y 10 nuevas pesan 80 % y 20 %. No se guarda ningún peso entrenado en la PWA.
 - La evaluación usa validación. La comparación entre versiones solo cuenta aciertos sobre las mismas tomas comunes de clases entrenadas en ambas. Un descenso de un acierto ya dispara una alerta. **No es una prueba de significación estadística.** Cuando faltan datos se muestra un guion. Los datos de prueba se excluyen del aprendizaje y del cálculo de prioridades.
 - Se priorizan caídas, glosas sin entrenamiento, confusiones, diversidad de participantes, tomas faltantes y ausencia de validación. Las glosas ausentes de todo el conjunto requieren un catálogo objetivo. La diversidad mínima de dos personas es una regla operativa. La cifra no garantiza representatividad.
-- El algoritmo consume datos ya etiquetados y señala qué revisar. Quedan pendientes la selección por incertidumbre sobre vídeo nuevo, la reutilización de pesos neuronales, la publicación de modelos y el retorno a pesos previos. Seleccionar un dataset anterior solo cambia la evaluación del laboratorio.
+- El algoritmo consume datos ya etiquetados y señala qué revisar. La pestaña Red neuronal ya permite [reutilizar pesos y comprobar regresiones](entrenador.md#ajuste-incremental). Quedan pendientes la selección por incertidumbre sobre vídeo nuevo, la publicación de modelos y el retorno a pesos previos. Seleccionar un dataset anterior solo cambia la evaluación del laboratorio.
 
 ### Reproducir estas pruebas
 

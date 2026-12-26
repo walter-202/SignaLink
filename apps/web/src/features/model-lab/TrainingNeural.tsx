@@ -5,7 +5,14 @@ import {createClient} from "@/lib/supabase/client";
 import "./training-neural.css";
 
 type Dataset = {version:number; synthetic:boolean; samples:{gloss:string;participant:string;split:string}[]};
+type Comparison = {
+ samples:number; before:{accuracy:number;macro_f1:number}; after:{accuracy:number;macro_f1:number};
+ classes:{label:string;n:number;before:number;after:number}[];
+ new_classes:{label:string;n:number;correct:number}[];
+ regressed:boolean; regressions:string[];
+};
 type Metrics = {
+ comparison?:Comparison; parent_revision?:number; parent_sha256?:string;
  history?:{epoch:number;train_loss:number;val_loss:number}[];
  best_epoch?:number; f1_by_label?:number[];
  accuracy:number; macro_f1:number; loss:number; parity_max_abs:number;
@@ -18,8 +25,11 @@ const states = {
 type Job = {
  id:string; version:number; revision:number; synthetic:boolean; epochs:number;
  status:keyof typeof states; created_at:string; metrics:Metrics|null;
- model_sha256:string|null; error:string|null;
+ model_sha256:string|null; error:string|null; parent_id:string|null;
 };
+
+type Parent = Pick<Job,"id"|"version"|"revision">;
+const architecture="temporal-conv-16/v1";
 
 function readiness(data:Dataset) {
  const owners=new Map<string,string>(), labels=new Map<string,Set<string>>();
@@ -62,7 +72,7 @@ async function verifiedModel(job:Job) {
 
 function metadata(job:Job){
  const doc={
-  dataset:job.version,revision:job.revision,synthetic:job.synthetic,epochs:job.epochs,
+  dataset:job.version,parent_id:job.parent_id,revision:job.revision,synthetic:job.synthetic,epochs:job.epochs,
   created_at:job.created_at,sha256:job.model_sha256,labels:job.metrics?.labels,
   input:{name:"input",shape:[1,30,138],dtype:"float32"},output:"logits",metrics:job.metrics
  };
@@ -70,6 +80,65 @@ function metadata(job:Job){
 }
 
 const pct=(v:number)=>v.toLocaleString("es-BO",{style:"percent",maximumFractionDigits:1});
+const count=(v:number,n:number)=>Number.isSafeInteger(v)&&v>=0&&v<=n;
+const rate=(v:number)=>Number.isFinite(v)&&v>=0&&v<=1;
+function validComparison(c:Comparison,m:Metrics){
+ if(!Number.isSafeInteger(c.samples)||c.samples<=0||
+   ![c.before,c.after].every(s=>s&&rate(s.accuracy)&&rate(s.macro_f1))||
+   !Array.isArray(c.classes)||!Array.isArray(c.new_classes)||!Array.isArray(c.regressions)||
+   typeof c.regressed!=="boolean"||!Array.isArray(m.labels))return false;
+ const all=[...c.classes,...c.new_classes];
+ return all.length===m.labels.length&&new Set(all.map(r=>r?.label)).size===all.length&&
+   all.every(r=>typeof r?.label==="string"&&m.labels.includes(r.label)&&count(r.n,m.test)&&r.n>0)&&
+   c.classes.every(r=>count(r.before,r.n)&&count(r.after,r.n))&&
+   c.new_classes.every(r=>count(r.correct,r.n))&&
+   c.classes.reduce((s,r)=>s+r.n,0)===c.samples&&all.reduce((s,r)=>s+r.n,0)===m.test;
+}
+
+function Change({value}:{value:number}){
+ const delta=(value*100).toLocaleString("es-BO",{maximumFractionDigits:2,signDisplay:"exceptZero"});
+ return <strong className={value<0?"nn-drop":""}>{value!==0&&Math.abs(value)<.00005?(value<0?"−<0,01":"+<0,01"):delta} pp</strong>;
+}
+
+function ComparisonPanel({m,revision}:{m:Metrics;revision:number}){
+ const c=m.comparison;
+ if(!c||!validComparison(c,m)||!Number.isSafeInteger(m.parent_revision))
+  return <p role="alert">Comparación incompleta. No se puede descartar una regresión.</p>;
+ const acc=c.after.accuracy-c.before.accuracy;
+ const f1=c.after.macro_f1-c.before.macro_f1;
+ const drops=c.classes.filter(r=>r.after<r.before).length;
+ const regressed=c.regressed||c.regressions.length>0||acc<0||f1<0||drops>0;
+ return <section className="nn-compare" data-testid="nn-comparison">
+  <h3>Comparación · r{m.parent_revision} → r{revision}</h3>
+  <p>Ambas revisiones se evaluaron con las mismas {c.samples} muestras de señas conocidas. El cambio se mide en puntos porcentuales (pp).</p>
+  {regressed?<p className="nn-flag" role="alert" data-testid="nn-regression">
+    <b>Regresión detectada.</b> {acc<0&&"Bajó la exactitud. "}{f1<0&&"Bajó el F1 macro. "}
+    {drops>0&&"Señas con menos aciertos: "+drops+". "}Revisa el resultado antes de usarlo.
+   </p>:<p className="nn-clear">Sin regresiones en las muestras comparadas.</p>}
+  <table aria-label="Cambios en las señas conocidas">
+   <thead><tr><th scope="col">Métrica</th><th scope="col">Base</th><th scope="col">Nueva</th><th scope="col">Cambio</th></tr></thead>
+   <tbody>
+    <tr><th scope="row">Exactitud</th><td>{pct(c.before.accuracy)}</td><td>{pct(c.after.accuracy)}</td><td><Change value={acc}/></td></tr>
+    <tr><th scope="row">F1 macro</th><td>{pct(c.before.macro_f1)}</td><td>{pct(c.after.macro_f1)}</td><td><Change value={f1}/></td></tr>
+   </tbody>
+   <tbody>
+    <tr><th scope="rowgroup" colSpan={4}>Aciertos por seña</th></tr>
+    {[...c.classes].sort((a,b)=>(a.after-a.before)/a.n-(b.after-b.before)/b.n).map(r=>
+     <tr key={r.label} className={r.after<r.before?"nn-drop":""}>
+      <th scope="row">{r.label}</th><td>{r.before}/{r.n}</td><td>{r.after}/{r.n}</td><td><Change value={(r.after-r.before)/r.n}/></td>
+     </tr>)}
+   </tbody>
+  </table>
+  {c.new_classes.length>0&&<table data-testid="nn-new-classes">
+   <caption>Señas nuevas · sin referencia previa</caption>
+   <thead><tr><th scope="col">Seña</th><th scope="col">Aciertos</th><th scope="col">Exactitud</th></tr></thead>
+   <tbody>{c.new_classes.map(r=><tr key={r.label}>
+    <th scope="row">{r.label}</th><td>{r.correct}/{r.n}</td><td>{pct(r.correct/r.n)}</td>
+   </tr>)}</tbody>
+  </table>}
+ </section>;
+}
+
 function Curve({m}:{m:Metrics}){
  const rows=m.history;
  if(!Array.isArray(rows)||rows.length<2||rows.length>30||
@@ -107,6 +176,9 @@ function Measurements({m}:{m:Metrics}){
 const pageSize=10;
 export default function TrainingNeural({data}:{data:Dataset}){
  const [epochs,setEpochs]=useState("10");
+ const [parents,setParents]=useState<Parent[]>([]);
+ const [parentId,setParentId]=useState("");
+ const [parentError,setParentError]=useState(false);
  const [jobs,setJobs]=useState<Job[]>([]);
  const [cursor,go]=useState({page:0});
  const [selected,choose]=useState("");
@@ -126,13 +198,21 @@ export default function TrainingNeural({data}:{data:Dataset}){
   async function read(){
    load(true);warn("");setReady(false);
    try{
-    const res=await createClient().from("studio_nn_jobs")
-      .select("id,version,revision,synthetic,epochs,status,created_at,metrics,model_sha256,error")
+    const db=createClient();
+    const [res,bases]=await Promise.all([
+     db.from("studio_nn_jobs")
+      .select("id,version,revision,synthetic,epochs,status,created_at,metrics,model_sha256,error,parent_id")
       .eq("version",data.version).eq("synthetic",data.synthetic)
-      .order("revision",{ascending:false}).range(page*pageSize,(page+1)*pageSize);
+      .order("revision",{ascending:false}).range(page*pageSize,(page+1)*pageSize),
+     db.from("studio_nn_jobs").select("id,version,revision")
+      .eq("synthetic",data.synthetic).eq("status","succeeded").lt("version",data.version)
+      .eq("metrics->>architecture",architecture).order("revision",{ascending:false}).limit(100)
+    ]);
     if(res.error||!res.data)throw Error();
     if(!current)return;
     const rows=res.data as Job[];
+    setParents(bases.error?[]:bases.data??[]);
+    setParentError(!!bases.error);
     setJobs(rows);setReady(true);
     choose(id=>rows.slice(0,pageSize).some(j=>j.id===id)?id:rows[0]?.id??"");
    }catch{
@@ -148,6 +228,8 @@ export default function TrainingNeural({data}:{data:Dataset}){
  const reason=readiness(data);
  const valid=Number.isInteger(+epochs)&&+epochs>=1&&+epochs<=30;
  const disabled=busy||loading;
+ const missingParent=!!parentId&&!parents.some(p=>p.id===parentId);
+ const blocked=disabled||!ready||!!reason||!valid||active||page>0||missingParent;
  function refresh(next=page){load(true);tell("");go({page:next})}
  async function action(kind:"queue"|"cancel"|"download"){
   if(disabled||!ready)return;
@@ -158,12 +240,13 @@ export default function TrainingNeural({data}:{data:Dataset}){
     if(live.current){save(blob,filename(job)+".onnx");tell("ONNX verificado con SHA-256.")}
     return;
    }
-   if(kind==="queue"&&(reason||!valid||active||page>0))return;
+   if(kind==="queue"&&blocked)return;
    if(kind==="cancel"&&!job)return;
    const db=createClient();
-   const result=kind==="queue"
-    ?await db.rpc("studio_nn_enqueue",{p_version:data.version,p_epochs:+epochs})
-    :await db.rpc("studio_nn_cancel",{p_id:job?.id});
+   const args={p_version:data.version,p_epochs:+epochs};
+   const result=kind==="cancel"?await db.rpc("studio_nn_cancel",{p_id:job?.id})
+    :parentId?await db.rpc("studio_nn_enqueue_incremental",{...args,p_parent_id:parentId})
+    :await db.rpc("studio_nn_enqueue",args);
    if(result.error)throw Error();
    if(live.current){
     if(kind==="queue")choose(result.data);
@@ -171,6 +254,7 @@ export default function TrainingNeural({data}:{data:Dataset}){
    }
   }catch{
    if(live.current)warn(kind==="download"?"No se pudo verificar el ONNX. Se bloqueó la descarga.":
+    kind==="queue"&&parentId?"No se pudo iniciar el entrenamiento incremental. Actualiza las revisiones y comprueba que el dataset incluya las señas de la base y mantenga la separación de participantes.":
     "Actualiza el historial antes de reintentar. Revisa los permisos y si ya hay un trabajo activo en otra versión.");
   }finally{if(live.current)lock(false)}
  }
@@ -181,14 +265,26 @@ export default function TrainingNeural({data}:{data:Dataset}){
    <button disabled={disabled} onClick={()=>refresh()}><RefreshCw size={15}/> Actualizar trabajos</button>
   </div>
   {data.synthetic&&<p className="nn-sim">Simulación de QA · Datos sintéticos. Los resultados no miden la precisión de LSB real.</p>}
+  <p>El entrenamiento se ejecuta fuera del navegador. Actualiza para ver el progreso. El modelo de Atención sigue igual.</p>
   <div className="nn-form">
-   <p>El proceso externo de CPU toma los trabajos de la cola. Actualiza para consultar su estado. El modelo de Atención sigue igual.</p>
+   <label className="nn-base">Pesos iniciales
+    <select aria-label="Pesos iniciales" disabled={disabled||!ready} value={parentId} onChange={e=>{setParentId(e.target.value);warn("");tell("")}}>
+     <option value="">Desde cero</option>
+     {missingParent&&<option disabled value={parentId}>Base no disponible</option>}
+     {parents.map(p=><option key={p.id} value={p.id}>Revisión {p.revision} · Dataset v{p.version}</option>)}
+    </select>
+   </label>
    <label>Épocas
     <input type="number" min={1} max={30} step={1} disabled={disabled} value={epochs}
       aria-invalid={!valid} onChange={e=>setEpochs(e.target.value)}/>
    </label>
-   <button className="primary" disabled={disabled||!ready||!!reason||!valid||active||page>0} onClick={()=>action("queue")}>Poner en cola</button>
+   <button className="primary" disabled={blocked} onClick={()=>action("queue")}>Poner en cola</button>
   </div>
+  {ready&&(parentError?<p role="alert">No se pudieron consultar las revisiones base. Actualiza los trabajos.</p>:
+   missingParent?<p role="alert">La revisión base ya no está disponible. Elige otra opción.</p>:
+   parentId?<p>Entrenamiento incremental · Incluye las señas anteriores y las nuevas. Cada participante debe seguir en su grupo original.</p>:
+   !parents.length?<p>Para reutilizar pesos necesitas una revisión compatible de un dataset anterior.</p>:
+   parents.length===100?<p>Se muestran las 100 revisiones base más recientes.</p>:null)}
   {reason&&<p>{reason}</p>}
   {!valid&&<p role="alert">Elige un número entero de 1 a 30.</p>}
   {page>0&&<button disabled={disabled} onClick={()=>refresh(0)}>Volver a los últimos trabajos</button>}
@@ -208,13 +304,16 @@ export default function TrainingNeural({data}:{data:Dataset}){
    {job.status==="failed"&&<p role="alert">Falló el trabajo. {job.error||"Revisa los datos y el proceso de entrenamiento."}</p>}
    {job.status==="withdrawn"&&<p>Este resultado fue retirado. La descarga ya no está disponible.</p>}
    {job.status==="succeeded"&&job.metrics&&job.model_sha256&&<>
+    {(job.parent_id||job.metrics.comparison)&&<ComparisonPanel m={job.metrics} revision={job.revision}/>}
+    {job.parent_id&&<h3>Resultado global · todas las señas</h3>}
     <Measurements m={job.metrics}/>
     <div className="nn-export">
      <button disabled={disabled} onClick={()=>action("download")}><Download size={16}/> Descargar ONNX</button>
      <button disabled={disabled} onClick={()=>metadata(job)}>Etiquetas y métricas JSON</button>
     </div>
     <details><summary>Ver SHA-256 y orden de las {job.metrics.labels.length} etiquetas</summary>
-     <code>{job.model_sha256}</code><ol start={0}>{job.metrics.labels.map((label,i)=><li key={i}>{label}{Array.isArray(job.metrics?.f1_by_label)&&Number.isFinite(job.metrics.f1_by_label[i])&&" · F1 "+pct(job.metrics.f1_by_label[i])}</li>)}</ol>
+     <code>{job.model_sha256}</code>
+     {typeof job.metrics.parent_sha256==="string"&&<>SHA-256 de la base<code>{job.metrics.parent_sha256}</code></>}<ol start={0}>{job.metrics.labels.map((label,i)=><li key={i}>{label}{Array.isArray(job.metrics?.f1_by_label)&&Number.isFinite(job.metrics.f1_by_label[i])&&" · F1 "+pct(job.metrics.f1_by_label[i])}</li>)}</ol>
     </details>
    </>}
   </>}

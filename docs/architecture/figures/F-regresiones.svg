@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="DejaVu Sans, sans-serif" role="img">
+<title>Cómo saber si se olvidó una seña</title><desc>Ejemplo sintético de la prueba de regresión. El total de aciertos puede ocultar una caída por clase.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#456176"/></marker></defs>
+<rect x="0" y="0" width="1200" height="820" rx="0" fill="#fcfdfd" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1200" height="8" rx="0" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="45" y="49" font-size="15" font-weight="700" fill="#08766f" text-anchor="start">SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA</text>
+<text x="1153" y="49" font-size="16" font-weight="700" fill="#456176" text-anchor="end">ANEXO  F</text>
+<text x="43" y="101" font-size="37" font-weight="700" fill="#142f47" text-anchor="start">Cómo saber si se olvidó una seña</text>
+<text x="45" y="138" font-size="19" font-weight="400" fill="#456176" text-anchor="start">Ejemplo sintético de la prueba de regresión. El total de aciertos puede ocultar una caída por clase.</text>
+<text x="46" y="191" font-size="16" font-weight="700" fill="#456176" text-anchor="start">A   /   EVALUAR   ·   MISMAS TOMAS DE PRUEBA PARA AMBAS REVISIONES</text>
+<rect x="48.0" y="206" width="248.25" height="109" rx="12" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
+<text x="172.125" y="238" font-size="19" font-weight="700" fill="#315eaa" text-anchor="middle">Separar clases</text>
+<text x="172.125" y="266" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Señas conocidas A y B</text>
+<text x="172.125" y="290" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">seña nueva C aparte</text>
+<rect x="333.25" y="206" width="248.25" height="109" rx="12" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
+<text x="457.375" y="238" font-size="19" font-weight="700" fill="#08766f" text-anchor="middle">Modelo base</text>
+<text x="457.375" y="266" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">4 tomas conocidas</text>
+<text x="457.375" y="290" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">predice A o B</text>
+<path d="M301.25,261 L328.25,261" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="618.5" y="206" width="248.25" height="109" rx="12" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
+<text x="742.625" y="238" font-size="19" font-weight="700" fill="#7444a0" text-anchor="middle">Nuevo modelo</text>
+<text x="742.625" y="266" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Las mismas 4 tomas</text>
+<text x="742.625" y="290" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">predice A, B o C</text>
+<path d="M586.5,261 L613.5,261" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="903.75" y="206" width="248.25" height="109" rx="12" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
+<text x="1027.875" y="238" font-size="19" font-weight="700" fill="#a55712" text-anchor="middle">Si predice C</text>
+<text x="1027.875" y="266" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Cuenta como error</text>
+<text x="1027.875" y="290" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">en una toma A o B</text>
+<path d="M871.75,261 L898.75,261" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="46" y="376" font-size="16" font-weight="700" fill="#456176" text-anchor="start">B   /   COMPARAR   ·   EJEMPLO DE UNA CAÍDA COMPENSADA</text>
+<rect x="48.0" y="391" width="248.25" height="109" rx="12" fill="#ffebef" stroke="#a63d50" stroke-width="1.5"/>
+<text x="172.125" y="423" font-size="19" font-weight="700" fill="#a63d50" text-anchor="middle">Seña A</text>
+<text x="172.125" y="451" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">2 de 2 → 1 de 2</text>
+<text x="172.125" y="475" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">pierde un acierto</text>
+<rect x="333.25" y="391" width="248.25" height="109" rx="12" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
+<text x="457.375" y="423" font-size="19" font-weight="700" fill="#08766f" text-anchor="middle">Seña B</text>
+<text x="457.375" y="451" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">1 de 2 → 2 de 2</text>
+<text x="457.375" y="475" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">gana un acierto</text>
+<path d="M301.25,446 L328.25,446" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="618.5" y="391" width="248.25" height="109" rx="12" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
+<text x="742.625" y="423" font-size="19" font-weight="700" fill="#315eaa" text-anchor="middle">Exactitud</text>
+<text x="742.625" y="451" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">3 de 4 → 3 de 4</text>
+<text x="742.625" y="475" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">cambio de 0 puntos</text>
+<path d="M586.5,446 L613.5,446" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="903.75" y="391" width="248.25" height="109" rx="12" fill="#ffebef" stroke="#a63d50" stroke-width="1.5"/>
+<text x="1027.875" y="423" font-size="19" font-weight="700" fill="#a63d50" text-anchor="middle">Alerta por A</text>
+<text x="1027.875" y="451" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">La mejora en B</text>
+<text x="1027.875" y="475" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">no cancela la alerta</text>
+<path d="M871.75,446 L898.75,446" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="46" y="561" font-size="16" font-weight="700" fill="#456176" text-anchor="start">C   /   REVISAR   ·   DECISIÓN HUMANA</text>
+<rect x="48.0" y="576" width="248.25" height="109" rx="12" fill="#ffebef" stroke="#a63d50" stroke-width="1.5"/>
+<text x="172.125" y="608" font-size="19" font-weight="700" fill="#a63d50" text-anchor="middle">Otras alertas</text>
+<text x="172.125" y="636" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Caída de exactitud</text>
+<text x="172.125" y="660" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">o de F1 macro</text>
+<rect x="333.25" y="576" width="248.25" height="109" rx="12" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
+<text x="457.375" y="608" font-size="19" font-weight="700" fill="#7444a0" text-anchor="middle">Clase nueva C</text>
+<text x="457.375" y="636" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">1 de 1 por separado</text>
+<text x="457.375" y="660" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">sin referencia previa</text>
+<path d="M301.25,631 L328.25,631" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="618.5" y="576" width="248.25" height="109" rx="12" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
+<text x="742.625" y="608" font-size="19" font-weight="700" fill="#a55712" text-anchor="middle">Revisión</text>
+<text x="742.625" y="636" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Verificar etiquetas</text>
+<text x="742.625" y="660" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">y diversidad de tomas</text>
+<path d="M586.5,631 L613.5,631" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="903.75" y="576" width="248.25" height="109" rx="12" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
+<text x="1027.875" y="608" font-size="19" font-weight="700" fill="#08766f" text-anchor="middle">Atención</text>
+<text x="1027.875" y="636" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">El clasificador v4</text>
+<text x="1027.875" y="660" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">sigue activo</text>
+<path d="M871.75,631 L898.75,631" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="42" y="733" width="1116" height="61" rx="12" fill="#152f46" stroke="none" stroke-width="1.5"/>
+<text x="63" y="770" font-size="15" font-weight="700" fill="#8fe4cf" text-anchor="start">PARA REVISAR</text>
+<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">Una alerta pide revisión. Para decidir una publicación hacen falta datos externos y validación en LSB.</text>
+</svg>

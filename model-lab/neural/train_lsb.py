@@ -114,7 +114,83 @@ def export_checked(net, examples, reference):
     return payload, worst
 
 
-def train(rows, epochs, *, version, synthetic, pulse=lambda: None):
+ARCH = "temporal-conv-16/v1"
+
+
+def restore_parent(parent, net, labels, version, synthetic):
+    """Read data tensors only. Never execute a downloaded graph or deserialize pickle."""
+    payload, meta = parent
+    old = meta["labels"]
+    require(meta["architecture"] == ARCH and meta["input"] == [1, 30, 138]
+            and meta["opset"] == 17 and meta["synthetic"] is synthetic
+            and 0 < meta["dataset"] < version and type(meta["revision"]) is int
+            and meta["revision"] > 0, "Origen incompatible")
+    require(isinstance(old, list) and 2 <= len(old) <= len(labels)
+            and old == sorted(set(old)) and set(old) <= set(labels), "Glosas incompatibles")
+    require(0 < len(payload) <= 4194304 and hashlib.sha256(payload).hexdigest() == meta["sha256"],
+            "Hash ONNX incorrecto")
+    graph = onnx.load_from_string(payload).graph
+    base = TemporalNet(net.mean.view(1, 1, -1), len(old))
+    state = base.state_dict()
+    require(not graph.sparse_initializer and len(graph.initializer) == len(state),
+            "Número de tensores incompatible")
+    taken = set()
+    for tensor in graph.initializer:
+        # PyTorch exports the first Linear as a MatMul with transposed weights.
+        transpose = re.fullmatch(r"onnx::MatMul_\d+", tensor.name) is not None
+        name = "project.weight" if transpose else tensor.name
+        require(name in state and name not in taken and not tensor.external_data
+                and tensor.data_location == onnx.TensorProto.DEFAULT
+                and tensor.data_type == onnx.TensorProto.FLOAT
+                and len(tensor.raw_data) == state[name].numel()*4, "Tensor ONNX incompatible")
+        value = torch.from_numpy(np.frombuffer(tensor.raw_data, dtype="<f4").copy())
+        shape = tuple(reversed(tensor.dims)) if transpose else tuple(tensor.dims)
+        require(shape == tuple(state[name].shape) and torch.isfinite(value).all()
+                and (name != "scale" or value.min() >= 0.001), "Valores ONNX inválidos")
+        state[name] = value.reshape(tuple(tensor.dims)).T if transpose else value.reshape(shape)
+        taken.add(name)
+    base.load_state_dict(state)
+    # Keep the parent's normalizer. A new sorted gloss can shift every classifier row.
+    indexes = [labels.index(label) for label in old]
+    expanded = net.state_dict()
+    for name, value in state.items():
+        if name.startswith("temporal.4."):
+            expanded[name][indexes] = value
+        else:
+            expanded[name] = value
+    net.load_state_dict(expanded)
+    return base.eval(), torch.tensor(indexes)
+
+
+def comparison(labels, ref_ids, truth, before, after):
+    """before is already mapped into the child's vocabulary, including shifted IDs."""
+    known = torch.isin(truth, ref_ids)
+    common = truth[known]
+    previous, current = before[known], after[known]
+    records, additions, losses = [], [], []
+    for i, label in enumerate(labels):
+        actual = truth == i
+        n = int(actual.sum())
+        hits = int((actual & (after == i)).sum())
+        if i not in ref_ids:
+            additions.append(dict(label=label, n=n, correct=hits))
+            continue
+        prior = int((actual & (before == i)).sum())
+        records.append(dict(label=label, n=n, before=prior, after=hits))
+        if hits < prior:
+            losses.append(label)
+
+    def evaluate(guess):
+        f1 = [2*int(((common == i) & (guess == i)).sum()) /
+              (int((common == i).sum()) + int((guess == i).sum())) for i in ref_ids.tolist()]
+        return dict(accuracy=int((guess == common).sum())/len(common), macro_f1=sum(f1)/len(f1))
+
+    a, b = evaluate(previous), evaluate(current)
+    return dict(samples=len(common), before=a, after=b, classes=records, new_classes=additions,
+                regressions=losses, regressed=bool(losses) or any(b[k]+1e-12 < a[k] for k in a))
+
+
+def train(rows, epochs, *, version, synthetic, pulse=lambda: None, parent=None):
     require(type(epochs) is int and 1 <= epochs <= 30, "Épocas inválidas")
     torch.set_num_threads(2)
     torch.manual_seed(SEED)
@@ -123,7 +199,15 @@ def train(rows, epochs, *, version, synthetic, pulse=lambda: None):
     train_x, train_y = splits["train"]
     val_x, val_y = splits["validation"]
     net = TemporalNet(train_x, len(labels))
-    optimizer = torch.optim.AdamW(net.parameters(), lr=0.005)
+    if parent is None:
+        optimizer = torch.optim.AdamW(net.parameters(), lr=0.005)
+    else:
+        base, ref_ids = restore_parent(parent, net, labels, version, synthetic)
+        # Rehearse all original training examples, adapting shared layers more slowly.
+        optimizer = torch.optim.AdamW([
+            {"params": list(net.project.parameters()) + list(net.temporal[0].parameters()), "lr": 0.001},
+            {"params": net.temporal[4].parameters(), "lr": 0.005},
+        ])
     loss_fn = nn.CrossEntropyLoss()
     best, weights, history = float("inf"), None, []
     for epoch in range(1, epochs+1):
@@ -159,7 +243,7 @@ def train(rows, epochs, *, version, synthetic, pulse=lambda: None):
         scores.append(2*int((actual & guessed).sum()) / (int(actual.sum()) + int(guessed.sum())))
     model, diff = export_checked(net, test_x, logits)
     report = {
-        "architecture": "temporal-conv-16/v1", "dataset": version, "synthetic": synthetic,
+        "architecture": ARCH, "dataset": version, "synthetic": synthetic,
         "training_allowed": not synthetic, "input": [1, 30, 138], "opset": 17,
         "labels": labels, "seed": SEED, "best_epoch": best_epoch, "history": history,
         "validation_loss": best, "loss": test_loss, "parity_max_abs": diff,
@@ -169,5 +253,10 @@ def train(rows, epochs, *, version, synthetic, pulse=lambda: None):
         "torch": str(torch.__version__), "onnxruntime": ort.__version__,
         **{name: len(pair[1]) for name, pair in splits.items()}
     }
+    if parent is not None:
+        with torch.no_grad():
+            previous = ref_ids[base(test_x).argmax(1)]
+        report.update(parent_revision=parent[1]["revision"], parent_sha256=parent[1]["sha256"],
+                      comparison=comparison(labels, ref_ids, test_y, previous, pred))
     json.dumps(report, allow_nan=False)
     return model, report

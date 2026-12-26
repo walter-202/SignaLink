@@ -1,4 +1,5 @@
 // Browser integration for a disposable QA reviewer with one synthetic v2 dataset.
+// SIGNALINK_INCREMENTAL=1 expects synthetic datasets 1 and 2. SIGNALINK_READ_ONLY=1 replays completed jobs.
 // Supply the same public settings as the PWA. Start the Python worker in another terminal.
 import {build} from "esbuild";
 import {chromium,request} from "playwright-core";
@@ -41,7 +42,14 @@ try{
   try{
    await page.route(url+"/**",async route=>{
     const req=route.request();
-    const res=await net.fetch(req,{maxRedirects:0});
+    const path=new URL(req.url()).pathname;
+    const retry=req.method()==="GET"||path==="/auth/v1/logout";
+    const res=await net.fetch(req,{maxRedirects:0,maxRetries:retry?2:0}).catch(()=>null);
+    if(!res){
+     // Raw Playwright errors may include authorization headers.
+     console.error("QA transport interrupted",req.method(),path);
+     return route.abort("failed");
+    }
     console.log(req.method(),new URL(req.url()).pathname,res.status());
     await route.fulfill({response:res,headers:{...res.headers(),"access-control-allow-origin":"http://localhost"}});
     await res.dispose();
@@ -58,59 +66,108 @@ try{
    assert.equal(await page.evaluate(args=>window.login(...args),
      [url,env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,env.SIGNALINK_TRAINER_EMAIL,env.SIGNALINK_TRAINER_PASSWORD]),"ok");
    const btn=name=>page.getByRole("button",{name,exact:true});
+   const incremental=env.SIGNALINK_INCREMENTAL==="1";
+   const submit=width===1440&&!env.SIGNALINK_READ_ONLY;
+   const dataset=page.getByLabel("Dataset",{exact:true});
+   if(incremental)await dataset.selectOption("1");
    await btn("Red neuronal").click();
+   await page.addScriptTag({url:"http://localhost/ort.wasm.min.js"});
    const download=btn("Descargar ONNX");
-   if(width===1440&&!env.SIGNALINK_READ_ONLY){
-    await page.getByText("Sin trabajos en esta página.").waitFor();
-    await page.getByLabel("Épocas").fill("20");
-    await btn("Poner en cola").click();
-    await btn("Cancelar trabajo").click();
-    await page.getByText("Revisión 1 · Cancelado").waitFor({state:"attached"});
-    await btn("Poner en cola").click();
-    await btn("Cancelar trabajo").waitFor();
-    console.log("READY_FOR_WORKER");
-    for(let i=0;i<45&&!await download.count();i++){
-     await page.waitForTimeout(4000);
-     await btn("Actualizar trabajos").click();
-     await btn("Actualizar trabajos").evaluate(el=>new Promise(resolve=>{
-       const ready=()=>el.disabled?setTimeout(ready,100):resolve(true);ready();
-     }));
-    }
-   }
-   await download.waitFor();
+   const refresh=btn("Actualizar trabajos");
    const file=async target=>{
     const [dl]=await Promise.all([page.waitForEvent("download"),target.click()]);
     return readFileSync(await dl.path());
    };
-   const bytes=await file(download);
-   const meta=JSON.parse(await file(btn("Etiquetas y métricas JSON")));
-   assert.equal(meta.sha256,createHash("sha256").update(bytes).digest("hex"));
-   assert(meta.synthetic&&meta.epochs===20&&meta.metrics.train===18&&meta.metrics.test===6);
-   await page.addScriptTag({url:"http://localhost/ort.wasm.min.js"});
-   const top=await page.evaluate(async encoded=>{
-    ort.env.wasm.numThreads=1;
-    const session=await ort.InferenceSession.create(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),{executionProviders:["wasm"]});
-    const guesses=[];
-    for(let cls=0;cls<3;cls++){
-     const x=Float32Array.from({length:4140},(_,i)=>{
-      const frame=Math.floor(i/138)*4/29;
-      return Math.floor((i%138)/46)===cls?(60+8*frame)/100:(3+frame)/100;
-     });
-     const input=new ort.Tensor("float32",x,[1,30,138]);
-     const {logits}=await session.run({input});
-     guesses.push(logits.data.indexOf(Math.max(...logits.data)));
-     logits.dispose();input.dispose();
+   let parent;
+   for(const step of (incremental?[1,2]:[0])){
+    const child=step===2;
+    const epochs=child?12:20;
+    if(child){
+     await dataset.selectOption("2");
+     await page.getByLabel("Pesos iniciales",{exact:true}).selectOption(parent.id);
     }
-    await session.release();
-    return guesses;
-   },bytes.toString("base64"));
-   assert.deepEqual(top.map(i=>meta.labels[i]),["QA-A","QA-B","QA-C"]);
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-   if(env.SIGNALINK_CAPTURE==="1")await page.screenshot({path:"live-neural-"+width+".png",fullPage:true});
-   console.log({width,sha:meta.sha256,revision:meta.revision,top});
+    if(submit){
+     await page.getByText("Sin trabajos en esta página.").waitFor();
+     await page.getByLabel("Épocas").fill(String(epochs));
+     if(!incremental){
+      await btn("Poner en cola").click();
+      await btn("Cancelar trabajo").click();
+      await page.getByText("Revisión 1 · Cancelado").waitFor({state:"attached"});
+     }
+     await btn("Poner en cola").click();
+     await page.getByLabel("Historial").waitFor();
+     console.log("READY_FOR_WORKER",step);
+    }
+    for(let i=0;i<45&&!await download.count();i++){
+     if(await page.getByText(/Falló el trabajo|Este resultado fue retirado/).count())throw Error("Trabajo fallido o retirado");
+     await page.waitForTimeout(4000);
+     await refresh.click();
+     await page.locator(".nn-history select:enabled").waitFor();
+    }
+    await download.waitFor();
+    const bytes=await file(download);
+    const meta=JSON.parse(await file(btn("Etiquetas y métricas JSON")));
+    assert.equal(meta.sha256,createHash("sha256").update(bytes).digest("hex"));
+    const expected=child?["QA-A","QA-B","QA-C","QA-D"]:["QA-A","QA-B","QA-C"];
+    const m=meta.metrics;
+    assert(meta.synthetic&&meta.epochs===epochs&&m.train===expected.length*6&&m.test===expected.length*2);
+    if(incremental){
+     assert.equal(meta.dataset,step);assert.equal(meta.revision,step);
+     assert.equal(m.validation,m.test);
+     assert.deepEqual([...meta.labels].sort(),expected);
+     assert.equal(m.architecture,"temporal-conv-16/v1");
+     assert([m.accuracy,m.macro_f1].every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+     if(child){
+      assert.equal(meta.parent_id,parent.id);
+      assert.equal(m.parent_sha256,parent.sha256);assert.equal(m.parent_revision,parent.revision);
+      assert.notEqual(meta.sha256,parent.sha256);
+      const c=m.comparison;
+      assert.equal(c.samples,6);
+      assert.deepEqual(c.classes.map(r=>r.label).sort(),expected.slice(0,3));
+      assert(c.classes.every(r=>r.n===2));
+      assert.equal(c.new_classes.length,1);
+      assert.equal(c.new_classes[0].label,"QA-D");assert.equal(c.new_classes[0].n,2);
+      assert.equal(c.before.accuracy,parent.metrics.accuracy);
+      assert.equal(c.after.accuracy,c.classes.reduce((s,r)=>s+r.after,0)/6);
+      assert.equal(c.regressed,c.before.accuracy>c.after.accuracy||c.before.macro_f1>c.after.macro_f1||c.classes.some(r=>r.after<r.before));
+      await page.getByTestId("nn-comparison").waitFor();
+      await page.getByTestId("nn-new-classes").waitFor();
+      assert.equal(await page.getByTestId("nn-regression").count(),Number(c.regressed));
+     }else{
+      assert(!meta.parent_id);
+      parent={...meta,id:await page.getByLabel("Historial").inputValue()};
+     }
+    }
+    const top=await page.evaluate(async ({encoded,num})=>{
+     ort.env.wasm.numThreads=1;
+     const session=await ort.InferenceSession.create(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),{executionProviders:["wasm"]});
+     const guesses=[];
+     for(let cls=0;cls<num;cls++){
+      const x=Float32Array.from({length:4140},(_,i)=>{
+       const frame=Math.floor(i/138)*4/29;
+       if(cls===3)return (82-10*frame)/100;
+       return Math.floor((i%138)/46)===cls?(60+8*frame)/100:(3+frame)/100;
+      });
+      const input=new ort.Tensor("float32",x,[1,30,138]);
+      const {logits}=await session.run({input});
+      guesses.push(logits.data.indexOf(Math.max(...logits.data)));
+      logits.dispose();input.dispose();
+     }
+     await session.release();
+     return guesses;
+    },{encoded:bytes.toString("base64"),num:expected.length});
+    assert.deepEqual(top.map(i=>meta.labels[i]),expected);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    if(env.SIGNALINK_CAPTURE==="1"){
+     const name=child?"live-incremental-":"live-neural-";
+     await page.screenshot({path:name+width+".png",fullPage:true});
+    }
+    console.log({width,sha:meta.sha256,revision:meta.revision,top,regressed:m.comparison?.regressed});
+   }
   }finally{
-   await page.evaluate(()=>window.testClient?.auth.signOut({scope:"local"})).catch(()=>{});
+   const closed=await page.evaluate(async()=>!(await window.testClient?.auth.signOut({scope:"local"}))?.error).catch(()=>false);
    await page.close();await net.dispose();
+   assert(closed,"No se confirmó el cierre de la sesión de QA");
   }
  }
 }finally{await browser.close();rmSync(temp,{recursive:true,force:true})}

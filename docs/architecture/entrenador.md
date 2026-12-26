@@ -19,7 +19,7 @@ En **Laboratorio → Entrenamiento → Red neuronal**, elegir una versión vigen
 1. El proceso lee hasta 32 muestras por petición. Comprueba identificadores, duplicados, separación de participantes y presencia de cada clase en los tres grupos. Los vídeos se quedan en el estudio. El proceso recibe datos derivados que también requieren privacidad. Trabaja con hasta 10 000 muestras y materializa los tensores en RAM.
 2. [Preparación](../../model-lab/neural/train_lsb.py) interpola 30 instantes uniformes entre el inicio y el fin de cada toma, con 138 valores por instante. Sin reloj usa posiciones ordinales e informa cuántas muestras son antiguas. Esta interpolación debe realizarse antes de llamar al ONNX. Su entrada se llama `input`, float32 de forma `[1,30,138]`.
 3. El grafo conserva media y desviación calculadas únicamente sobre entrenamiento. Limita los extremos a ±8 tras normalizar. Una proyección lineal de 138 a 16 y una convolución temporal de ancho 3 con ReLU conservan 30 posiciones. La media por bloques de 5 produce 96 valores. La capa final genera `logits` por clase. ONNX usa opset 17.
-4. PyTorch usa dos hilos CPU, semilla 1543, lotes de hasta 32, AdamW a 0,005 y entropía cruzada. En cada intento se entrena desde cero con la versión completa. El [análisis incremental por centroides](incremental.md) sigue siendo otra herramienta. El entrenador no reanuda pesos anteriores.
+4. PyTorch usa dos hilos CPU, semilla 1543, lotes de hasta 32, AdamW a 0,005 y entropía cruzada. Se puede iniciar desde cero o [reutilizar pesos](#ajuste-incremental) con tasas por capa. El [análisis por centroides](incremental.md) permite planificar la grabación desde otra pestaña.
 5. Cada época mide la pérdida de validación. Se elige el primer mínimo y se evalúa el grupo de prueba una vez para esa revisión. La exactitud cuenta aciertos y F1 macro pondera las clases por igual. Reservar una evaluación externa ciega antes de publicar si hay ajustes repetidos sobre el mismo conjunto.
 6. ONNX Checker comprueba el formato. ONNX Runtime CPU compara cada salida de prueba con PyTorch. La exportación exige idéntica clase ganadora y diferencia absoluta máxima de 0,001 en logits. El propio entrenador reporta métricas. La base verifica forma, límites, recuentos y clases. La integridad del archivo no certifica su calidad ni la procedencia del proceso.
 
@@ -71,3 +71,50 @@ python model-lab/neural/qa/replay.py render salida-qa --epochs 20 > ensayo-priva
 
 - [Interfaz aislada](../../apps/web/qa/neural-panel.mjs) · Desde apps/web, ejecutar `node qa/neural-panel.mjs` con Chromium, esbuild, playwright-core y las dependencias de la aplicación. Usar `SIGNALINK_NEURAL_RESULTS` para la carpeta de salida y `SIGNALINK_NEURAL_FIXTURE` para fixture.json.
 - [Sesión en QA](../../apps/web/qa/neural-live.mjs) · Requiere una cuenta desechable sintética revisora, el dataset de ensayo ya preparado en su primera versión, sin trabajos previos. La preparación de la cuenta y su eliminación se gestionan aparte. Configurar las variables del proceso, `SIGNALINK_QA_URL` idéntica a la URL de Supabase, `ORT_DIST` apuntando al directorio dist de onnxruntime-web, y `CHROMIUM` al ejecutable. Ejecutar `node qa/neural-live.mjs` y arrancar el proceso de simulación al ver `READY_FOR_WORKER`. La opción `SIGNALINK_READ_ONLY=1` permite volver a verificar descargas. La prueba no crea usuarios ni limpia el proyecto por sí sola.
+
+## Ajuste incremental
+
+![Actualización de pesos desde el ONNX de origen](figures/E-pesos.svg)
+
+1. En **Red neuronal** abre un dataset más reciente. **Pesos iniciales** permite comenzar desde cero o elegir entre las últimas 100 revisiones completadas de versiones anteriores de la misma arquitectura, cuenta y modo. La opción de origen se vuelve a validar al poner el trabajo en cola. Si el dataset está ocupado, actualiza y reintenta.
+2. La [cola incremental](../../supabase/migrations/20261226053411_signalink_training_incremental_weights.sql) exige la misma extracción y muestreo. La versión nueva conserva cada toma anterior con su huella, glosa, persona, partición y revisión. Debe añadir al menos una toma de entrenamiento. Una persona no puede aparecer en grupos diferentes. Para corregir una etiqueta que invalida el origen, crea una base nueva con datos vigentes.
+3. El trabajador consulta el informe y descarga el ONNX de origen. Verifica identidad, revisión, SHA-256, arquitectura, dimensiones y valores finitos. Lee ocho tensores float32 del formato exportado por este entrenador. No ejecuta el grafo recibido. Reutiliza normalización, proyección y convolución. Alinea la capa de salida por glosa normalizada, incluso si la nueva clase cambia el orden alfabético. Inicializa solo las filas adicionales. Un exportador que cambie los nombres o formatos de los tensores requiere una adaptación comprobada.
+4. Se reinicia AdamW. La proyección y convolución se ajustan a 0,001 y el clasificador a 0,005. Se vuelven a presentar todas las tomas autorizadas de entrenamiento, incluidas las originales. Esto reduce el riesgo de olvido y mantiene el costo por época proporcional al volumen acumulado. Medir duración y calidad contra una ejecución desde cero antes de atribuirle ahorro. Un cambio importante del extractor o la distribución puede exigir recalcular la normalización desde una base nueva.
+5. La [validación SQL](../../supabase/migrations/20261226053733_signalink_training_incremental_guard.sql) comprueba los recuentos por glosa, exactitud, alertas e identidad de la revisión de origen. El informe conserva su revisión y SHA-256. El servidor carece de las predicciones individuales para recalcular el F1. Si se retira la versión de origen se retiran las revisiones derivadas y se eliminan sus artefactos del servidor. Conservar un inventario privado de las copias descargadas.
+
+### Lectura de la comparación
+
+![Ejemplo de una regresión con exactitud estable](figures/F-regresiones.svg)
+
+Se evalúan ambos modelos sobre **las mismas tomas del conjunto de prueba actual cuya glosa ya existía**. Pueden incluir nuevos participantes, así que la métrica de la base recalculada puede diferir de su informe histórico. Si la candidata predice una glosa nueva sobre una antigua, pierde ese acierto. F1 macro da igual peso a cada clase conocida. El panel separa las clases nuevas y muestra además los resultados globales de la candidata con todas sus clases.
+
+Una caída en exactitud, F1 macro o el recuento de aciertos de una sola seña activa la alerta. Una mejora en otra seña no la anula. Es una señal de revisión sensible al tamaño de muestra. Verificar especialmente las confusiones, las variantes regionales y los errores de alto costo. Repetir decisiones sobre el mismo grupo de prueba puede sesgarlo. Reservar un grupo externo de signantes para decidir sobre una publicación.
+
+### Ensayo incremental en Supabase QA
+
+La cuenta temporal del ensayo incremental comenzó con el historial vacío. El panel React aislado creó los dos trabajos y el proceso de CPU se autenticó por separado. Se prepararon dos versiones sintéticas en SQL con la misma partición de diez identidades. Se usaron características artificiales, sin subir vídeo. Las cifras comprueban integración, sin estimar precisión de LSB.
+
+| Indicador | r1 · desde cero | r2 · desde r1 |
+|---|---:|---:|
+| Tomas de entrenamiento / validación / prueba | 18 / 6 / 6 | 24 / 8 / 8 |
+| Épocas ejecutadas | 20 | 12 |
+| Aciertos QA-A, B y C | 6/6 | 6/6 |
+| F1 macro en esas tres clases | 1 | 1 |
+| Aciertos QA-D | Sin referencia | 2/2 |
+| Diferencia máxima ONNX frente a PyTorch | 3,81 × 10⁻⁶ | 5,72 × 10⁻⁶ |
+| Tamaño ONNX | 16 059 bytes | 16 448 bytes |
+
+El ONNX r2 tiene SHA-256 `0108ca98c3caf060358a6286ede1faa1a7c26f361f7c84eea778b4be0e5f1181`. Chromium a 1440 y 390 px táctiles descargó y ejecutó ambas revisiones con ONNX Runtime Web mediante WASM. Los controles A–C y A–D dieron las etiquetas esperadas. En otra prueba se provocó una pérdida compensada por una mejora para verificar la alarma. No se desplegó el panel en producción.
+
+### Reproducción del ensayo
+
+Ejecutar [incremental_check.sql](../../model-lab/neural/qa/incremental_check.sql) en QA como transacción completa para probar permisos, informes incompatibles, cancelación, regresiones y retiro de descendientes. Ejecutar [incremental_fixture.sql](../../model-lab/neural/qa/incremental_fixture.sql) en QA y guardar el resultado JSON como `result.json`. Ambas transacciones revierten sus cambios. Desde la raíz y con las dependencias instaladas, ejecutar
+
+```sh
+python model-lab/neural/qa/incremental_replay.py expand result.json entrada
+python model-lab/neural/worker.py --simulation --fixture entrada/v1.json --epochs 20 --out r1
+python model-lab/neural/worker.py --simulation --fixture entrada/v2.json --epochs 12 --parent r1 --out r2
+python model-lab/neural/qa/incremental_replay.py render r1 r2 > ensayo-incremental-privado.sql
+```
+
+Ejecutar el SQL generado completo solo en QA. No guardar ese archivo en Git. Para la prueba web configurar la cuenta desechable con ambas versiones sintéticas y sin historial, siguiendo las variables del ensayo de sesión anterior. Desde apps/web usar `SIGNALINK_INCREMENTAL=1 node qa/neural-live.mjs`. Ejecutar el trabajador con `--simulation` al recibir cada uno de los dos avisos `READY_FOR_WORKER`. Verificar los cierres de sesión y eliminar la cuenta y sus datos al terminar.

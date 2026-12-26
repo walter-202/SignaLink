@@ -4,7 +4,8 @@
 .slab .nn .nn-sim{padding:11px 14px;background:#edf5fc;color:#274d76;border-radius:9px}
 .slab .nn [role=alert]{color:#9b3617}
 .slab .nn .nn-form,.slab .nn .nn-export,.slab .nn label{display:flex;gap:10px;align-items:center}
-.slab .nn .nn-form p{max-width:65ch;margin:0 auto 0 0}
+.slab .nn .nn-base{margin-right:auto}
+.slab .nn .nn-base select{max-width:100%;min-width:0}
 .slab .nn label{color:#163450;font-size:13px;font-weight:600;min-width:0;margin:0}
 .slab .nn .nn-form{padding:10px 0 16px}
 .slab .nn .nn-form input{width:72px;margin:0}
@@ -21,7 +22,7 @@
 @media(max-width:800px){
  .slab .tr .tr-tabs button:last-child:nth-child(even){grid-column:auto}
  .slab .nn .nn-form{display:grid;grid-template-columns:auto auto}
- .slab .nn .nn-form p{grid-column:1/-1;margin-bottom:4px}
+ .slab .nn .nn-base{grid-column:1/-1;flex-wrap:wrap}
  .slab .nn .nn-form input{width:60px}
  .slab .nn .nn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .slab .nn .nn-grid div{padding:11px}
@@ -40,3 +41,20 @@
 .slab .nn .nn-curve div span:before{content:"";display:inline-block;width:18px;vertical-align:middle;margin-right:6px;border-top:3px solid currentColor}
 .slab .nn .nn-curve div span+span{color:#5a50af}
 .slab .nn .nn-curve div span+span:before{border-top-style:dashed}
+
+.slab .nn .nn-compare{padding:16px;border:1px solid #cfdee6;border-radius:12px;margin:16px 0 20px}
+.slab .nn h3{font-size:17px;font-weight:700;margin:0 0 8px}
+.slab .nn .nn-compare p{margin:8px 0 14px}
+.slab .nn .nn-flag,.slab .nn .nn-clear{padding:10px 12px;border-radius:8px}
+.slab .nn .nn-flag,.slab .nn .nn-drop{background:#fff0e6;color:#953311}
+.slab .nn .nn-clear{background:#eaf6f4;color:#165955}
+.slab .nn .nn-compare table{border-collapse:collapse;text-align:right;table-layout:fixed;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.slab .nn .nn-compare th,.slab .nn .nn-compare td{padding:9px 8px;border-bottom:1px solid #dce7eb;text-align:right;overflow-wrap:anywhere}
+.slab .nn .nn-compare th:first-child,.slab .nn .nn-compare caption{text-align:left}
+.slab .nn .nn-compare caption,.slab .nn .nn-compare th[scope=rowgroup]{font-weight:700;padding:18px 8px 9px}
+.slab .nn .nn-compare thead{background:#edf5fc}
+@media(max-width:520px){
+ .slab .nn .nn-compare{padding:12px 8px}
+ .slab .nn .nn-compare table{font-size:12px}
+ .slab .nn .nn-compare th,.slab .nn .nn-compare td{padding:9px 3px}
+}

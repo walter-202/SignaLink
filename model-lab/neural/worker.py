@@ -51,6 +51,22 @@ class Supabase:
         self.request("/auth/v1/logout?scope=local", {})
 
 
+def read_parent(db, job):
+    if not job.get("parent_id"):
+        return None
+    matches = db.jobs(id="eq." + job["parent_id"], status="eq.succeeded",
+                      select="id,synthetic,version,revision,metrics,model_sha256")
+    require(len(matches) == 1, "Origen retirado")
+    row = matches[0]
+    meta = row["metrics"]
+    require(row["id"] == job["parent_id"] and row["synthetic"] is job["synthetic"]
+            and row["version"] == meta["dataset"] < job["version"]
+            and row["revision"] == meta["revision"] < job["revision"]
+            and row["model_sha256"] == meta["sha256"], "Revisión inconsistente")
+    payload = base64.b64decode(db.rpc("studio_nn_download", p_id=row["id"]), validate=True)
+    return payload, meta
+
+
 def process(db, simulation):
     queue = db.jobs(status="eq.queued", synthetic="eq." + str(simulation).lower())
     if not queue:
@@ -90,7 +106,8 @@ def process(db, simulation):
                     yield row
             require(not expected, "Faltan muestras")
 
-        payload, metrics = train(rows(), job["epochs"], version=version, synthetic=simulation, pulse=pulse)
+        payload, metrics = train(rows(), job["epochs"], version=version, synthetic=simulation,
+                                 pulse=pulse, parent=read_parent(db, job))
         pulse(True)
         metrics.update(revision=job["revision"], epochs=job["epochs"])
         db.rpc("studio_nn_finish", p_id=job_id, p_metrics=metrics,
@@ -117,13 +134,22 @@ def main():
     parser.add_argument("--fixture", type=Path, help="JSON sintético local v2")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--epochs", type=int, default=20, help="Solo para ensayo local")
+    parser.add_argument("--parent", type=Path, help="Carpeta de ensayo con model.onnx y metrics.json")
     args = parser.parse_args()
+    if args.parent and not args.fixture:
+        parser.error("--parent solo se usa con --fixture, la cola especifica su propio origen")
     if args.fixture:
         require(args.simulation and args.out, "Se requieren --simulation y --out")
         data = json.loads(args.fixture.read_text(encoding="utf8"))
         require(data["schema"] == SCHEMA and data["synthetic"] is True and
                 data["trainingAllowed"] is False, "Solo ensayo artificial")
-        model, metrics = train(data["samples"], args.epochs, version=data["version"], synthetic=True)
+        parent = None
+        if args.parent:
+            parent = ((args.parent / "model.onnx").read_bytes(),
+                      json.loads((args.parent / "metrics.json").read_text(encoding="utf8")))
+        model, metrics = train(data["samples"], args.epochs, version=data["version"],
+                               synthetic=True, parent=parent)
+        metrics.update(revision=parent[1]["revision"]+1 if parent else 1, epochs=args.epochs)
         args.out.mkdir(parents=True, exist_ok=False)
         (args.out / "model.onnx").write_bytes(model)
         (args.out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf8")
