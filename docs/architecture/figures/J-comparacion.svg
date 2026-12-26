@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="DejaVu Sans, sans-serif" role="img">
+<title>Qué cambió con el mismo presupuesto</title><desc>Seis ensayos sintéticos por método. Cada actualización usa 48 tomas anteriores y 24 nuevas durante 12 épocas.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#456176"/></marker></defs>
+<rect x="0" y="0" width="1200" height="820" rx="0" fill="#fcfdfd" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1200" height="8" rx="0" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="45" y="49" font-size="15" font-weight="700" fill="#08766f" text-anchor="start">SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA</text>
+<text x="1153" y="49" font-size="16" font-weight="700" fill="#456176" text-anchor="end">ANEXO  J</text>
+<text x="43" y="101" font-size="37" font-weight="700" fill="#142f47" text-anchor="start">Qué cambió con el mismo presupuesto</text>
+<text x="45" y="138" font-size="19" font-weight="400" fill="#456176" text-anchor="start">Seis ensayos sintéticos por método. Cada actualización usa 48 tomas anteriores y 24 nuevas durante 12 épocas.</text>
+<rect x="45" y="172" width="1110" height="285" rx="14" fill="white" stroke="#d4e3e7" stroke-width="1.5"/>
+<text x="69" y="208" font-size="17" font-weight="700" fill="#456176" text-anchor="start">Selección y memoria</text>
+<text x="480" y="208" font-size="17" font-weight="700" fill="#456176" text-anchor="start">Aciertos</text>
+<text x="680" y="208" font-size="17" font-weight="700" fill="#456176" text-anchor="start">Exactitud</text>
+<text x="850" y="208" font-size="17" font-weight="700" fill="#456176" text-anchor="start">F1 macro</text>
+<text x="1005" y="208" font-size="17" font-weight="700" fill="#456176" text-anchor="start">Con alerta¹</text>
+<text x="69" y="255" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">Azar · fija</text>
+<text x="480" y="255" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">980 / 1 080</text>
+<text x="680" y="255" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">90,74 %</text>
+<text x="850" y="255" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">0,9069</text>
+<text x="1005" y="255" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">5 de 6</text>
+<text x="69" y="309" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">Prioridad · fija</text>
+<text x="480" y="309" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">985 / 1 080</text>
+<text x="680" y="309" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">91,20 %</text>
+<text x="850" y="309" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">0,9111</text>
+<text x="1005" y="309" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">4 de 6</text>
+<text x="69" y="363" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">Azar · adaptativa</text>
+<text x="480" y="363" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">986 / 1 080</text>
+<text x="680" y="363" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">91,30 %</text>
+<text x="850" y="363" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">0,9129</text>
+<text x="1005" y="363" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">4 de 6</text>
+<rect x="56" y="384" width="1088" height="48" rx="8" fill="#e3f5ef" stroke="none" stroke-width="1.5"/>
+<text x="69" y="417" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">Prioridad · adaptativa</text>
+<text x="480" y="417" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">989 / 1 080</text>
+<text x="680" y="417" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">91,57 %</text>
+<text x="850" y="417" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">0,9148</text>
+<text x="1005" y="417" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">4 de 6</text>
+<text x="48" y="494" font-size="18" font-weight="700" fill="#142f47" text-anchor="start">Diferencia de aciertos por ensayo al combinar prioridades y memoria adaptativa frente a azar y memoria fija</text>
+<path d="M70,602 L1120,602" stroke="#456176" stroke-width="2"/>
+<rect x="115" y="602" width="76" height="32" rx="3" fill="#a63d50" stroke="none" stroke-width="1.5"/>
+<text x="153" y="592" font-size="18" font-weight="700" fill="#a63d50" text-anchor="middle">-4</text>
+<text x="153" y="666" font-size="16" font-weight="400" fill="#456176" text-anchor="middle">Ensayo 1</text>
+<rect x="291" y="570" width="76" height="32" rx="3" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="329" y="560" font-size="18" font-weight="700" fill="#08766f" text-anchor="middle">+4</text>
+<text x="329" y="666" font-size="16" font-weight="400" fill="#456176" text-anchor="middle">Ensayo 2</text>
+<rect x="467" y="530" width="76" height="72" rx="3" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="505" y="520" font-size="18" font-weight="700" fill="#08766f" text-anchor="middle">+9</text>
+<text x="505" y="666" font-size="16" font-weight="400" fill="#456176" text-anchor="middle">Ensayo 3</text>
+<rect x="643" y="602" width="76" height="2" rx="3" fill="#456176" stroke="none" stroke-width="1.5"/>
+<text x="681" y="592" font-size="18" font-weight="700" fill="#456176" text-anchor="middle">0</text>
+<text x="681" y="666" font-size="16" font-weight="400" fill="#456176" text-anchor="middle">Ensayo 4</text>
+<rect x="819" y="602" width="76" height="2" rx="3" fill="#456176" stroke="none" stroke-width="1.5"/>
+<text x="857" y="592" font-size="18" font-weight="700" fill="#456176" text-anchor="middle">0</text>
+<text x="857" y="666" font-size="16" font-weight="400" fill="#456176" text-anchor="middle">Ensayo 5</text>
+<rect x="995" y="602" width="76" height="2" rx="3" fill="#456176" stroke="none" stroke-width="1.5"/>
+<text x="1033" y="592" font-size="18" font-weight="700" fill="#456176" text-anchor="middle">0</text>
+<text x="1033" y="666" font-size="16" font-weight="400" fill="#456176" text-anchor="middle">Ensayo 6</text>
+<text x="48" y="708" font-size="17" font-weight="400" fill="#456176" text-anchor="start">¹ Una sola caída por seña ya activa la alerta. Los resultados sintéticos no estiman la calidad de LSB real.</text>
+<rect x="42" y="733" width="1116" height="61" rx="12" fill="#152f46" stroke="none" stroke-width="1.5"/>
+<text x="63" y="770" font-size="15" font-weight="700" fill="#8fe4cf" text-anchor="start">PARA REVISAR</text>
+<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">La combinación ganó en dos ensayos, empató en tres y perdió en uno. Revisar antes de publicar.</text>
+</svg>

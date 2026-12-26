@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="DejaVu Sans, sans-serif" role="img">
-<title>Qué ejemplos vuelven a entrenar la red</title><desc>Ejemplo local con ocho señas conocidas y dos nuevas. El límite se aplica solo al entrenamiento anterior.</desc>
+<title>Qué ejemplos vuelven a entrenar la red</title><desc>Memoria fija con ocho señas conocidas y dos nuevas. El límite solo afecta a las tomas anteriores.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#456176"/></marker></defs>
 <rect x="0" y="0" width="1200" height="820" rx="0" fill="#fcfdfd" stroke="none" stroke-width="1.5"/>
 <rect x="0" y="0" width="1200" height="8" rx="0" fill="#08766f" stroke="none" stroke-width="1.5"/>
 <text x="45" y="49" font-size="15" font-weight="700" fill="#08766f" text-anchor="start">SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA</text>
 <text x="1153" y="49" font-size="16" font-weight="700" fill="#456176" text-anchor="end">ANEXO  G</text>
 <text x="43" y="101" font-size="37" font-weight="700" fill="#142f47" text-anchor="start">Qué ejemplos vuelven a entrenar la red</text>
-<text x="45" y="138" font-size="19" font-weight="400" fill="#456176" text-anchor="start">Ejemplo local con ocho señas conocidas y dos nuevas. El límite se aplica solo al entrenamiento anterior.</text>
+<text x="45" y="138" font-size="19" font-weight="400" fill="#456176" text-anchor="start">Memoria fija con ocho señas conocidas y dos nuevas. El límite solo afecta a las tomas anteriores.</text>
 <text x="46" y="191" font-size="16" font-weight="700" fill="#456176" text-anchor="start">A   /   LEER METADATOS ANTES DE DESCARGAR SECUENCIAS</text>
 <rect x="48.0" y="206" width="248.25" height="109" rx="12" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
 <text x="172.125" y="238" font-size="19" font-weight="700" fill="#08766f" text-anchor="middle">Revisión inicial</text>

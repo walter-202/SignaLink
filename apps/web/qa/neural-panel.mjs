@@ -155,9 +155,10 @@ try{
   assert.equal(await download.count(),0);
   await history.selectOption("job1");
   if(!folder){
+   await page.getByText(/Esta revisión no incluye prioridades/).waitFor();
    const base=page.getByLabel("Pesos iniciales",{exact:true});
    const mode=page.getByLabel("Tomas anteriores",{exact:true});
-   const limit=page.getByLabel("Máximo por seña",{exact:true});
+   const limit=page.getByLabel("Presupuesto por seña",{exact:true});
    assert.equal(await mode.count(),0);
    assert.equal(await base.locator("option").count(),1);
    await page.getByLabel("Dataset").selectOption("3");
@@ -248,7 +249,58 @@ try{
    const exported=JSON.parse(await file(btn("Etiquetas y métricas JSON")));
    assert.equal(exported.metrics.replay.selection_sha256,sha);
    assert.equal(exported.metrics.resources.steps,10);
+   const plan=page.getByTestId("nn-plan");
+   const allocation=page.getByTestId("nn-allocation");
+   const exportPlan=btn("Descargar plan JSON");
+   assert.equal(await plan.count(),0);
+   await page.evaluate(()=>{
+    const m=window.jobs[0].metrics;
+    // Synthetic reports only. The current priority ranks can differ from the source revision.
+    m.labels=["QA-A","QA-B","QA-NUEVA"];
+    m.comparison.new_classes=[{label:"QA-NUEVA",n:2,correct:1}];m.test=10;
+    m.active={policy:"validation/v1",classes:[
+      {label:"QA-A",n:4,errors:0,uncertainty:.2,priority:.07,confused_with:null},
+      {label:"QA-B",n:4,errors:2,uncertainty:.6,priority:.535,confused_with:"QA-A"},
+      {label:"QA-NUEVA",n:1,errors:0,uncertainty:.5,priority:.175,confused_with:null}
+    ]};
+    m.replay.policy="adaptive/v1";
+    m.replay.allocation=[{label:"QA-A",available:12,retained:1},{label:"QA-B",available:12,retained:3}];
+   });
+   await refresh.click();
+   await plan.waitFor();
+   assert.match(await plan.innerText(),/Empieza por QA-B/);
+   assert.ok(await plan.locator(".nn-score strong").evaluateAll(nodes=>nodes.every(n=>n.clientHeight<24)));
+   assert.match(await plan.locator("li").first().innerText(),/QA-B[\s\S]+QA-A[\s\S]+2\/4/);
+   assert.match(await allocation.innerText(),/QA-B\s+3 de 12/);
+   assert.match(await memory.innerText(),/Memoria adaptativa/);
+   const request=JSON.parse(await file(exportPlan));
+   assert.equal(request.revision,4);
+   assert.equal(request.dataset,3);
+   assert.equal(request.synthetic,true);
+   assert.equal(request.split,"validation");
+   assert.deepEqual(request.priorities.map(p=>p.label),["QA-B","QA-NUEVA","QA-A"]);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(process.env.SIGNALINK_CAPTURE==="1")await page.screenshot({path:"neural-active-"+width+".png",fullPage:true});
+   await page.evaluate(()=>{
+    const m=window.jobs[0].metrics;
+    m.active.classes=[m.active.classes[1]];m.active.truncated=true;m.active.total=3;
+    m.replay.allocation=[m.replay.allocation[1]];m.replay.truncated=true;m.replay.total=2;
+   });
+   await refresh.click();
+   await page.getByText(/El desglose muestra/).waitFor();
+   const partial=JSON.parse(await file(exportPlan));
+   assert.equal(partial.truncated,true);
+   assert.equal(partial.priorities.length,1);
+   await page.evaluate(()=>{
+    const m=window.jobs[0].metrics;
+    m.active.classes[0].uncertainty=1.1;m.replay.allocation[0].retained=7;
+   });
+   await refresh.click();
+   await page.getByText(/Diagnóstico de validación incompleto/).waitFor();
+   await page.getByText(/El reparto adaptativo no coincide/).waitFor();
+   assert.equal(await exportPlan.count(),0);
    await history.selectOption("job2");
+   assert.equal(await plan.count(),0);
    assert.equal(await memory.count(),0);
    await history.selectOption("job3");
    await page.evaluate(()=>{
@@ -278,6 +330,6 @@ try{
   assert.equal(await download.count(),0);
   assert.deepEqual(errors,[]);
   await page.close();
-  console.log({width,sha,realFile:Boolean(folder),result:"OK · grupos, épocas, cola, cancelación, métricas, descarga, SHA, historial, retiro"+(folder?"":", base, regresiones, señas nuevas, comparación incompleta, memoria, recursos")});
+  console.log({width,sha,realFile:Boolean(folder),result:"OK · grupos, épocas, cola, cancelación, métricas, descarga, SHA, historial, retiro"+(folder?"":", base, regresiones, señas nuevas, comparación incompleta, memoria, recursos, prioridades, plan y reparto adaptativo")});
  }
 }finally{await browser.close();rmSync(temp,{recursive:true,force:true})}

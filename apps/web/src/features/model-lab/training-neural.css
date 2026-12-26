@@ -64,3 +64,23 @@
  .slab .nn .nn-compare table{font-size:12px}
  .slab .nn .nn-compare th,.slab .nn .nn-compare td{padding:9px 3px}
 }
+
+.slab .nn .nn-plan{margin:16px 0;padding:16px;border:1px solid #c7dce0;border-radius:12px}
+.slab .nn .nn-plan .tr-line{flex-wrap:wrap;gap:8px}
+.slab .nn .nn-plan h3{margin:0}
+.slab .nn .nn-next{background:#eaf6f4;color:#165955;padding:10px 12px;border-radius:8px}
+.slab .nn .nn-plan ol,.slab .nn .nn-memory ul{margin:0;padding:0;list-style:none}
+.slab .nn .nn-plan li{display:grid;grid-template-columns:1.6fr 1.2fr 1fr 1fr;align-items:center;gap:8px 18px;border-bottom:1px solid #dce7eb;padding:11px 4px;font-size:14px}
+.slab .nn .nn-sign span{display:block;color:#415d72;font-size:13px;margin-top:4px}
+.slab .nn .nn-score{display:flex;align-items:center;gap:8px;color:#076766}
+.slab .nn .nn-score strong{flex:0 0 4em;white-space:nowrap}
+.slab .nn .nn-score meter{flex:1;min-width:0;height:16px}
+.slab .nn .nn-plan summary{font-weight:600;font-size:14px;cursor:pointer}
+.slab .nn .nn-memory ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px;margin-top:10px;font-size:14px}
+.slab .nn .nn-memory li{display:flex;justify-content:space-between;padding:8px 12px;background:white;gap:8px;border-radius:8px}
+.slab .nn .nn-memory li span{flex:none}
+@media(max-width:680px){
+ .slab .nn .nn-plan{padding:12px}
+ .slab .nn .nn-plan li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);font-size:13px;gap:6px}
+ .slab .nn .nn-plan button{width:100%}
+}

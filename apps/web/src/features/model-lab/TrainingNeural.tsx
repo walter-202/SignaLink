@@ -11,8 +11,11 @@ type Comparison = {
  new_classes:{label:string;n:number;correct:number}[];
  regressed:boolean; regressions:string[];
 };
+type Priority = {label:string;n:number;errors:number;uncertainty:number;priority:number;confused_with:string|null};
 type Metrics = {
- replay?:{limit:number;available:number;retained:number;added:number;used:number;selection_sha256:string};
+ active?:{policy:string;classes:Priority[];truncated?:boolean;total?:number};
+ replay?:{policy?:string;truncated?:boolean;total?:number;allocation?:{label:string;available:number;retained:number}[];
+   limit:number;available:number;retained:number;added:number;used:number;selection_sha256:string};
  resources?:{steps:number;train_tensor_bytes:number;fit_ms:number;cpu_ms:number};
  comparison?:Comparison; parent_revision?:number; parent_sha256?:string;
  history?:{epoch:number;train_loss:number;val_loss:number}[];
@@ -162,6 +165,78 @@ function Curve({m}:{m:Metrics}){
  </figure>;
 }
 
+function ActivePlan({job,m,disabled}:{job:Job;m:Metrics;disabled:boolean}){
+ const a=m.active;
+ if(a===undefined)return <p>Esta revisión no incluye prioridades de grabación. Entrena una nueva revisión para calcularlas.</p>;
+ const rows=a?.classes;
+ const labels=new Set(m.labels);
+ const partial=a?.truncated===true;
+ const total=Array.isArray(rows)?rows.reduce((n,r)=>n+(Number.isSafeInteger(r?.n)?r.n:0),0):0;
+ if(a?.policy!=="validation/v1"||!Array.isArray(rows)||rows.length===0||rows.length>512||
+   (partial?(a.total!==labels.size||rows.length>=labels.size||total>m.validation-(labels.size-rows.length)):
+     rows.length!==labels.size||total!==m.validation)||new Set(rows.map(r=>r?.label)).size!==rows.length||
+   !rows.every(r=>typeof r?.label==="string"&&labels.has(r.label)&&count(r.n,m.validation)&&r.n>0&&
+     count(r.errors,r.n)&&rate(r.priority)&&rate(r.uncertainty)&&
+     (r.confused_with===null||r.confused_with!==r.label&&labels.has(r.confused_with))))
+  return <p role="alert">Diagnóstico de validación incompleto. Revisa el informe antes de planificar grabaciones.</p>;
+ const ordered=[...rows].sort((x,y)=>y.priority-x.priority||y.errors/y.n-x.errors/x.n||x.label.localeCompare(y.label,"es"));
+ const first=ordered[0];
+ const plan=()=>{
+  const doc={truncated:partial,total:labels.size,policy:a.policy,split:"validation",dataset:job.version,revision:job.revision,
+   synthetic:job.synthetic,model_sha256:job.model_sha256,
+   priorities:ordered.map(({label,n,errors,uncertainty,priority,confused_with},i)=>
+    ({rank:i+1,label,n,errors,uncertainty,priority,confused_with}))};
+  save(new Blob([JSON.stringify(doc,null,2)],{type:"application/json"}),filename(job)+"-plan.json");
+ };
+ const item=(r:Priority)=><li key={r.label}>
+  <div className="nn-sign"><b>{r.label}</b>{r.confused_with&&<span>Se confunde con {r.confused_with}</span>}</div>
+  <div className="nn-score"><strong>{pct(r.priority)}</strong><meter min={0} max={1} value={r.priority} aria-label={"Prioridad de "+r.label}/></div>
+  <span>Errores · {r.errors}/{r.n}</span>
+  <span>Duda · {pct(r.uncertainty)}</span>
+ </li>;
+ return <section className="nn-plan" data-testid="nn-plan">
+  <div className="tr-line">
+   <div><small>Aprendizaje activo · Validación</small><h3>Prioridades de grabación</h3></div>
+   <button onClick={plan} disabled={disabled}><Download size={16}/> Descargar plan JSON</button>
+  </div>
+  {first.priority>0?<p className="nn-next">Empieza por <b>{first.label}</b>. Pide nuevas tomas a personas distintas con consentimiento.
+   {first.confused_with&&<> Revisa la diferencia con <b>{first.confused_with}</b> antes de etiquetar.</>}</p>:
+   <p>Sin errores ni dudas en las señas mostradas. Comprueba la diversidad de las grabaciones.</p>}
+  {partial&&<p>Señas prioritarias incluidas en el informe y el plan · {rows.length} de {labels.size}.</p>}
+  <ol>{ordered.slice(0,5).map(item)}</ol>
+  {ordered.length>5&&<details><summary>Ver más señas ({ordered.length-5})</summary>
+   <ol start={6}>{ordered.slice(5).map(item)}</ol></details>}
+  <details><summary>Cómo se ordenan las señas</summary>
+   <p>La prioridad combina la tasa de error (65 %) y la duda media (35 %) del grupo de validación.
+    La duda aumenta cuando las dos opciones más probables tienen puntuaciones parecidas.
+    Las clases con pocas tomas requieren revisión. La prueba final se mantiene aparte.</p>
+  </details>
+ </section>;
+}
+
+function AllocationTable({r,m}:{r:NonNullable<Metrics["replay"]>;m:Metrics}){
+ const rows=r.allocation;
+ if(r.policy!=="adaptive/v1")return null;
+ const known=m.comparison?.classes;
+ const partial=r.truncated===true;
+ if(!Array.isArray(rows)||!rows.length||!Array.isArray(known)||
+    (partial?(r.total!==known.length||rows.length>=known.length):rows.length!==known.length)||
+    new Set(rows.map(a=>a?.label)).size!==rows.length||
+    !rows.every(a=>typeof a?.label==="string"&&known.some(k=>k?.label===a.label)&&count(a.available,r.available)&&
+      a.available>0&&count(a.retained,a.available)&&a.retained>0)||
+    !(["available","retained"] as const).every(field=>{
+     const sum=rows.reduce((s,a)=>s+a[field],0);
+     return partial?sum<=r[field]-(known.length-rows.length):sum===r[field];
+    }))
+  return <p role="alert">El reparto adaptativo no coincide con las tomas anteriores.</p>;
+ return <div data-testid="nn-allocation">
+  <p>La validación de la revisión base orientó el reparto de las tomas anteriores.</p>
+  {partial&&<p>El desglose muestra {rows.length} de {known.length} señas anteriores.</p>}
+  <ul>{[...rows].sort((a,b)=>b.retained-a.retained).map(a=>
+   <li key={a.label}><b>{a.label}</b><span>{a.retained} de {a.available}</span></li>)}</ul>
+ </div>;
+}
+
 function ReplaySummary({m}:{m:Metrics}){
  const r=m.replay;
  if(!r)return null;
@@ -170,12 +245,13 @@ function ReplaySummary({m}:{m:Metrics}){
    r.used!==r.retained+r.added||!/^[0-9a-f]{64}$/.test(r.selection_sha256))
   return <p role="alert">Recuento de memoria inválido. Revisa el informe del entrenamiento.</p>;
  return <section className="nn-memory" data-testid="nn-replay">
-  <h3>Memoria representativa · {r.used} de {m.train} tomas</h3>
+  <h3>{r.policy==="adaptive/v1"?"Memoria adaptativa":"Memoria representativa"} · {r.used} de {m.train} tomas</h3>
   <p>Se usaron {r.retained} de {r.available} tomas anteriores. Tomas nuevas incluidas · {r.added}.
-   Límite por seña anterior · {r.limit}.</p>
+   Presupuesto por seña · {r.limit}.</p>
   <meter min={0} max={m.train} value={r.used} aria-label="Tomas de entrenamiento utilizadas"/>
   <p>{r.used===m.train?"Todas las tomas caben en el límite elegido.":
     pct((m.train-r.used)/m.train)+" menos tomas por época frente al conjunto completo."}</p>
+  <AllocationTable r={r} m={m}/>
  </section>;
 }
 
@@ -324,7 +400,7 @@ export default function TrainingNeural({data}:{data:Dataset}){
      <option value="replay">Memoria representativa</option>
     </select>
    </label>}
-   {replay&&<label className="nn-quota">Máximo por seña
+   {replay&&<label className="nn-quota">Presupuesto por seña
     <input type="number" min={1} max={64} step={1} value={limit} aria-invalid={!validLimit}
       disabled={disabled||missingParent} onChange={e=>setLimit(e.target.value)}/>
    </label>}
@@ -336,7 +412,7 @@ export default function TrainingNeural({data}:{data:Dataset}){
   </div>
   {ready&&(parentError?<p role="alert">No se pudieron consultar las revisiones base. Actualiza los trabajos.</p>:
    missingParent?<p role="alert">La revisión base ya no está disponible. Elige otra opción.</p>:
-   replay?<p>Se seleccionan ejemplos de cada seña anterior hasta el máximo indicado. Se incluyen todas las tomas nuevas de entrenamiento. Validación y prueba se mantienen completas.</p>:
+   replay?<p>El presupuesto fija el total de tomas anteriores. Con un diagnóstico de validación compatible se reparte según la dificultad de cada seña. Sin él se usa el mismo límite por seña. Se incluyen todas las tomas nuevas, de validación y de prueba.</p>:
    parentId?<p>Entrenamiento incremental · Incluye las señas anteriores y las nuevas. Cada participante debe seguir en su grupo original.</p>:
    !parents.length?<p>Para reutilizar pesos necesitas una revisión compatible de un dataset anterior.</p>:
    parents.length===100?<p>Se muestran las 100 revisiones base más recientes.</p>:null)}
@@ -360,6 +436,7 @@ export default function TrainingNeural({data}:{data:Dataset}){
    {job.status==="failed"&&<p role="alert">Falló el trabajo. {job.error||"Revisa los datos y el proceso de entrenamiento."}</p>}
    {job.status==="withdrawn"&&<p>Este resultado fue retirado. La descarga ya no está disponible.</p>}
    {job.status==="succeeded"&&job.metrics&&job.model_sha256&&<>
+    <ActivePlan job={job} m={job.metrics} disabled={disabled}/>
     <ReplaySummary m={job.metrics}/>
     {(job.parent_id||job.metrics.comparison)&&<ComparisonPanel m={job.metrics} revision={job.revision}/>}
     {job.parent_id&&<h3>Resultado global · todas las señas</h3>}

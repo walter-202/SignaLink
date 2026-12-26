@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGH'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJ'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -198,7 +198,7 @@ triplet(-4,'E-pesos','Cómo se reutilizan los pesos de una revisión',
  ('Normalización','Conservar la media|y escala de r1',0),('Capas comunes','Proyección 138 → 16|convolución 16 → 16',1),('Salida 96 → 4','Copiar filas A, B y C|por nombre de glosa',3),('Nueva fila D','Inicializar pesos|y sesgo con semilla',2)]),
  ('C   /   AJUSTAR Y REGISTRAR   ·   SIN MEZCLAR PARTICIPANTES ENTRE GRUPOS',[
  ('24 para aprender','18 anteriores y 6 de D|AdamW reiniciado',1),('Tasas de ajuste','0,001 capas comunes|0,005 clasificador',3),('8 para validar','Conservar la época|de menor pérdida',0),('Guardar r2','ONNX y métricas|revisión y hash de r1',1)])],
- 'La opción de memoria limita las tomas históricas por seña. Ver anexos G y H.')
+ 'La memoria fija o adaptativa conserva el mismo presupuesto total. Ver anexos G a J.')
 
 triplet(-5,'F-regresiones','Cómo saber si se olvidó una seña',
  'Ejemplo sintético de la prueba de regresión. El total de aciertos puede ocultar una caída por clase.',[
@@ -211,7 +211,7 @@ triplet(-5,'F-regresiones','Cómo saber si se olvidó una seña',
  'Una alerta pide revisión. Para decidir una publicación hacen falta datos externos y validación en LSB.')
 
 triplet(-6,'G-memoria','Qué ejemplos vuelven a entrenar la red',
- 'Ejemplo local con ocho señas conocidas y dos nuevas. El límite se aplica solo al entrenamiento anterior.',[
+ 'Memoria fija con ocho señas conocidas y dos nuevas. El límite solo afecta a las tomas anteriores.',[
  ('A   /   LEER METADATOS ANTES DE DESCARGAR SECUENCIAS',[
  ('Revisión inicial','1 600 de entrenamiento|8 señas × 200 tomas',0),('Nueva versión','240 tomas adicionales|de las 10 señas',1),('Control','Separar personas|sin cambiar de grupo',3),('Reservar','100 de validación|100 de prueba',2)]),
  ('B   /   MEMORIA   ·   RECONSTRUIR LA SELECCIÓN POR SEÑA',[
@@ -241,3 +241,41 @@ for i,(key,label,unit) in enumerate([
  change=100*(stats['memory'][key]/stats['scratch'][key]-1)
  txt(x+18,y+229,f'Memoria frente a empezar de cero   {change:+.1f} %'.replace('.',','),16,colors[0],True)
 finish('H-recursos','Incluye generación local, ajuste, prueba y ONNX. Excluye red, inicio y creación del modelo base.')
+
+triplet(-8,'I-activo','Qué tomas conviene revisar y recordar',
+ 'El diagnóstico usa validación. Las tomas de prueba quedan fuera de la selección y del reparto de memoria.',[
+ ('A   /   DIAGNÓSTICO   ·   TRABAJADOR DE PYTORCH',[
+ ('Mejor época','Menor pérdida en|validación',1),('Error por seña','Fallos entre tomas|de esa clase',4),('Duda media','Uno menos el margen|entre las dos primeras',3),('Prioridad','65 % error|35 % duda',0)]),
+ ('B   /   PANEL   ·   LA PERSONA REVISORA DECIDE',[
+ ('Plan en JSON','Señas prioritarias|y confusión habitual',0),('Tomas pendientes','Personas del grupo|de entrenamiento',1),('Filtrar y ordenar','Permiso, calidad y|propuesta inequívoca',3),('Revisar el vídeo','Decidir la etiqueta|y congelar versión',2)]),
+ ('C   /   SIGUIENTE REVISIÓN   ·   EJEMPLO SINTÉTICO EN SUPABASE QA',[
+ ('Memoria fija','A · 2    B · 2    C · 2|6 tomas anteriores',1),('Reparto adaptativo','A · 3    B · 1    C · 2|A se confunde con B',3),('Sumar nuevas','6 anteriores + 6 de D|12 tomas por época',0),('Comparar','Misma prueba final|alerta por cada caída',2)])],
+ 'La prioridad describe un grupo. No representa una predicción individual ni aprueba una etiqueta.')
+
+study=json.loads((out.parent/'active-benchmark.json').read_text(encoding='utf8'))
+begin(-9,'Qué cambió con el mismo presupuesto',
+ 'Seis ensayos sintéticos por método. Cada actualización usa 48 tomas anteriores y 24 nuevas durante 12 épocas.')
+box(45,172,1110,285,'white','#d4e3e7')
+for x,s in [(69,'Selección y memoria'),(480,'Aciertos'),(680,'Exactitud'),(850,'F1 macro'),(1005,'Con alerta¹')]:
+ txt(x,208,s,17,muted,True)
+for i,(mode,label) in enumerate([('random_fixed','Azar · fija'),('priority_fixed','Prioridad · fija'),
+                                ('random_adaptive','Azar · adaptativa'),('priority_adaptive','Prioridad · adaptativa')]):
+ row=study['summary'][mode]
+ y=255+54*i
+ if i==3:box(56,y-33,1088,48,tints[0],r=8)
+ color=colors[0] if i==3 else ink
+ for x,s in [(69,label),(480,f"{row['hits']} / 1 080"),(680,f"{row['accuracy']*100:.2f} %"),
+             (850,f"{row['macro_f1']:.4f}"),(1005,f"{row['regressions']} de 6")]:
+  txt(x,y,s.replace('.',','),19,color,i==3)
+txt(48,494,'Diferencia de aciertos por ensayo al combinar prioridades y memoria adaptativa frente a azar y memoria fija',18,ink,True)
+line(70,602,1120,602)
+for i,trial in enumerate(study['trials']):
+ results=trial['results']
+ diff=results['priority_adaptive']['hits']-results['random_fixed']['hits']
+ x=153+176*i
+ c=colors[0] if diff>0 else colors[4] if diff<0 else muted
+ box(x-38,602-max(0,diff)*8,76,max(2,abs(diff)*8),c,r=3)
+ mid(x,592-max(diff,0)*8,f"{diff:+d}" if diff else '0',18,c,True)
+ mid(x,666,f"Ensayo {i+1}",16,muted)
+txt(48,708,'¹ Una sola caída por seña ya activa la alerta. Los resultados sintéticos no estiman la calidad de LSB real.',17,muted)
+finish('J-comparacion','La combinación ganó en dos ensayos, empató en tres y perdió en uno. Revisar antes de publicar.')

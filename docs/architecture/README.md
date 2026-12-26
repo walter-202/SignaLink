@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexos I y J · Aprendizaje activo y memoria adaptativa](entrenador.md#aprendizaje-activo-y-memoria-adaptativa)** · [Flujo](figures/I-activo.svg) · [Comparación](figures/J-comparacion.svg)
+
 **[Anexos G y H · Memoria representativa](entrenador.md#memoria-representativa)** · [Selección](figures/G-memoria.svg) · [Tiempos y memoria](figures/H-recursos.svg)
 
 **[Anexos E y F · Ajuste incremental](entrenador.md#ajuste-incremental)** · [Reutilización de pesos](figures/E-pesos.svg) · [Regresiones por seña](figures/F-regresiones.svg)

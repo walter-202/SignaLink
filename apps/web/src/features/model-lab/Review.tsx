@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { download, listTakes, type Take } from "./studio-db";
 import { exportVersion } from "./version-reader";
 import { proposals } from "./catalog";
+import {prioritize,type Priorities} from "./active-review";
 import "./review.css";
 
 type Metric = {
@@ -135,13 +136,44 @@ function Versions({state:s,refresh}:{state:State;refresh:()=>Promise<void>}){
 export default function Review({datasets}:{datasets:boolean}){
  const [state,set]=useState<State>(),[id,select]=useState(""),[error,warn]=useState(false);
  const [page,turn]=useState(0);
- async function refresh(){set(await load(page));warn(false)}
+ const [ranking,rank]=useState<Priorities>(),[message,notify]=useState(""),[loading,spin]=useState(false);
+ const request=useRef(0);
+ function reset(){
+   request.current++;rank(undefined);notify("");spin(false);
+ }
+ useEffect(()=>()=>{request.current++},[]);
+ async function refresh(){
+   reset();
+   const ticket=request.current;
+   const data=await load(page);
+   if(ticket===request.current){set(data);warn(false)}
+ }
+ async function reorder(){
+   const ticket=++request.current;
+   spin(true);notify("");
+   try{
+     const fresh=await load(page);
+     if(ticket!==request.current)return;
+     set(fresh);
+     const result=await prioritize(fresh);
+     if(ticket!==request.current)return;
+     if(!result){notify("Sin informe de validación vigente. Se conserva el orden original.");return}
+     rank(result);
+     if(!result.ranked.length)notify("No hay tomas con evidencia suficiente en esta página.");
+   }catch{
+     if(ticket===request.current)notify("No se pudo verificar la prioridad. Se conserva el orden original.");
+   }finally{if(ticket===request.current)spin(false)}
+ }
  useEffect(()=>{let live=true;load(page).then(s=>{if(live)set(s)}).catch(()=>{if(live)warn(true)});return()=>{live=false}},[page]);
  if(error)return <button onClick={()=>refresh().catch(()=>warn(true))}>Reintentar carga</button>;
  if(!state)return <p role="status">Cargando estudio…</p>;
  if(datasets)return <div className="rv"><Versions state={state} refresh={refresh}/></div>;
- const t=state.takes.find(x=>x.id===id)||state.takes[0];
- function move(n:number){set(undefined);select("");turn(n)}
+ const visible=state.allowed?ranking:undefined;
+ const choices=new Map(visible?.ranked.map((c,i)=>[c.take.id,{...c,index:i+1}]));
+ const list=visible?[...visible.ranked.map(c=>c.take),...state.takes.filter(x=>!choices.has(x.id))]:state.takes;
+ const t=list.find(x=>x.id===id)||list[0];
+ const selected=t&&choices.get(t.id);
+ function move(n:number){reset();set(undefined);select("");turn(n)}
  const pager=<div className="line">
   {page>0&&<button onClick={()=>move(page-1)}>Anterior</button>}
   <span>Página {page+1}</span>
@@ -150,8 +182,24 @@ export default function Review({datasets}:{datasets:boolean}){
  if(!t&&page>0)return <section>{pager}<p>No hay más tomas.</p></section>;
  if(!t)return <section><h2>Sin tomas para revisar</h2><p>Graba una toma y guárdala en el Estudio.</p></section>;
  return <div className="rv">
-  <div className="rv-list" aria-label="Tomas por página">{pager}{state.takes.map(x=>
-   <button key={x.id} aria-pressed={x.id===t.id} onClick={()=>select(x.id)}>{x.participant} · {proposals[x.intent]}</button>)}</div>
+  {state.allowed&&<div className="rv-active">
+   <div className="line"><strong>Aprendizaje activo · Revisión</strong>
+    <button aria-pressed={!!visible} disabled={loading} onClick={visible?reset:reorder}>
+     {loading?"Verificando…":visible?"Volver al orden original":"Priorizar esta página"}</button>
+   </div>
+   <div role="status">
+    {message&&<p>{message}</p>}
+    {!visible&&!message&&<p>Ordena tomas sin etiquetar de participantes de entrenamiento según la validación por seña.</p>}
+    {visible&&<>
+     <small>Revisión {visible.revision} · Dataset v{visible.version} · {visible.ranked.length} con prioridad</small>
+     {selected&&<p data-testid="active-reason"><strong>Prioridad {selected.index}</strong> · {selected.signal.errors} errores en {selected.signal.n} validaciones · Incertidumbre del grupo {Math.round(selected.signal.uncertainty*100)} % · {selected.support} participantes de entrenamiento</p>}
+     <p>La prioridad corresponde al grupo de la propuesta. Revisa cada video antes de asignar la glosa.</p>
+     {(visible.ambiguous>0||visible.unseen>0)&&<p>Sin clasificar por ambigüedad ({visible.ambiguous}) o por falta de historial ({visible.unseen}).</p>}
+    </>}
+   </div>
+  </div>}
+  <div className="rv-list" aria-label="Tomas por página">{pager}{list.map(x=>
+   <button key={x.id} aria-pressed={x.id===t.id} onClick={()=>select(x.id)}>{choices.has(x.id)&&<b>{choices.get(x.id)?.index} · </b>}{x.participant} · {proposals[x.intent]}</button>)}</div>
   <Clip key={t.id+"-"+t.revision} take={t} metric={state.metrics.find(a=>a.take_id===t.id&&a.revision===t.revision)} allowed={state.allowed} test={state.test} refresh={refresh}/>
  </div>;
 }

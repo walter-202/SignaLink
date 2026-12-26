@@ -191,6 +191,33 @@ def comparison(labels, ref_ids, truth, before, after):
                 regressions=losses, regressed=bool(losses) or any(b[k]+1e-12 < a[k] for k in a))
 
 
+def validation_priorities(labels, targets, logits):
+    """Acquisition signal for the next cycle, independent of test predictions."""
+    require(logits.shape == (len(targets), len(labels)) and torch.isfinite(logits).all(),
+            "Validación inválida")
+    top = logits.softmax(dim=1).topk(2, dim=1).values
+    margins = (top[:, 0] - top[:, 1]).clamp(0, 1)
+    guesses = logits.argmax(1)
+    rows, weights = [], []
+    for i, label in enumerate(labels):
+        mask = targets == i
+        n = int(mask.sum())
+        require(n > 0, "Falta validación por glosa")
+        misses = guesses[mask & (guesses != i)]
+        errors = len(misses)
+        confused = labels[int(torch.bincount(misses).argmax())] if errors else None
+        doubt = 1 - float(margins[mask].mean())
+        score = round(.65 * errors / n + .35 * doubt, 6)
+        rows.append(dict(label=label, n=n, errors=errors, confused_with=confused,
+                         uncertainty=round(doubt, 6), priority=score))
+        weights.append(score)
+    rows.sort(key=lambda row: (-row["priority"], -row["errors"], row["label"]))
+    # Full vector follows the stable class order. Bound the human-readable diagnostics.
+    shown = rows if len(rows) <= 64 else rows[:20]
+    return dict(policy="validation/v1", weights=weights, classes=shown,
+                total=len(rows), truncated=len(shown) < len(rows))
+
+
 def train(rows, epochs, *, version, synthetic, pulse=lambda: None, parent=None, replay=None):
     require(type(epochs) is int and 1 <= epochs <= 30, "Épocas inválidas")
     torch.set_num_threads(2)
@@ -241,6 +268,8 @@ def train(rows, epochs, *, version, synthetic, pulse=lambda: None, parent=None, 
     pulse()
     net.load_state_dict(weights)
     net.eval()
+    with torch.no_grad():
+        active = validation_priorities(labels, val_y, net(val_x))
     test_x, test_y = splits["test"]
     with torch.no_grad():
         logits = net(test_x)
@@ -252,7 +281,7 @@ def train(rows, epochs, *, version, synthetic, pulse=lambda: None, parent=None, 
         scores.append(2*int((actual & guessed).sum()) / (int(actual.sum()) + int(guessed.sum())))
     model, diff = export_checked(net, test_x, logits)
     report = {
-        "architecture": ARCH, "dataset": version, "synthetic": synthetic,
+        "active": active, "architecture": ARCH, "dataset": version, "synthetic": synthetic,
         "training_allowed": not synthetic, "input": [1, 30, 138], "opset": 17,
         "labels": labels, "seed": SEED, "best_epoch": best_epoch, "history": history,
         "validation_loss": best, "loss": test_loss, "parity_max_abs": diff,

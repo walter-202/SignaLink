@@ -89,7 +89,7 @@ try{
      await page.getByLabel("Pesos iniciales",{exact:true}).selectOption(parent.id);
      if(replay){
       await page.getByLabel("Tomas anteriores",{exact:true}).selectOption("replay");
-      await page.getByLabel("Máximo por seña",{exact:true}).fill("2");
+      await page.getByLabel("Presupuesto por seña",{exact:true}).fill("2");
      }
     }
     if(submit)await page.getByText("Sin trabajos en esta página.").waitFor();

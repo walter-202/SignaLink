@@ -98,7 +98,7 @@ def process(db, simulation):
             prior = db.rpc("studio_training_summary", p_version=parent[1]["dataset"])
             require(prior and prior["synthetic"] is simulation and prior["version"] == parent[1]["dataset"],
                     "Versión de origen no disponible")
-            samples, replay = select_replay(prior["samples"], samples, job["replay_limit"])
+            samples, replay = select_replay(prior["samples"], samples, job["replay_limit"], parent[1])
         expected = {r["sha256"]: r for r in samples}
         require(1 <= len(expected) <= 10000 and len(expected) == len(samples),
                 "Tamaño de versión inválido")
@@ -173,7 +173,7 @@ def main():
                     and prior["trainingAllowed"] is False and prior["version"] == parent[1]["dataset"]
                     and all(prior[k] == data[k] for k in ("extractor", "sampling")),
                     "Base de ensayo incompatible")
-            samples, replay = select_replay(prior["samples"], samples, args.replay_limit)
+            samples, replay = select_replay(prior["samples"], samples, args.replay_limit, parent[1])
         model, metrics = train(samples, args.epochs, version=data["version"],
                                synthetic=True, parent=parent, replay=replay)
         metrics.update(revision=parent[1]["revision"]+1 if parent else 1, epochs=args.epochs)

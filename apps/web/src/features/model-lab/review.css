@@ -19,3 +19,9 @@
 .slab .rv-split{background:linear-gradient(to right,#077774 80%,#6e9fc3 80% 90%,#e8a14f 90%);margin:12px 0}
 @media(max-width:870px){.slab .rv-grid{grid-template-columns:1fr;gap:14px}.slab .rv section{padding:16px;min-width:0}.slab .rv button{min-height:44px;font-size:13px;padding:10px}.slab .rv video{height:214px}.slab .rv p{margin:10px 0}.slab .rv .line{gap:6px}}
 @media(max-width:620px){.slab nav:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:8px 0 12px}.slab nav:has(button:nth-child(6)) button{font-size:13px;padding:8px 0;min-height:42px}.slab .rv-list{margin-bottom:8px}.slab .rv .line b{font-size:12px}.slab .rv .rv-meter{font-size:13px;margin:7px 0}}
+
+.slab .rv-active{padding:14px 16px;margin:0 0 12px;background:#edf7f5;border:1px solid #c9e6df;border-radius:12px;color:#164746}
+.slab .rv-active .line{margin-bottom:6px}
+.slab .rv-active p{font-size:14px;line-height:1.45;margin:5px 0 0}
+.slab .rv-active button[aria-pressed=true]{background:var(--sea);color:white}
+.slab .rv-list b{color:#006b70}

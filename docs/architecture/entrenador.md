@@ -123,7 +123,7 @@ Ejecutar el SQL generado completo solo en QA. No guardar ese archivo en Git. Par
 
 ![Selección por persona y región](figures/G-memoria.svg)
 
-En **Red neuronal** elige un origen en **Pesos iniciales**. En **Tomas anteriores** puedes conservar el histórico completo o elegir la memoria y definir **Máximo por seña** entre 1 y 64. El modo completo sigue siendo el predeterminado. El límite es por seña anterior y por actualización, no por participante. Los datos retirados dejan de estar disponibles.
+En **Red neuronal** elige un origen en **Pesos iniciales**. En **Tomas anteriores** puedes conservar el histórico completo o elegir la memoria y definir **Presupuesto por seña** entre 1 y 64. El modo completo sigue siendo el predeterminado. El número fija el presupuesto histórico total. Con diagnóstico de validación del modelo base se [redistribuye según dificultad](#aprendizaje-activo-y-memoria-adaptativa). Sin ese diagnóstico se aplica como tope uniforme por seña. Los datos retirados dejan de estar disponibles.
 
 El [selector](../../model-lab/neural/rehearsal.py) reconstruye la memoria con los resúmenes autorizados de ambas versiones. Dentro de cada seña selecciona primero a la persona con menos apariciones en la memoria de esa seña, luego la región menos representada y por último el menor SHA-256. Esta regla estable es una aproximación a la diversidad demográfica. Puede omitir variantes de movimiento, expresiones o personas cuando el límite es bajo. La selección se calcula de nuevo en cada revisión y una toma omitida puede volver a entrar. No se guarda otra colección de vectores.
 
@@ -131,7 +131,7 @@ Se conservan todas las tomas nuevas, incluso las que corresponden a señas conoc
 
 El JSON conserva en `train` el total disponible. `replay.used` cuenta las tomas realmente utilizadas en cada época. `selection_sha256` identifica el conjunto ordenado de hashes de esas tomas y `dataset_sha256` resume el contenido leído, incluidos validación y prueba. La tarjeta del panel mide las épocas, validación y copia del mejor estado. Excluye las consultas de estado anteriores a cada época, la lectura, la preparación y la exportación.
 
-### Resultados en CPU
+### Resultados en CPU con memoria fija
 
 ![Comparación del tiempo y la memoria de las tres estrategias](figures/H-recursos.svg)
 
@@ -162,3 +162,53 @@ python model-lab/neural/worker.py --simulation --fixture entrada/v2.json --previ
 ```
 
 El caso pequeño emplea 6 de las 18 tomas históricas y las 6 nuevas. El grupo de prueba conserva sus 8 secuencias. Los dos modos hacen un solo paso por época porque caben en un lote. No extrapolar el ahorro del ensayo grande a esa escala.
+
+## Aprendizaje activo y memoria adaptativa
+
+![Flujo de selección, revisión y ajuste](figures/I-activo.svg)
+
+1. **Entrenamiento → Red neuronal → Prioridades de grabación.** El [trabajador](../../model-lab/neural/train_lsb.py) evalúa la mejor época sobre validación. Para cada glosa calcula `0,65 × tasa de error + 0,35 × duda media`. La duda es uno menos la diferencia entre las dos mayores probabilidades softmax. Registra también la confusión más frecuente. Los coeficientes son una decisión experimental. El porcentaje expresa prioridad, sin calibración como probabilidad de error. Un indicador basado en dos ejemplos puede ser inestable.
+2. **Descargar plan JSON.** El [panel](../../apps/web/src/features/model-lab/TrainingNeural.tsx) identifica la revisión y su SHA-256. Muestra cinco prioridades y permite ampliar la lista. Para más de 64 clases, el informe detalla las 20 primeras y mantiene el vector completo de prioridades alineado a las etiquetas para el trabajador. El desglosado de memoria muestra en ese caso hasta 20 cambios. Los diagnósticos voluminosos siguen sujetos al máximo de 128 KiB de la cola.
+3. **Revisión → Priorizar esta página.** El [selector](../../apps/web/src/features/model-lab/active-review.ts) verifica el último informe compatible de la cuenta y el modo, y consulta el resumen de su versión. Considera tomas sin decisión, con consentimiento y control de calidad vigente, de personas ya conocidas de entrenamiento. Usa la propuesta de grabación solo si históricamente corresponde a una única glosa en entrenamiento. Ordena por prioridad, tasa de error, menor cantidad de personas y orden de llegada. Las demás tomas permanecen accesibles para revisión ordinaria. La prioridad se asigna por grupo dentro de una página de hasta 100 tomas. No se puntúa el vídeo individual ni se cambia su etiqueta automáticamente. Alternar con el orden original para incluir otras variantes y personas nuevas.
+4. **Revisión lingüística y nueva versión.** Una persona decide la glosa y el permiso de entrenamiento. La nueva versión congelada conserva las particiones. Las tomas de prueba se usan únicamente para la comparación final de cada revisión. Evitar decidir parámetros tras examinar repetidamente la prueba.
+5. **Pesos iniciales → Tomas anteriores → Memoria representativa.** Se conserva el presupuesto histórico de la política fija, la suma del mínimo entre disponibilidad y presupuesto por seña. El [reparto](../../model-lab/neural/rehearsal.py) comienza con una plaza por glosa y asigna cada plaza restante a la de mayor valor de `(1 + 4 × prioridad) / (plazas asignadas + 1)`, con desempate por glosa. El tope efectivo es el menor entre 64 y la disponibilidad. Se respeta la diversidad de personas y regiones dentro de cada clase. Se incluyen todas las tomas nuevas. Con una base antigua sin diagnóstico se mantiene el reparto fijo. Ante prioridades inválidas el trabajador rechaza la operación.
+6. **Historial.** El registro conserva las políticas `validation/v1` y `adaptive/v1`, el reparto y la huella. La base de datos valida el total, la vigencia, el origen y los permisos. El trabajador calcula y verifica el reparto. El contrato actual de Supabase permite esos campos sin otra migración. Actualizar el trabajador y el panel juntos para que el historial refleje la política aplicada.
+
+### Medición con presupuesto constante
+
+![Comparación de cuatro políticas con el mismo presupuesto](figures/J-comparacion.svg)
+
+El [experimento](../../model-lab/neural/benchmark_active.py) compara las cuatro combinaciones con seis semillas emparejadas. Cada ensayo genera seis clases artificiales y dos de ellas se superponen. Hay 32 tomas de entrenamiento por clase, 12 de validación y 30 de prueba. El conjunto de solicitudes contiene 12 tomas por propuesta, con personas conocidas de entrenamiento y una sola glosa por propuesta. La revisión simulada confirma todas las etiquetas solicitadas. La regla priorizada ordena las propuestas por el diagnóstico de la base. La cobertura y el soporte son iguales. Se eligen 24 solicitudes y se recuperan 48 tomas históricas, con 36 pasos de optimización en 12 épocas para cada método.
+
+| Selección de tomas nuevas | Memoria | Aciertos | Exactitud | F1 macro | Ensayos con alerta |
+|---|---|---:|---:|---:|---:|
+| Azar | Fija | 980/1 080 | 90,74 % | 0,9069 | 5/6 |
+| Prioridad | Fija | 985/1 080 | 91,20 % | 0,9111 | 4/6 |
+| Azar | Adaptativa | 986/1 080 | 91,30 % | 0,9129 | 4/6 |
+| Prioridad | Adaptativa | 989/1 080 | 91,57 % | 0,9148 | 4/6 |
+
+La combinación mejoró 0,83 puntos porcentuales en promedio frente al azar con memoria fija. En las dos clases de mayor dificultad pasó de 260 a 269 aciertos sobre 360, una mejora de 2,50 puntos. Ganó dos ensayos, empató tres y perdió uno. Persistieron caídas frente a la base en cuatro ensayos. El método de prioridad concentró las 144 solicitudes en las dos clases difíciles, frente a 48 al azar. Esta concentración puede reducir la exploración de señas menos frecuentes. La evidencia es sintética y no demuestra significación estadística ni desempeño real de LSB.
+
+[Resultados por semilla](active-benchmark.json). La mediana local por actualización fue 173 ms para azar y memoria fija y 169 ms para la combinación. El intervalo incluye seleccionar y entrenar después de generar las secuencias. No se midieron tiempo humano, red, consumo eléctrico ni costos. El ahorro de la comparación histórica contra entrenar desde cero es un experimento separado.
+
+### Verificaciones y reproducción
+
+Desde la raíz, con las dependencias del entrenador y un directorio de salida nuevo, ejecutar
+
+```sh
+python -m unittest discover -s model-lab/neural
+python model-lab/neural/benchmark_active.py medicion-activa.json
+```
+
+El [ensayo transaccional](../../model-lab/neural/qa/test_flow.py) conserva las etiquetas e introduce dos ejemplos de validación A con patrón B. La consulta de entrada y la verificación de salida se ejecutan completas en QA con reversión. Se comprobaron el aislamiento entre dos cuentas sintéticas, siete informes rechazados, 28 secuencias leídas, reparto A/B/C de 3/1/2 y recuperación de ambos ONNX. Ninguna sesión de usuario real participó. El ensayo no publica modelos.
+
+Para reproducirlo en un entorno de QA aislado autorizado, generar la entrada con `python model-lab/neural/qa/test_flow.py fixture` y guardar la respuesta JSON como `result.json`. En una carpeta vacía de pruebas usar los siguientes comandos, ajustando la ruta del repositorio.
+
+```sh
+python "$REPO/model-lab/neural/qa/incremental_replay.py" expand result.json input
+python "$REPO/model-lab/neural/worker.py" --simulation --fixture input/v1.json --epochs 20 --out r1
+python "$REPO/model-lab/neural/worker.py" --simulation --fixture input/v2.json --previous-fixture input/v1.json --parent r1 --replay-limit 2 --epochs 12 --out r2
+python "$REPO/model-lab/neural/qa/test_flow.py" render r1 r2 > ensayo-privado.sql
+```
+
+Ejecutar la transacción completa en QA aislada y mantener el archivo generado fuera de Git. Para las pruebas de componentes en Chromium, configurar `CHROMIUM` y ejecutar desde apps/web los scripts `node qa/active-review.mjs`, `node qa/neural-panel.mjs` y `node qa/neural-active-wasm.mjs`. El último requiere `SIGNALINK_ACTIVE_DIR` apuntando a la carpeta con input, r1 y r2, y `ORT_DIST` al directorio dist de ONNX Runtime Web. Usa las métricas y modelos de PyTorch con un cliente de datos local. La emulación táctil de 390 px y el escritorio de 1440 px no cubren un dispositivo físico ni el inicio de sesión de la PWA completa.
