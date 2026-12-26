@@ -23,13 +23,15 @@ def group(path):
     if not path.startswith("apps/web/"):
         return None
     name = path[len("apps/web/"):]
+    if name.startswith(("public/distillation-worker-", "qa/distillation.")):
+        return "06-evaluacion"
     if name.startswith(("public/models/lsb-reference-v4/", "scripts/copy-onnx")):
         return "03-transformer"
     if name.startswith(("public/avatars/", "src/features/avatar/", "src/features/attention/",
                         "src/features/procedure-history/", "src/features/lsb-catalog/")):
         return "04-atencion"
     if name.startswith("src/features/model-lab/"):
-        if Path(name).name.lower().startswith(("training", "catalog", "vocab", "version-reader")):
+        if Path(name).name.lower().startswith(("training", "distillation", "catalog", "vocab", "version-reader")):
             return "06-evaluacion"
         return "05-estudio"
     if name.startswith(("src/features/sign-recognition/", "scripts/")):
@@ -69,7 +71,8 @@ def main():
         if f"(figures/{key}.svg)" not in guide:
             raise SystemExit(f"Falta diagrama {key} en la guía.")
     for name in ("A-incremental", "B-aprendizaje", "C-entrenador", "D-red-temporal",
-                 "E-pesos", "F-regresiones", "G-memoria", "H-recursos", "I-activo", "J-comparacion"):
+                 "E-pesos", "F-regresiones", "G-memoria", "H-recursos", "I-activo", "J-comparacion",
+                 "K-destilacion", "L-medicion"):
         if f"(figures/{name}.svg)" not in guide:
             raise SystemExit(f"Falta anexo {name} en la guía.")
     for doc in (HERE / "README.md", HERE / "operacion.md", HERE / "incremental.md", HERE / "entrenador.md"):
@@ -87,7 +90,7 @@ def main():
     changed = [k for k in sorted(set(current) | set(expected)) if expected.get(k) != current.get(k)]
     if changed:
         raise SystemExit("Revisar estos diagramas y sus dependencias → " + ", ".join(changed))
-    print("Seis diagramas, diez anexos, enlaces y huellas de Git verificados.")
+    print("Seis diagramas, doce anexos, enlaces y huellas de Git verificados.")
 
 
 if __name__ == "__main__":

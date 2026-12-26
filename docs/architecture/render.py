@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJ'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKL'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -279,3 +279,34 @@ for i,trial in enumerate(study['trials']):
  mid(x,666,f"Ensayo {i+1}",16,muted)
 txt(48,708,'¹ Una sola caída por seña ya activa la alerta. Los resultados sintéticos no estiman la calidad de LSB real.',17,muted)
 finish('J-comparacion','La combinación ganó en dos ensayos, empató en tres y perdió en uno. Revisar antes de publicar.')
+
+triplet(-10,'K-destilacion','Cómo comparar cinco modelos locales',
+ 'El laboratorio usa una exportación autorizada. Atención mantiene su Transformer y su catálogo de señas.',[
+ ('A   /   ENTRENAMIENTO   ·   SEPARAR A LAS PERSONAS ANTES DEL AJUSTE',[
+ ('Dataset v2','30 pasos × 138 valores|por toma',1),('Maestro','64 canales|2 convoluciones',3),('Probabilidades','Temperatura 3|solo entrenamiento',2),('Destilado','16 canales · 1 capa|40 % etiqueta + 60 % KL',0)]),
+ ('B   /   CONTROL   ·   MISMO INICIO Y MISMOS LOTES EN LOS DOS COMPACTOS',[
+ ('Compacto directo','16 canales · 1 capa|solo etiquetas',1),('Validación','Mínima pérdida|para cada red',0),('Dos copias INT8','Calibrar por clase|solo entrenamiento',3),('Paquete local','3 FP32 + 2 INT8|manifiesto y huellas',2)]),
+ ('C   /   PESTAÑA RENDIMIENTO   ·   LAS TOMAS DE PRUEBA SE RESERVAN PARA EL FINAL',[
+ ('Versión vigente','Comparar particiones|y verificar archivos',1),('Worker local','WASM en un hilo|una sesión a la vez',0),('Medir','Aciertos por clase|F1, P50 y P95',2),('Revisar','Verificar vigencia|descargar informe',4)])],
+ 'Un archivo más pequeño puede tardar más en ejecutarse. Medir antes de elegir el candidato.')
+
+bench=json.loads((out.parent/'distillation.json').read_text(encoding='utf8'))['summary']
+begin(-11,'Qué se gana al reducir la red',
+ 'Seis datasets sintéticos para calidad. Seis procesos por modelo en Chromium para rendimiento con la semilla 126.')
+box(45,172,1110,356,'white','#d4e3e7')
+for x,s in [(69,'Modelo'),(322,'Aciertos'),(474,'KiB'),(585,'P50 · µs'),(720,'P95 · µs'),(864,'CPU · ms'),(1006,'RAM · MiB')]:
+ txt(x,210,s,17,muted,True)
+for i,(name,label) in enumerate([('teacher','Maestro FP32'),('control','Compacto FP32'),
+                       ('control-int8','Compacto INT8'),('student','Destilado FP32'),('int8','Destilado INT8')]):
+ row=bench[name]
+ y=261+56*i
+ if i==1:box(56,y-33,1088,48,tints[0],r=8)
+ for x,s in [(69,label),(322,f"{row['hits']} / 1080"),(474,f"{row['bytes']/1024:.1f}"),
+             (585,f"{row['p50_us']:.1f}"),(720,f"{row['p95_us']:.1f}"),(864,f"{row['cpu_ms']:.0f}"),
+             (1006,f"{row['rss_peak_kib']/1024:.1f}")]:
+  txt(x,y,s.replace('.',','),19,colors[0] if i==1 else ink,i==1)
+txt(47,568,'P50 y P95 resumen tiempos por llamada en series de 32. CPU cubre el ensayo completo con arranque.',18)
+txt(47,602,'RAM es el pico observado del proceso de renderizado, incluida la biblioteca WASM y sus buffers.',18)
+box(46,638,1108,65,tints[2],r=12)
+txt(66,678,'El compacto INT8 ahorra 5 027 bytes. La clase QA-1 pierde aciertos en tres de los seis conjuntos.',18,colors[2],True)
+finish('L-medicion','El compacto FP32 merece una prueba con LSB real y teléfonos físicos. No se activó en atención.')

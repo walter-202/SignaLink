@@ -6,6 +6,7 @@ import {comparison} from "./training-models";
 import {readVersion} from "./version-reader";
 import Learning from "./TrainingLearning";
 import "./training.css";
+import Distillation from "./Distillation";
 import TrainingNeural from "./TrainingNeural";
 
 type Row={gloss:string;region:string;participant:string;split:string;sha256:string;variant:string|null};
@@ -14,7 +15,7 @@ const colors:Record<string,string>={CB:"#047c74",LP:"#5276be",SC:"#c47935",OR:"#
 const takes=(n:number)=>n+(n===1?" toma":" tomas");
 const regions:Record<string,string>={LP:"La Paz",CB:"Cochabamba",SC:"Santa Cruz",OR:"Oruro",PT:"Potosí",CH:"Chuquisaca",TJ:"Tarija",BE:"Beni",PD:"Pando",BO:"Sin departamento"};
 const groups:Record<string,string>={train:"Entrenamiento",validation:"Validación",test:"Prueba"};
-const sections=["Cobertura","Participantes","Variantes","Modelos","Aprendizaje","Red neuronal"];
+const sections=["Cobertura","Participantes","Variantes","Modelos","Aprendizaje","Red neuronal","Rendimiento"];
 const distinct=(rows:Row[],key:keyof Row)=>Array.from(new Set(rows.map(r=>r[key]).filter((x):x is string=>!!x))).sort();
 const fold=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const fmt=(x:number)=>x.toLocaleString("es-BO",{maximumFractionDigits:1})+" %";
@@ -177,7 +178,8 @@ export default function Training(){
  {(error||empty)&&<button onClick={refresh}>Actualizar</button>}</section>;
  const learning=section==="Aprendizaje";
  const neural=section==="Red neuronal";
- const model=section==="Modelos"||learning||neural;
+ const benchmark=section==="Rendimiento";
+ const model=section==="Modelos"||learning||neural||benchmark;
  const rows=model?data.samples:data.samples.filter(r=>(reg==="all"||r.region===reg)&&fold(r.gloss).includes(fold(search)));
  return <div className="tr" data-testid="panel-ready">
   <div className="tr-line tr-controls"><div><h2>Panel de entrenamiento</h2><em>{data.synthetic?"Simulación QA · Datos sintéticos":"LSB · Tomas revisadas"}</em></div>
@@ -193,7 +195,7 @@ export default function Training(){
     {distinct(data.samples,"region").map(r=><option key={r} value={r}>{regions[r]}</option>)}</select></div>}
   </div>
   {!rows.length?<section><h2>Sin coincidencias</h2><button onClick={()=>{find("");filter("all")}}>Limpiar filtros</button></section>:
-  neural?<TrainingNeural key={data.version} data={data}/>:learning?<Learning key={data.version} data={data} versions={versions} goal={goal} onGoal={target}/>:model?<Models data={data}/>:section==="Cobertura"?<Coverage rows={rows} goal={goal} setGoal={target}/>:
+  benchmark?<Distillation key={data.version} data={data}/>:neural?<TrainingNeural key={data.version} data={data}/>:learning?<Learning key={data.version} data={data} versions={versions} goal={goal} onGoal={target}/>:model?<Models data={data}/>:section==="Cobertura"?<Coverage rows={rows} goal={goal} setGoal={target}/>:
   section==="Participantes"?<Signers rows={rows}/>:<Variants rows={rows} version={data.version} refresh={refresh}/>}
  </div>;
 }

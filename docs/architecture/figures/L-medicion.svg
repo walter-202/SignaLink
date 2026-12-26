@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="DejaVu Sans, sans-serif" role="img">
+<title>Qué se gana al reducir la red</title><desc>Seis datasets sintéticos para calidad. Seis procesos por modelo en Chromium para rendimiento con la semilla 126.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#456176"/></marker></defs>
+<rect x="0" y="0" width="1200" height="820" rx="0" fill="#fcfdfd" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1200" height="8" rx="0" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="45" y="49" font-size="15" font-weight="700" fill="#08766f" text-anchor="start">SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA</text>
+<text x="1153" y="49" font-size="16" font-weight="700" fill="#456176" text-anchor="end">ANEXO  L</text>
+<text x="43" y="101" font-size="37" font-weight="700" fill="#142f47" text-anchor="start">Qué se gana al reducir la red</text>
+<text x="45" y="138" font-size="19" font-weight="400" fill="#456176" text-anchor="start">Seis datasets sintéticos para calidad. Seis procesos por modelo en Chromium para rendimiento con la semilla 126.</text>
+<rect x="45" y="172" width="1110" height="356" rx="14" fill="white" stroke="#d4e3e7" stroke-width="1.5"/>
+<text x="69" y="210" font-size="17" font-weight="700" fill="#456176" text-anchor="start">Modelo</text>
+<text x="322" y="210" font-size="17" font-weight="700" fill="#456176" text-anchor="start">Aciertos</text>
+<text x="474" y="210" font-size="17" font-weight="700" fill="#456176" text-anchor="start">KiB</text>
+<text x="585" y="210" font-size="17" font-weight="700" fill="#456176" text-anchor="start">P50 · µs</text>
+<text x="720" y="210" font-size="17" font-weight="700" fill="#456176" text-anchor="start">P95 · µs</text>
+<text x="864" y="210" font-size="17" font-weight="700" fill="#456176" text-anchor="start">CPU · ms</text>
+<text x="1006" y="210" font-size="17" font-weight="700" fill="#456176" text-anchor="start">RAM · MiB</text>
+<text x="69" y="261" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">Maestro FP32</text>
+<text x="322" y="261" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">913 / 1080</text>
+<text x="474" y="261" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">143,5</text>
+<text x="585" y="261" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">175,0</text>
+<text x="720" y="261" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">367,2</text>
+<text x="864" y="261" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">1075</text>
+<text x="1006" y="261" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">201,8</text>
+<rect x="56" y="284" width="1088" height="48" rx="8" fill="#e3f5ef" stroke="none" stroke-width="1.5"/>
+<text x="69" y="317" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">Compacto FP32</text>
+<text x="322" y="317" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">956 / 1080</text>
+<text x="474" y="317" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">16,8</text>
+<text x="585" y="317" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">80,5</text>
+<text x="720" y="317" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">203,1</text>
+<text x="864" y="317" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">965</text>
+<text x="1006" y="317" font-size="19" font-weight="700" fill="#08766f" text-anchor="start">206,6</text>
+<text x="69" y="373" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">Compacto INT8</text>
+<text x="322" y="373" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">959 / 1080</text>
+<text x="474" y="373" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">11,9</text>
+<text x="585" y="373" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">86,7</text>
+<text x="720" y="373" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">228,1</text>
+<text x="864" y="373" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">1105</text>
+<text x="1006" y="373" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">204,4</text>
+<text x="69" y="429" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">Destilado FP32</text>
+<text x="322" y="429" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">929 / 1080</text>
+<text x="474" y="429" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">16,8</text>
+<text x="585" y="429" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">95,3</text>
+<text x="720" y="429" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">212,5</text>
+<text x="864" y="429" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">1085</text>
+<text x="1006" y="429" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">206,7</text>
+<text x="69" y="485" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">Destilado INT8</text>
+<text x="322" y="485" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">925 / 1080</text>
+<text x="474" y="485" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">11,9</text>
+<text x="585" y="485" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">94,5</text>
+<text x="720" y="485" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">232,8</text>
+<text x="864" y="485" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">1185</text>
+<text x="1006" y="485" font-size="19" font-weight="400" fill="#142f47" text-anchor="start">203,9</text>
+<text x="47" y="568" font-size="18" font-weight="400" fill="#142f47" text-anchor="start">P50 y P95 resumen tiempos por llamada en series de 32. CPU cubre el ensayo completo con arranque.</text>
+<text x="47" y="602" font-size="18" font-weight="400" fill="#142f47" text-anchor="start">RAM es el pico observado del proceso de renderizado, incluida la biblioteca WASM y sus buffers.</text>
+<rect x="46" y="638" width="1108" height="65" rx="12" fill="#fff1df" stroke="none" stroke-width="1.5"/>
+<text x="66" y="678" font-size="18" font-weight="700" fill="#a55712" text-anchor="start">El compacto INT8 ahorra 5 027 bytes. La clase QA-1 pierde aciertos en tres de los seis conjuntos.</text>
+<rect x="42" y="733" width="1116" height="61" rx="12" fill="#152f46" stroke="none" stroke-width="1.5"/>
+<text x="63" y="770" font-size="15" font-weight="700" fill="#8fe4cf" text-anchor="start">PARA REVISAR</text>
+<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">El compacto FP32 merece una prueba con LSB real y teléfonos físicos. No se activó en atención.</text>
+</svg>

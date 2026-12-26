@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexos K y L · Rendimiento en el navegador](entrenador.md#rendimiento-en-el-navegador)** · [Destilación e INT8](figures/K-destilacion.svg) · [Medición](figures/L-medicion.svg)
+
 **[Anexos I y J · Aprendizaje activo y memoria adaptativa](entrenador.md#aprendizaje-activo-y-memoria-adaptativa)** · [Flujo](figures/I-activo.svg) · [Comparación](figures/J-comparacion.svg)
 
 **[Anexos G y H · Memoria representativa](entrenador.md#memoria-representativa)** · [Selección](figures/G-memoria.svg) · [Tiempos y memoria](figures/H-recursos.svg)
@@ -135,6 +137,8 @@ La figura reproduce el ensayo histórico de dos clasificadores. El [anexo increm
 La separación usa un código estable por persona y un reparto objetivo 80/10/10. Los porcentajes reales pueden variar. [Los dos clasificadores originales](../../apps/web/src/features/model-lab/training-models.ts) comparan medias de 138 características por toma con distancia euclídea. El centroide calcula el promedio de cada clase. El vecino más cercano compara ejemplos individuales. Se usa la versión completa, excluyendo validación. Se rechazan participantes compartidos o glosas sin representación en ambos grupos. La exactitud mide aciertos totales y F1 macro da el mismo peso a cada glosa. Nueve ejemplos de prueba permiten que un solo acierto cambie el resultado en 11,1 puntos porcentuales.
 
 El [evaluador de corpus](../../model-lab/README.md) es un flujo aparte. El JSON del estudio (v1 o v2) no se conecta directamente al archivo ONNX. Faltan un mapeo revisado de clases, tiempos de muestreo compatibles y pruebas con personas no vistas. ASL, LSA y CSL se muestran como referencias de investigación. Sus etiquetas y lenguas no son intercambiables con LSB.
+
+**Rendimiento** compara archivos locales con el conjunto de prueba de una versión v2. El [ensayo con cinco redes temporales](entrenador.md#rendimiento-en-el-navegador) mide qué cambia al reducir la red, usar un maestro y cuantizar. La atención sigue utilizando el Transformer LSB v4. El ensayo no mide el costo del detector de manos ni reemplaza el modelo de atención.
 
 ### Decisiones propuestas para la próxima iteración
 

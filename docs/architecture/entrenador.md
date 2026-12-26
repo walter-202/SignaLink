@@ -212,3 +212,57 @@ python "$REPO/model-lab/neural/qa/test_flow.py" render r1 r2 > ensayo-privado.sq
 ```
 
 Ejecutar la transacción completa en QA aislada y mantener el archivo generado fuera de Git. Para las pruebas de componentes en Chromium, configurar `CHROMIUM` y ejecutar desde apps/web los scripts `node qa/active-review.mjs`, `node qa/neural-panel.mjs` y `node qa/neural-active-wasm.mjs`. El último requiere `SIGNALINK_ACTIVE_DIR` apuntando a la carpeta con input, r1 y r2, y `ORT_DIST` al directorio dist de ONNX Runtime Web. Usa las métricas y modelos de PyTorch con un cliente de datos local. La emulación táctil de 390 px y el escritorio de 1440 px no cubren un dispositivo físico ni el inicio de sesión de la PWA completa.
+
+## Rendimiento en el navegador
+
+![Flujo de destilación, calibración y evaluación](figures/K-destilacion.svg)
+
+### Cómo probar una versión
+
+1. En **Laboratorio → Datasets**, exportar una versión vigente con esquema v2. Conservar en almacenamiento privado el JSON, las muestras y los pesos derivados. Confirmar autorización y eliminación de copias cuando corresponda.
+2. Con el entorno CPU descrito arriba, ejecutar `python model-lab/neural/distill.py dataset.json ensayo --epochs 12`. La carpeta de salida debe ser nueva. Por defecto solo admite simulación. Para datos reales se requiere además `--allow-authorized`, permiso vigente y `trainingAllowed` verdadero. Es un proceso local independiente de la cola de entrenamiento. Tras exportar, el proceso local no puede detectar retiros por sí mismo.
+3. En **Entrenamiento → Rendimiento**, elegir esa versión e importar juntos `comparison.json` y los cinco ONNX generados. Usar únicamente pesos propios o de procedencia verificada. La huella comprueba integridad relativa al manifiesto. No es una firma de autor. La PWA compara versión, modo, clases, SHA-256 de cada archivo y huella de las identidades y particiones. Verifica las páginas contra los metadatos y consulta la vigencia antes de mostrar y descargar el informe.
+4. Pulsar **Evaluar en este equipo**. Las lecturas usan el cliente habitual del estudio, con páginas de 32 tomas. Solo las secuencias de prueba se conservan en un buffer temporal. Límite de 2 048 secuencias de prueba, 4 MiB por modelo y 180 segundos. El [worker](../../apps/web/public/distillation-worker-v1.mjs) procesa modelos en serie, libera las sesiones y termina al salir o cancelar. No envía pesos ni resultados al servidor. Los datos de la versión requieren conexión.
+5. Revisar las caídas por clase y discrepancias con Python, descargar el informe JSON y decidir si corresponde una prueba externa. Cada tarjeta usa un comparador explícito. Se contrasta el compacto directo con el maestro, el destilado con el directo y cada INT8 con su FP32. Las alertas comparan aciertos por clase. El informe contiene etiquetas y métricas agregadas. No se registra ni promueve un modelo automáticamente.
+
+### Qué cambia en cada red
+
+El [entrenador experimental](../../model-lab/neural/distill.py) compara un maestro de 64 canales y dos convoluciones temporales con dos redes de 16 canales y una convolución. Cada modelo calcula normalización solo con entrenamiento. El control y el estudiante comparten inicialización y orden de lotes. AdamW usa 0,003, semilla 1543, lotes de hasta 32 y la primera época de menor pérdida de validación. El control usa entropía cruzada. El estudiante combina 40 % de entropía cruzada y 60 % de divergencia KL entre maestro y estudiante con temperatura 3 y multiplicador 9. Un maestro débil puede transmitir errores.
+
+El exportador compara logits de PyTorch y ONNX en validación. Genera copias cuantizadas de ambos compactos mediante QDQ estático firmado por canal para Conv, Gemm y MatMul. Usa hasta 512 secuencias de entrenamiento rotando entre clases y conserva entrada y salida float32. Verifica el grafo y al menos tres matrices INT8. Las etiquetas de prueba quedan fuera de la selección de época y de la calibración. El tiempo de inferencia incluye copia de entrada, ejecución, elección de clase y liberación de salida.
+
+### Qué se midió
+
+![Tamaño, aciertos, latencia y consumo en Chromium](figures/L-medicion.svg)
+
+[Resultados por conjunto y proceso](distillation.json). Tras el piloto con semillas 120–125 se añadió la copia INT8 del control. El informe usa seis conjuntos nuevos, semillas 126–131. Cada uno contiene seis clases artificiales, dos con señales parecidas, 192 secuencias de entrenamiento, 72 de validación y 180 de prueba. Son vectores generados con ruido y grupos de identidad separados. La exactitud se calcula sobre 1 080 predicciones por modelo. F1 macro se promedia entre conjuntos. No se ha estimado precisión de LSB ni se ha comparado con el Transformer de atención.
+
+El compacto directo acertó 956 veces frente a 929 del destilado FP32. Cuantizar el directo ahorró 5 027 bytes (29,2 %) y cambió nueve predicciones, seis a favor y tres en contra. El resultado neto de tres aciertos más equivale a 0,28 puntos porcentuales. En tres conjuntos la clase QA-1 empeoró. Esta diferencia no sustenta una mejora general de calidad. La reducción de pesos tampoco cambia la descarga del runtime compartido.
+
+**Medición de rendimiento.** Chromium 138 en Linux, ONNX Runtime Web 1.30.0, WASM con un hilo. El componente React se probó con lecturas simuladas del contrato de Supabase, a 1440 y 390 px con emulación táctil. En la semilla 126 hubo coincidencia con Python en aciertos por clase, F1, cambios y alertas. Se probaron manifiesto de otra versión, archivo alterado, cancelación y retiro antes de descargar. Las capturas representan una ejecución del panel. Los tiempos de la figura proceden de ensayos aislados.
+
+En dos ejecuciones de tres rondas con orden rotado, cada modelo inició un proceso de renderizado nuevo. Se usaron los mismos 180 ejemplos de la semilla 126, 20 llamadas de calentamiento adicionales y 40 series de 32 llamadas. P50 y P95 se calculan sobre las 40 medias por llamada de cada proceso. La figura toma la mediana de los seis valores de cada métrica. La CPU del proceso se mide desde el inicio del worker hasta el resultado de 1 480 inferencias, incluido el arranque de WASM. El pico RSS se muestrea cada 5 ms y comprende todo el proceso. Las pequeñas diferencias de memoria y los tiempos variables en una máquina compartida deben interpretarse con cautela. Las mediciones excluyen MediaPipe, la cámara y el avatar.
+
+**Decisión de QA.** Priorizar el compacto FP32 como control en teléfonos físicos. Medir calentamiento, consumo, cuadros perdidos y errores por seña con participantes independientes y revisión lingüística antes de cualquier cambio en atención. El clasificador actual sigue intacto.
+
+### Reproducir el ensayo sintético
+
+Con el entorno Python del entrenador, dependencias web, esbuild y playwright-core disponibles para Node, y la ruta de Chromium en `CHROMIUM`, ejecutar desde la raíz en Linux. Reservar una carpeta nueva fuera del repositorio. La lectura del RSS depende de procfs. Sin `SIGNALINK_RESOURCES` solo se prueba la interfaz.
+
+```sh
+export SIGNALINK_DISTILL_DIR="$HOME/ensayo-signalink-01"
+python -m unittest discover -s model-lab/neural
+python model-lab/neural/benchmark_distill.py "$SIGNALINK_DISTILL_DIR"
+export SIGNALINK_RESOURCES=1 SIGNALINK_CAPTURE=1
+(
+  cd apps/web
+  node scripts/copy-onnxruntime-wasm.mjs
+  node qa/distillation.mjs
+  cp "$SIGNALINK_DISTILL_DIR/browser.json" "$SIGNALINK_DISTILL_DIR/first.json"
+  node qa/distillation.mjs
+)
+python model-lab/neural/summarize_distill.py "$SIGNALINK_DISTILL_DIR" \
+  --previous "$SIGNALINK_DISTILL_DIR/first.json" > "$SIGNALINK_DISTILL_DIR/medicion.json"
+```
+
+El generador crea los cinco modelos por semilla, sus manifiestos y los datos auxiliares de la semilla 126. La prueba crea dos capturas y el informe de navegador. Para actualizar la figura, revisar los resultados, sustituir el JSON agregado de arquitectura y regenerar con `python docs/architecture/render.py`. No agregar a Git las exportaciones ni los pesos.

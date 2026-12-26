@@ -1,0 +1,698 @@
+{
+  "synthetic": true,
+  "test_total": 1080,
+  "browser_seed": 126,
+  "chromium": "138.0.7204.0",
+  "summary": {
+    "teacher": {
+      "hits": 913,
+      "accuracy": 0.8453703703703703,
+      "macro_f1": 0.8365301279698948,
+      "alerts": 0,
+      "bytes": 146910.0,
+      "p50_us": 175.0,
+      "p95_us": 367.188,
+      "cpu_ms": 1075.0,
+      "rss_peak_kib": 206620.0
+    },
+    "control": {
+      "hits": 956,
+      "accuracy": 0.8851851851851852,
+      "macro_f1": 0.8844909388710476,
+      "alerts": 1,
+      "bytes": 17224.0,
+      "p50_us": 80.469,
+      "p95_us": 203.125,
+      "cpu_ms": 965.0,
+      "rss_peak_kib": 211598.0
+    },
+    "student": {
+      "hits": 929,
+      "accuracy": 0.8601851851851852,
+      "macro_f1": 0.8570174597179331,
+      "alerts": 6,
+      "bytes": 17224.0,
+      "p50_us": 95.312,
+      "p95_us": 212.5,
+      "cpu_ms": 1085.0,
+      "rss_peak_kib": 211646.0
+    },
+    "int8": {
+      "hits": 925,
+      "accuracy": 0.8564814814814815,
+      "macro_f1": 0.8528062017581226,
+      "alerts": 4,
+      "bytes": 12197.0,
+      "p50_us": 94.531,
+      "p95_us": 232.813,
+      "cpu_ms": 1185.0,
+      "rss_peak_kib": 208798.0
+    },
+    "control-int8": {
+      "hits": 959,
+      "accuracy": 0.887962962962963,
+      "macro_f1": 0.8873115828847277,
+      "alerts": 3,
+      "bytes": 12197.0,
+      "p50_us": 86.719,
+      "p95_us": 228.125,
+      "cpu_ms": 1105.0,
+      "rss_peak_kib": 209336.0
+    }
+  },
+  "trials": [
+    {
+      "seed": 126,
+      "results": {
+        "teacher": {
+          "hits": 149,
+          "bytes": 146910,
+          "macro_f1": 0.819294666278053
+        },
+        "control": {
+          "hits": 165,
+          "bytes": 17224,
+          "macro_f1": 0.9164578111946532,
+          "regressions": [],
+          "disagreements": 26
+        },
+        "student": {
+          "hits": 155,
+          "bytes": 17224,
+          "macro_f1": 0.8601398601398601,
+          "regressions": [
+            "QA-0",
+            "QA-1"
+          ],
+          "disagreements": 18
+        },
+        "int8": {
+          "hits": 156,
+          "bytes": 12197,
+          "macro_f1": 0.8653198653198654,
+          "regressions": [],
+          "disagreements": 1
+        },
+        "control-int8": {
+          "hits": 165,
+          "bytes": 12197,
+          "macro_f1": 0.9166435120866908,
+          "regressions": [
+            "QA-1"
+          ],
+          "disagreements": 2
+        }
+      }
+    },
+    {
+      "seed": 127,
+      "results": {
+        "teacher": {
+          "hits": 153,
+          "bytes": 146910,
+          "macro_f1": 0.8290598290598291
+        },
+        "control": {
+          "hits": 154,
+          "bytes": 17224,
+          "macro_f1": 0.8540965207631874,
+          "regressions": [
+            "QA-1"
+          ],
+          "disagreements": 25
+        },
+        "student": {
+          "hits": 156,
+          "bytes": 17224,
+          "macro_f1": 0.8611111111111112,
+          "regressions": [
+            "QA-0"
+          ],
+          "disagreements": 10
+        },
+        "int8": {
+          "hits": 156,
+          "bytes": 12197,
+          "macro_f1": 0.8642533936651584,
+          "regressions": [
+            "QA-1"
+          ],
+          "disagreements": 4
+        },
+        "control-int8": {
+          "hits": 154,
+          "bytes": 12197,
+          "macro_f1": 0.8549107142857143,
+          "regressions": [
+            "QA-1"
+          ],
+          "disagreements": 2
+        }
+      }
+    },
+    {
+      "seed": 128,
+      "results": {
+        "teacher": {
+          "hits": 159,
+          "bytes": 146910,
+          "macro_f1": 0.883300916921367
+        },
+        "control": {
+          "hits": 159,
+          "bytes": 17224,
+          "macro_f1": 0.883300916921367,
+          "regressions": [],
+          "disagreements": 26
+        },
+        "student": {
+          "hits": 156,
+          "bytes": 17224,
+          "macro_f1": 0.8666666666666667,
+          "regressions": [
+            "QA-0",
+            "QA-1"
+          ],
+          "disagreements": 13
+        },
+        "int8": {
+          "hits": 156,
+          "bytes": 12206,
+          "macro_f1": 0.8666666666666667,
+          "regressions": [],
+          "disagreements": 0
+        },
+        "control-int8": {
+          "hits": 158,
+          "bytes": 12197,
+          "macro_f1": 0.8776418242491658,
+          "regressions": [
+            "QA-1"
+          ],
+          "disagreements": 1
+        }
+      }
+    },
+    {
+      "seed": 129,
+      "results": {
+        "teacher": {
+          "hits": 153,
+          "bytes": 146910,
+          "macro_f1": 0.8496240601503758
+        },
+        "control": {
+          "hits": 160,
+          "bytes": 17224,
+          "macro_f1": 0.8888888888888888,
+          "regressions": [],
+          "disagreements": 27
+        },
+        "student": {
+          "hits": 156,
+          "bytes": 17224,
+          "macro_f1": 0.8653198653198654,
+          "regressions": [
+            "QA-0"
+          ],
+          "disagreements": 16
+        },
+        "int8": {
+          "hits": 154,
+          "bytes": 12197,
+          "macro_f1": 0.8549107142857143,
+          "regressions": [
+            "QA-1"
+          ],
+          "disagreements": 2
+        },
+        "control-int8": {
+          "hits": 162,
+          "bytes": 12197,
+          "macro_f1": 0.8998887652947719,
+          "regressions": [],
+          "disagreements": 2
+        }
+      }
+    },
+    {
+      "seed": 130,
+      "results": {
+        "teacher": {
+          "hits": 150,
+          "bytes": 146910,
+          "macro_f1": 0.8125
+        },
+        "control": {
+          "hits": 161,
+          "bytes": 17224,
+          "macro_f1": 0.8920147769252629,
+          "regressions": [],
+          "disagreements": 27
+        },
+        "student": {
+          "hits": 155,
+          "bytes": 17224,
+          "macro_f1": 0.8579141801648196,
+          "regressions": [
+            "QA-0"
+          ],
+          "disagreements": 28
+        },
+        "int8": {
+          "hits": 154,
+          "bytes": 12197,
+          "macro_f1": 0.8529411764705882,
+          "regressions": [
+            "QA-1"
+          ],
+          "disagreements": 1
+        },
+        "control-int8": {
+          "hits": 162,
+          "bytes": 12197,
+          "macro_f1": 0.8971428571428571,
+          "regressions": [],
+          "disagreements": 1
+        }
+      }
+    },
+    {
+      "seed": 131,
+      "results": {
+        "teacher": {
+          "hits": 149,
+          "bytes": 146910,
+          "macro_f1": 0.8254012954097437
+        },
+        "control": {
+          "hits": 157,
+          "bytes": 17224,
+          "macro_f1": 0.8721867185329258,
+          "regressions": [],
+          "disagreements": 28
+        },
+        "student": {
+          "hits": 151,
+          "bytes": 17224,
+          "macro_f1": 0.8309530749052754,
+          "regressions": [
+            "QA-1"
+          ],
+          "disagreements": 24
+        },
+        "int8": {
+          "hits": 149,
+          "bytes": 12188,
+          "macro_f1": 0.8127453941407429,
+          "regressions": [
+            "QA-1"
+          ],
+          "disagreements": 4
+        },
+        "control-int8": {
+          "hits": 158,
+          "bytes": 12188,
+          "macro_f1": 0.8776418242491658,
+          "regressions": [],
+          "disagreements": 1
+        }
+      }
+    }
+  ],
+  "probes": [
+    {
+      "name": "teacher",
+      "round": 1,
+      "cpu_ms": 950,
+      "rss_start_kib": 92504,
+      "rss_peak_kib": 206700,
+      "p50_us": 175.0000000010914,
+      "p95_us": 284.3749999992724
+    },
+    {
+      "name": "control",
+      "round": 1,
+      "cpu_ms": 1069.9999999999998,
+      "rss_start_kib": 92160,
+      "rss_peak_kib": 211740,
+      "p50_us": 79.6874999996362,
+      "p95_us": 218.75
+    },
+    {
+      "name": "student",
+      "round": 1,
+      "cpu_ms": 2200,
+      "rss_start_kib": 92160,
+      "rss_peak_kib": 209992,
+      "p50_us": 153.1249999989086,
+      "p95_us": 721.8749999992724
+    },
+    {
+      "name": "int8",
+      "round": 1,
+      "cpu_ms": 1500,
+      "rss_start_kib": 92108,
+      "rss_peak_kib": 212808,
+      "p50_us": 87.50000000145519,
+      "p95_us": 174.9999999992724
+    },
+    {
+      "name": "control-int8",
+      "round": 1,
+      "cpu_ms": 1230,
+      "rss_start_kib": 92120,
+      "rss_peak_kib": 210768,
+      "p50_us": 85.9375,
+      "p95_us": 184.3750000007276
+    },
+    {
+      "name": "student",
+      "round": 2,
+      "cpu_ms": 870,
+      "rss_start_kib": 92188,
+      "rss_peak_kib": 211064,
+      "p50_us": 74.9999999989086,
+      "p95_us": 162.4999999985448
+    },
+    {
+      "name": "int8",
+      "round": 2,
+      "cpu_ms": 1210,
+      "rss_start_kib": 92152,
+      "rss_peak_kib": 207568,
+      "p50_us": 110.9374999996362,
+      "p95_us": 306.2499999978172
+    },
+    {
+      "name": "control-int8",
+      "round": 2,
+      "cpu_ms": 980.0000000000001,
+      "rss_start_kib": 92388,
+      "rss_peak_kib": 209576,
+      "p50_us": 79.68750000145519,
+      "p95_us": 224.9999999985448
+    },
+    {
+      "name": "teacher",
+      "round": 2,
+      "cpu_ms": 1150,
+      "rss_start_kib": 92408,
+      "rss_peak_kib": 206860,
+      "p50_us": 178.1250000003638,
+      "p95_us": 424.9999999992724
+    },
+    {
+      "name": "control",
+      "round": 2,
+      "cpu_ms": 830,
+      "rss_start_kib": 92520,
+      "rss_peak_kib": 217136,
+      "p50_us": 84.37499999854481,
+      "p95_us": 168.7500000007276
+    },
+    {
+      "name": "control-int8",
+      "round": 3,
+      "cpu_ms": 950,
+      "rss_start_kib": 92036,
+      "rss_peak_kib": 209096,
+      "p50_us": 79.68750000145519,
+      "p95_us": 231.2500000007276
+    },
+    {
+      "name": "teacher",
+      "round": 3,
+      "cpu_ms": 990,
+      "rss_start_kib": 92340,
+      "rss_peak_kib": 205164,
+      "p50_us": 164.062499998181,
+      "p95_us": 284.3749999992724
+    },
+    {
+      "name": "control",
+      "round": 3,
+      "cpu_ms": 840,
+      "rss_start_kib": 91980,
+      "rss_peak_kib": 209584,
+      "p50_us": 81.2499999992724,
+      "p95_us": 184.3750000007276
+    },
+    {
+      "name": "student",
+      "round": 3,
+      "cpu_ms": 909.9999999999999,
+      "rss_start_kib": 92104,
+      "rss_peak_kib": 215040,
+      "p50_us": 78.125,
+      "p95_us": 209.3750000021828
+    },
+    {
+      "name": "int8",
+      "round": 3,
+      "cpu_ms": 1099.9999999999998,
+      "rss_start_kib": 92492,
+      "rss_peak_kib": 208956,
+      "p50_us": 96.8749999992724,
+      "p95_us": 218.75
+    },
+    {
+      "name": "teacher",
+      "round": 4,
+      "cpu_ms": 1349.9999999999998,
+      "rss_start_kib": 92152,
+      "rss_peak_kib": 206540,
+      "p50_us": 190.6249999992724,
+      "p95_us": 459.3749999985448
+    },
+    {
+      "name": "control",
+      "round": 4,
+      "cpu_ms": 1240,
+      "rss_start_kib": 91924,
+      "rss_peak_kib": 209672,
+      "p50_us": 87.4999999996362,
+      "p95_us": 384.3749999978172
+    },
+    {
+      "name": "student",
+      "round": 4,
+      "cpu_ms": 1130,
+      "rss_start_kib": 91512,
+      "rss_peak_kib": 212952,
+      "p50_us": 89.0624999992724,
+      "p95_us": 203.125
+    },
+    {
+      "name": "int8",
+      "round": 4,
+      "cpu_ms": 1190,
+      "rss_start_kib": 92268,
+      "rss_peak_kib": 211652,
+      "p50_us": 92.18749999854481,
+      "p95_us": 406.25
+    },
+    {
+      "name": "control-int8",
+      "round": 4,
+      "cpu_ms": 1930,
+      "rss_start_kib": 92048,
+      "rss_peak_kib": 206620,
+      "p50_us": 190.6249999992724,
+      "p95_us": 684.3750000007276
+    },
+    {
+      "name": "student",
+      "round": 5,
+      "cpu_ms": 1460,
+      "rss_start_kib": 92280,
+      "rss_peak_kib": 209220,
+      "p50_us": 117.1875,
+      "p95_us": 543.7499999970896
+    },
+    {
+      "name": "int8",
+      "round": 5,
+      "cpu_ms": 1180,
+      "rss_start_kib": 91832,
+      "rss_peak_kib": 208416,
+      "p50_us": 109.37499999818101,
+      "p95_us": 246.8750000007276
+    },
+    {
+      "name": "control-int8",
+      "round": 5,
+      "cpu_ms": 1839.9999999999998,
+      "rss_start_kib": 91852,
+      "rss_peak_kib": 211628,
+      "p50_us": 129.6875000007276,
+      "p95_us": 337.5000000014552
+    },
+    {
+      "name": "teacher",
+      "round": 5,
+      "cpu_ms": 1270,
+      "rss_start_kib": 92184,
+      "rss_peak_kib": 206216,
+      "p50_us": 175.0000000010914,
+      "p95_us": 468.75
+    },
+    {
+      "name": "control",
+      "round": 5,
+      "cpu_ms": 950,
+      "rss_start_kib": 91860,
+      "rss_peak_kib": 212712,
+      "p50_us": 74.9999999989086,
+      "p95_us": 187.5
+    },
+    {
+      "name": "control-int8",
+      "round": 6,
+      "cpu_ms": 909.9999999999999,
+      "rss_start_kib": 91844,
+      "rss_peak_kib": 208500,
+      "p50_us": 87.49999999781721,
+      "p95_us": 184.3750000007276
+    },
+    {
+      "name": "teacher",
+      "round": 6,
+      "cpu_ms": 1000,
+      "rss_start_kib": 92156,
+      "rss_peak_kib": 207612,
+      "p50_us": 160.9375000007276,
+      "p95_us": 309.3750000007276
+    },
+    {
+      "name": "control",
+      "round": 6,
+      "cpu_ms": 980,
+      "rss_start_kib": 92192,
+      "rss_peak_kib": 211456,
+      "p50_us": 76.56249999854481,
+      "p95_us": 262.5000000007276
+    },
+    {
+      "name": "student",
+      "round": 6,
+      "cpu_ms": 1040,
+      "rss_start_kib": 91892,
+      "rss_peak_kib": 212228,
+      "p50_us": 101.56249999818101,
+      "p95_us": 215.62499999708962
+    },
+    {
+      "name": "int8",
+      "round": 6,
+      "cpu_ms": 850,
+      "rss_start_kib": 91856,
+      "rss_peak_kib": 208640,
+      "p50_us": 75.0000000007276,
+      "p95_us": 184.37499999708962
+    }
+  ],
+  "panel": [
+    {
+      "width": 1440,
+      "timings": {
+        "teacher": {
+          "p50": 157.812,
+          "p95": 290.625
+        },
+        "control": {
+          "p50": 40.625,
+          "p95": 87.5
+        },
+        "student": {
+          "p50": 42.187,
+          "p95": 71.875
+        },
+        "int8": {
+          "p50": 53.125,
+          "p95": 103.125
+        },
+        "control-int8": {
+          "p50": 71.875,
+          "p95": 178.125
+        }
+      }
+    },
+    {
+      "width": 390,
+      "timings": {
+        "teacher": {
+          "p50": 148.437,
+          "p95": 290.625
+        },
+        "control": {
+          "p50": 46.875,
+          "p95": 75.0
+        },
+        "student": {
+          "p50": 40.625,
+          "p95": 59.375
+        },
+        "int8": {
+          "p50": 59.375,
+          "p95": 112.5
+        },
+        "control-int8": {
+          "p50": 65.625,
+          "p95": 131.25
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "timings": {
+        "teacher": {
+          "p50": 164.062,
+          "p95": 396.875
+        },
+        "control": {
+          "p50": 68.75,
+          "p95": 184.375
+        },
+        "student": {
+          "p50": 54.687,
+          "p95": 125.0
+        },
+        "int8": {
+          "p50": 87.5,
+          "p95": 128.125
+        },
+        "control-int8": {
+          "p50": 106.25,
+          "p95": 253.125
+        }
+      }
+    },
+    {
+      "width": 390,
+      "timings": {
+        "teacher": {
+          "p50": 162.5,
+          "p95": 290.625
+        },
+        "control": {
+          "p50": 53.125,
+          "p95": 137.5
+        },
+        "student": {
+          "p50": 40.625,
+          "p95": 103.125
+        },
+        "int8": {
+          "p50": 78.125,
+          "p95": 128.125
+        },
+        "control-int8": {
+          "p50": 46.875,
+          "p95": 137.5
+        }
+      }
+    }
+  ],
+  "panel_unit": "us"
+}

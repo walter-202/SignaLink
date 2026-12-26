@@ -1,0 +1,16 @@
+.slab .kd{background:white;border:1px solid var(--line);border-radius:16px;line-height:1.45;overflow-wrap:anywhere}
+.slab .kd summary{cursor:pointer;color:#006c70;font-weight:600}
+.slab .kd code{display:block;padding:8px;background:#eff5f8}
+.slab .kd-files{margin:14px 0;border-bottom:1px solid var(--line);padding-bottom:16px}
+.slab .kd-files label{min-width:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:600}
+.slab .kd button:disabled{opacity:.55}
+.slab .kd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:12px;margin:12px 0}
+.slab .kd-grid article{border:1px solid var(--line);border-radius:12px;padding:15px;min-width:0}
+.slab .kd-grid b{color:#006c70;font-size:13px}
+.slab .kd-grid dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#f3f7fa;padding:10px;border-radius:8px}
+.slab .kd-grid dd{margin:0;font-weight:700;font-size:15px}
+.slab .kd-grid dt,.slab .kd-grid small{color:#486278;font-size:12px}
+.slab .kd-warn{font-size:13px;color:#94400c;font-weight:600;margin-top:5px}
+.slab .kd-picker{position:relative;cursor:pointer;color:#005d60;background:#e5f5f3;border-radius:8px;padding:10px 12px}
+.slab .kd-picker:focus-within{outline:2px solid #006c70;outline-offset:3px}
+.slab .kd-picker input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
