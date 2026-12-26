@@ -47,14 +47,14 @@
 <text x="1027.875" y="451" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Exactitud y F1 macro</text>
 <text x="1027.875" y="475" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">sin cambiar el ONNX</text>
 <path d="M871.75,446 L898.75,446" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="46" y="561" font-size="16" font-weight="700" fill="#456176" text-anchor="start">C   /   VALIDAR   ·   TRABAJO PENDIENTE ANTES DE PUBLICAR</text>
+<text x="46" y="561" font-size="16" font-weight="700" fill="#456176" text-anchor="start">C   /   ENTRENAR EN QA   ·   PUBLICACIÓN PENDIENTE</text>
 <rect x="48.0" y="576" width="248.25" height="109" rx="12" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
-<text x="172.125" y="608" font-size="19" font-weight="700" fill="#a55712" text-anchor="middle">Entrenar fuera</text>
-<text x="172.125" y="636" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Ejemplos autorizados</text>
-<text x="172.125" y="660" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">antiguos y nuevos</text>
+<text x="172.125" y="608" font-size="19" font-weight="700" fill="#a55712" text-anchor="middle">PyTorch en CPU</text>
+<text x="172.125" y="636" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Tareas por versión</text>
+<text x="172.125" y="660" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">de datos autorizados</text>
 <rect x="333.25" y="576" width="248.25" height="109" rx="12" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
-<text x="457.375" y="608" font-size="19" font-weight="700" fill="#7444a0" text-anchor="middle">Registrar</text>
-<text x="457.375" y="636" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Hash, versión, perfil</text>
+<text x="457.375" y="608" font-size="19" font-weight="700" fill="#7444a0" text-anchor="middle">Historial</text>
+<text x="457.375" y="636" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Pesos ONNX, hash</text>
 <text x="457.375" y="660" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">y mapa de clases</text>
 <path d="M301.25,631 L328.25,631" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="618.5" y="576" width="248.25" height="109" rx="12" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>

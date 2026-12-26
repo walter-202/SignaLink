@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  A' if n==0 else 'ANEXO  B'),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCD'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -156,8 +156,8 @@ triplet(0,'A-incremental','De una toma revisada al modelo candidato',
  ('Vídeo consentido','Marcas de tiempo|hasta 100 cuadros',1),('Evaluación','Calidad, revisión|y permiso de uso',0),('Versión v2','Hasta 10 000 tomas|sin duplicar matrices',3),('Lectura privada','32 tomas por solicitud|comprobar cada lote',1)]),
  ('B   /   COMPARAR   ·   NAVEGADOR',[
  ('Por participante','Separar entrenamiento,|validación y prueba',0),('Por toma','138 medias y cambio|entre dos mitades',3),('Por clase','Centroide, temporal|y vecino si es viable',1),('Por versión','Exactitud y F1 macro|sin cambiar el ONNX',0)]),
- ('C   /   VALIDAR   ·   TRABAJO PENDIENTE ANTES DE PUBLICAR',[
- ('Entrenar fuera','Ejemplos autorizados|antiguos y nuevos',2),('Registrar','Hash, versión, perfil|y mapa de clases',3),('Comparar','WASM y WebGPU|calidad por seña',1),('Aprobación','Revisión lingüística|y plan de reversión',2)])],
+ ('C   /   ENTRENAR EN QA   ·   PUBLICACIÓN PENDIENTE',[
+ ('PyTorch en CPU','Tareas por versión|de datos autorizados',2),('Historial','Pesos ONNX, hash|y mapa de clases',3),('Comparar','WASM y WebGPU|calidad por seña',1),('Aprobación','Revisión lingüística|y plan de reversión',2)])],
  '¿Se conservan las señas anteriores al añadir nuevas personas, regiones y clases?')
 
 triplet(-1,'B-aprendizaje','Cómo detectar una pérdida de aciertos',
@@ -169,3 +169,23 @@ triplet(-1,'B-aprendizaje','Cómo detectar una pérdida de aciertos',
  ('C   /   DECIDIR QUÉ REVISAR PRIMERO',[
  ('Clase A','10 de 10 → 0 de 10|baja provocada',2),('Confusión','El modelo predice B|en lugar de A',2),('Revisión humana','Revisar etiquetas|y diversidad',3),('Atención','El ONNX v4 sigue|sin cambios',0)])],
  '¿Qué cambió en el nuevo lote y qué personas faltan para validar la corrección?')
+
+triplet(-2,'C-entrenador','Del panel al archivo ONNX',
+ 'La cuenta revisora usa el panel y un proceso Python independiente. Supabase conserva la cola y los resultados.',[
+ ('A   /   SOLICITAR   ·   PANEL Y SUPABASE QA',[
+ ('Versión v2','Glosas en tres grupos|sin cruzar personas',0),('Red neuronal','Elegir 1 a 30 épocas|y poner en cola',1),('Trabajo privado','Un activo por cuenta|revisión consecutiva',3),('Tomar trabajo','Proceso Python|con la misma cuenta',2)]),
+ ('B   /   ENTRENAR   ·   PYTORCH EN CPU',[
+ ('Lectura por lotes','32 tomas por página|revisar permisos',1),('Preparación','30 × 138 por toma|usar el reloj disponible',0),('Optimización','AdamW y pérdida|de entropía cruzada',3),('Validación','Conservar los pesos|de menor pérdida',2)]),
+ ('C   /   VERIFICAR Y CONSERVAR   ·   SIN PUBLICAR EN ATENCIÓN',[
+ ('Grupo de prueba','Exactitud y F1 macro|por revisión',0),('ONNX Runtime','Misma predicción|error máximo ≤ 0,001',3),('Supabase','Métricas y SHA-256|modelo privado',1),('Panel','Historial, gráfico|ONNX y archivo JSON',0)])],
+ 'Al retirar el dataset se purgan los pesos del servidor. Las descargas previas requieren seguimiento.')
+
+triplet(-3,'D-red-temporal','Qué aprende la red temporal',
+ 'Cada ventana representa una seña aislada. Las dimensiones omiten el eje de lote. Ejemplo de tres clases.',[
+ ('A   /   ENTRADA   ·   EL PREPROCESAMIENTO EXTERNO AJUSTA LA DURACIÓN',[
+ ('T × 138','Coordenadas y ángulos|de 5 a 100 cuadros',0),('30 × 138','Interpolación lineal|a 30 instantes',1),('Normalización','Media y escala solo|del entrenamiento',3),('30 × 16','Proyección por cuadro|y activación ReLU',0)]),
+ ('B   /   MOVIMIENTO   ·   LA CONVOLUCIÓN USA EL ORDEN DE LOS CUADROS',[
+ ('16 × 30','Intercambiar tiempo|y canales',1),('16 × 30','Conv1d de ancho 3|y activación ReLU',3),('16 × 6','Media de cada bloque|de 5 posiciones',0),('96 → 3','Aplanar y puntuar|cada clase',2)]),
+ ('C   /   ENSAYO SINTÉTICO   ·   10 CÓDIGOS DE PARTICIPANTE SIN CRUCES',[
+ ('18 para aprender','6 personas simuladas|20 épocas',1),('6 para validar','2 personas simuladas|mejor época 19',0),('6 para evaluar','2 personas simuladas|6 aciertos de 6',2),('Archivo de QA','16 059 bytes|3 etiquetas artificiales',3)])],
+ 'El ensayo comprueba la integración. La calidad de LSB requiere signantes reales y revisión lingüística.')

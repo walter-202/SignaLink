@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexos C y D · Entrenador PyTorch y métricas](entrenador.md)** · [Cola y exportación](figures/C-entrenador.svg) · [Red temporal](figures/D-red-temporal.svg)
+
 **[Anexo B · Prioridades de grabación y retrocesos](incremental.md#aprendizaje--qué-grabar-a-continuación)** · [Diagrama de aprendizaje](figures/B-aprendizaje.svg)
 
 **[Anexo A · Cómo preparar el aprendizaje incremental](incremental.md)** · [Diagrama](figures/A-incremental.svg)
@@ -28,7 +30,7 @@ La pregunta clave para revisar el sistema es **qué sale del dispositivo y en qu
 | `/atender` | Vídeo en memoria, extracción, clasificación, texto editable y avatar bajo demanda. | Trámite, mensajes confirmados y notas a Postgres. El dictado opcional usa Web Speech API y puede depender del proveedor del navegador. |
 | `/historial` | Filtros, detalle, revisión de notas y reapertura de una atención completada. | Consultas por titular bajo políticas de seguridad por fila (RLS). |
 | `/avatar-lab` | Visor técnico de GLB. Puede reproducir clips precargados. | Descargas de recursos del modelo. Es una página pública separada del laboratorio administrativo. |
-| `/laboratorio` | Comparador de referencias, planificación, grabación, revisión, datasets y panel. | El servidor comprueba además `SIGNALINK_LAB_ADMIN_IDS`. La membresía habilita el estudio. Storage guarda video privado y Postgres guarda etiquetas, características y decisiones. |
+| `/laboratorio` | Comparador de referencias, planificación, grabación, revisión, datasets y panel. | El servidor comprueba además `SIGNALINK_LAB_ADMIN_IDS`. La membresía habilita el estudio. Storage guarda video privado y Postgres guarda etiquetas, características, decisiones, revisiones y ONNX. Un proceso Python del revisor lee secuencias autorizadas y devuelve los modelos a Supabase. |
 
 **Autorización.** Ocultar el enlace en React no protege registros. Las políticas y funciones SQL comprueban identidad y membresía. La lista de administradores es una restricción de la aplicación. Para revocar el acceso de datos también hay que desactivar la cuenta de personal o los permisos correspondientes. Cada revisor trabaja con sus versiones. El piloto permite que una cuenta autorizada revise sus propias tomas. Compartir entre instituciones o exigir revisión independiente requiere otro esquema de roles.
 
