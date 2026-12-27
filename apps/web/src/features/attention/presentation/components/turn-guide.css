@@ -38,3 +38,13 @@
  .turn-card>p {font-size:1rem}
 }
 @media(forced-colors:active){.turn-options button[aria-pressed=true],.turn-steps [aria-current]{outline:3px solid Highlight}}
+
+.turn-guide .intent-suggestion {margin:6px 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-muted);color:var(--ink);text-align:left}
+.turn-guide .intent-suggestion small {display:block;color:var(--brand-strong);font-size:.8rem;font-weight:650}
+.turn-guide .intent-suggestion strong {display:block;font-size:1.05rem;margin:2px 0}
+.turn-guide .intent-suggestion p {margin:4px 0 10px;font-size:1rem}
+.turn-guide .intent-suggestion button {min-height:44px;white-space:normal}
+.turn-guide .turn-last {overflow-wrap:anywhere}
+@media (max-width: 550px) {
+ .turn-guide .intent-suggestion button {width:100%}
+}

@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexo Q · Intenciones y contexto](#intenciones)** · [Diagrama](figures/Q-intenciones.svg)
+
 **[Anexo P · Piloto de entrenamiento](#piloto-turno)** · [Diagrama](figures/P-piloto.svg)
 
 **[Anexo O · Solicitud de turno](#turno)** · [Diagrama](figures/O-turno.svg)
@@ -121,12 +123,27 @@ En `/atender`, inicia una atención o termina de revisar cualquier trabajo pendi
 
 1. **Persona atendida.** Puede elegir una frase, escribir y corregir antes de confirmar. Si elige «Usar señas», la cámara requiere activación. El modelo v4 carece de TURNO. El teclado sigue disponible. Solo una propuesta de cámara revisada y guardada pasa al siguiente paso por esa vía.
 2. **Personal.** Comprueba la solicitud, explica el siguiente paso y revisa lo escrito o dictado. El proveedor de dictado del navegador puede procesar el audio. Si falla el envío, se conserva el borrador. Tras guardar se muestra la respuesta en letra grande. No hay traducción validada en LSB del trámite completo.
-3. **Persona atendida.** Puede pedir otra explicación o solicitar un intérprete. En ambos casos se vuelve al personal y hace falta otra respuesta. La [máquina de estados](../../apps/web/src/features/attention/application/turn-guide.ts) vincula «Sí, entendí» al identificador del último mensaje enviado por el personal. Se puede volver a revisar antes del cierre.
+3. **Persona atendida.** Puede responder, pedir otra explicación o solicitar un intérprete. Tras confirmar un nuevo mensaje o pedir apoyo se vuelve al personal y hace falta otra respuesta. La [máquina de estados](../../apps/web/src/features/attention/application/turn-guide.ts) vincula «Sí, entendí» al identificador del último mensaje enviado por el personal. Se puede volver a revisar antes del cierre.
 4. **Cierre.** El personal confirma por separado que finalizará la atención. Un fallo de guardado deja la atención abierta. Se puede salir de la guía y continuar en atención libre sin afirmar que la persona entendió.
 
 **Privacidad.** La solicitud de teclado y la decisión de comprensión solo viven en la memoria de la guía. Al salir, recargar o cerrar se pierden. En el historial quedan las propuestas de cámara confirmadas, las respuestas del personal y el estado del trámite. Una respuesta que copie datos personales también los conservará. El cierre por sí solo no acredita comprensión. Ninguna de estas elecciones entrena al modelo.
 
-**Prueba reproducible.** Con las dependencias web instaladas, desde `apps/web` ejecuta `CHROMIUM=/ruta/al/ejecutable SIGNALINK_CAPTURE=1 node qa/turn-guide.mjs`. El [recorrido](../../apps/web/qa/turn-guide.mjs) usa esbuild 0.25.12 y playwright-core 1.54.2 disponibles en el entorno de prueba. Simula la persistencia, la navegación y la carga dinámica. Comprueba corrección, salida, fallo de envío, nueva explicación, solicitud de intérprete y cierre a 1440 y 390 px. No prueba una cámara física, un teléfono real, la sesión remota de Supabase ni la comprensión lingüística. Las [pruebas de estado](../../apps/web/src/features/attention/application/turn-guide.test.ts) cubren además la propuesta de cámara, mensajes desactualizados y errores de cierre.
+**Prueba reproducible.** Con las dependencias web instaladas, desde `apps/web` ejecuta `CHROMIUM=/ruta/al/ejecutable SIGNALINK_CAPTURE=1 node qa/turn-guide.mjs`. El [recorrido](../../apps/web/qa/turn-guide.mjs) usa esbuild 0.25.12 y playwright-core 1.54.2 disponibles en el entorno de prueba. Simula la persistencia, la navegación y la carga dinámica. Comprueba la sugerencia de turno, la respuesta sobre renovación, la protección del borrador, corrección, salida, fallo de envío, nueva explicación, solicitud de intérprete y cierre a 1440 y 390 px. No prueba una cámara física, un teléfono real, la sesión remota de Supabase ni la comprensión lingüística. Las [pruebas de estado](../../apps/web/src/features/attention/application/turn-guide.test.ts) cubren además la propuesta de cámara, mensajes desactualizados y errores de cierre.
+
+<a id="intenciones"></a>
+### Intenciones y contexto en la guía
+
+![Dos intervenciones de la persona y la pregunta de enlace del personal](figures/Q-intenciones.svg)
+
+**Entrada.** La guía emplea la solicitud escrita que la persona confirmó o el texto revisado de la cámara tras guardarlo. El [compositor de señas](../../apps/web/src/features/attention/application/sign-transcript.ts) puede combinar HOLA, YO, el deletreo T U R N O y POR FAVOR. El resultado «HOLA YO TURNO POR FAVOR» es un ejemplo técnico de entrada. TURNO sigue fuera de las clases directas de v4. La guía no traduce la gramática de la LSB ni valida la secuencia como expresión lingüística.
+
+**Decisión local.** El [asistente de intenciones](../../apps/web/src/features/attention/application/guide-intent.ts) opera sobre el mensaje completo normalizado. Trata saludos, turnos, renovación de documentos, ayuda, intérprete, requisitos, costo y repetición con patrones cerrados. «No quiero un turno» o «turno o intérprete» piden aclaración. Los botones de apoyo tienen prioridad. No calcula probabilidades ni descarga pesos adicionales. La comparación no usa vídeo, fotogramas, una API externa ni historiales de otras atenciones.
+
+**Respuesta.** Solo el personal ve la interpretación propuesta. «Usar como borrador» copia una frase predefinida si el editor está vacío. El envío requiere una acción del personal y utiliza la ruta de mensajes existente. Una frase modificada se registra como texto escrito. La interfaz destaca las preguntas terminadas en «?» para invitar a responder. Se evita repetir la misma sugerencia si coincide con la respuesta anterior. El personal puede ignorarla.
+
+**Contexto limitado.** Al pulsar «Responder», la guía conserva el mensaje confirmado y la respuesta del personal de ese intercambio. Si para un turno se preguntó «¿Para qué trámite necesitas el turno?» y la persona confirma «Renovar mi documento», puede sugerir «¿Qué documento quieres renovar con ese turno?». Otra pregunta conserva el significado independiente de la renovación. Las variantes no contempladas requieren revisión manual. Guardar la nueva respuesta del personal elimina el contexto anterior de la guía. También se descarta al salir. Las respuestas del personal y las señas revisadas permanecen en el historial según las reglas habituales.
+
+**Límites y pruebas.** Escribir «sí» o «no» nunca confirma comprensión, autoriza trámites ni cierra la atención. Solo el botón explícito asociado al último mensaje enviado permite avanzar al cierre. Las [pruebas de intenciones](../../apps/web/src/features/attention/application/guide-intent.test.ts) y de estado son comprobaciones funcionales. Antes de evaluar utilidad real, probar los intercambios con personas sordas y personal de atención y registrar correcciones, ambigüedades y comprensión, con consentimiento.
 
 ### Atención libre y servicios compartidos
 

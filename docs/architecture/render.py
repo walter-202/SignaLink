@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOP'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQ'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -362,3 +362,13 @@ triplet(-15,'P-piloto','¿Qué falta para entrenar el piloto de turnos?',
  ('C   /   EVALUACIÓN DE LA REVISIÓN   ·   LA CÁMARA MANTIENE V4',[
  ('Pesos','Inicio desde cero|o base compatible',3),('Medir','Evaluar por glosa|y buscar regresiones',1),('Verificar salidas','Básico con espacio|y cuatro objetivos',2),('Revisión humana','Comprobar comprensión|con personas sordas',0)])],
  'Los ensayos parciales siguen disponibles. La cobertura por sí sola no autoriza cambiar el modelo.')
+
+triplet(-16,'Q-intenciones','¿Cómo continúa una conversación en ventanilla?',
+ 'La guía interpreta el texto revisado con reglas locales. Las dos personas conservan el control del diálogo.',[
+ ('A   /   PERSONA ATENDIDA   ·   PRIMER MENSAJE',[
+ ('Expresar','Escritura o secuencia|de señas aisladas',0),('Revisar','Corregir antes|de confirmar',1),('Ejemplo confirmado','Hola, quiero|solicitar un turno.',3),('Buscar intención','Si no encaja, pedir|una aclaración',2)]),
+ ('B   /   PERSONAL   ·   LA SUGERENCIA ES OPCIONAL',[
+ ('Posible intención','Pedir un turno',0),('Elegir y editar','¿Para qué trámite|necesitas el turno?',1),('Enviar','Guardar la respuesta|y mostrarla en grande',3),('Esperar','La persona elige|si quiere responder',2)]),
+ ('C   /   RESPONDER   ·   UN INTERCAMBIO ANTERIOR EN MEMORIA',[
+ ('Nuevo mensaje','Renovar mi documento.|Revisar y confirmar',0),('Contexto','Turno + pregunta|sobre el trámite',1),('Nueva sugerencia','¿Qué documento quieres|renovar con ese turno?',3),('Revisar de nuevo','Volver al paso B|o pedir apoyo',2)])],
+ 'Escribir «sí» nunca cierra el trámite. La comprensión se confirma con el botón de la última respuesta.')

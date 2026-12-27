@@ -5,6 +5,7 @@ import {ArrowRight, ArrowLeft, Check, Hand, HelpCircle, MessageSquareText, Ticke
 import {Button} from "@/components/ui/Button";
 import {Dialog} from "@/components/ui/Dialog";
 import {useAttentionStore} from "../../application/attention-store";
+import {suggestReply} from "../../application/guide-intent";
 import {interpreterRequest, type Guide} from "../../application/turn-guide";
 import type {UseCameraReturn} from "@/features/camera";
 import {resolveLsbExpression} from "@/features/lsb-catalog/application/resolve-lsb-expression";
@@ -30,6 +31,7 @@ export function TurnGuide({guide, camera, onFinish}:{
   const heading = useRef<HTMLHeadingElement>(null);
   const {phase, request, responseId, support} = guide;
   const step = steps[phase];
+  const previous = guide.previous;
   const answer = last?.id === responseId && last.sender === "staff" && last.state === "sent" ? last : undefined;
   const exact = answer && resolveLsbExpression(answer.text);
   useEffect(() => { heading.current?.focus(); }, [phase]);
@@ -47,26 +49,35 @@ export function TurnGuide({guide, camera, onFinish}:{
     <section className="turn-card" aria-labelledby="turn-heading">
       <div className="turn-kicker">{phase==="reply"?"Para el personal de atención":phase==="done"?"Revisión final":"Para la persona atendida"}</div>
       <h2 id="turn-heading" ref={heading} tabIndex={-1}>{{
-        welcome:"Hola, ¿qué necesitas?",
+        welcome:previous?"¿Qué quieres responder?":"Hola, ¿qué necesitas?",
         camera:"Confirma tu mensaje antes de guardarlo",
-        review:"¿Esto es lo que quieres pedir?",
+        review:previous?"¿Esto es lo que quieres responder?":"¿Esto es lo que quieres pedir?",
         reply:support==="repeat"?"Explica el siguiente paso de otra manera":support==="interpreter"?"Se solicitó un intérprete de LSB":"¿Qué debe hacer la persona ahora?",
-        read:"¿Te quedó claro el siguiente paso?",
+        read:answer?.text.trim().endsWith("?")?"¿Quieres responder a esta pregunta?":"¿Te quedó claro el siguiente paso?",
         done:"Comprensión confirmada",
       }[phase]}</h2>
       {error&&<p role="alert" className="sync-error">{error}</p>}
       {phase==="welcome"&&<>
+        {previous ? <>
+          <strong>Mensaje del personal</strong>
+          <blockquote>{previous.reply}</blockquote>
+          <p>Escribe tu respuesta o usa señas. Podrás revisar el mensaje antes de confirmarlo.</p>
+        </> : <>
         <p>Elige una opción o escribe tu solicitud. Puedes cambiar el texto antes de confirmar.</p>
         <div className="turn-options">{suggestions.map((text,i)=>
           <button key={text} type="button" aria-pressed={request===text} onClick={()=>action({type:"write",value:text})}>
             {i===0?<Ticket/>:i===1?<HelpCircle/>:<Hand/>}{text}
           </button>)}</div>
-        <label htmlFor="turn-request">Tu solicitud</label>
-        <textarea id="turn-request" rows={3} value={request} maxLength={500} placeholder="Quiero un turno para…"
+        </>}
+        <label htmlFor="turn-request">{previous?"Tu respuesta":"Tu solicitud"}</label>
+        <textarea id="turn-request" rows={3} value={request} maxLength={500} placeholder={previous?"Escribe aquí…":"Quiero un turno para…"}
           onChange={e=>action({type:"write",value:e.currentTarget.value})}/>
         <p className="turn-note">El texto queda en esta guía. Evita incluir datos personales. La guía no reserva turnos ni contacta a intérpretes.</p>
         <div className="turn-actions"><Button onClick={()=>action({type:"camera"})}><Hand size={19}/> Usar señas</Button>
-          <Button variant="primary" disabled={!request.trim()} onClick={()=>action({type:"review"})}>Revisar solicitud <ArrowRight size={18}/></Button></div>
+          <Button variant="primary" disabled={!request.trim()} onClick={()=>action({type:"review"})}>{previous?"Revisar respuesta":"Revisar solicitud"} <ArrowRight size={18}/></Button></div>
+        {previous&&!request.trim()&&<Button variant="ghost" onClick={()=>action({type:"cancelFollowup"})}>
+          <ArrowLeft size={17}/> Volver al mensaje
+        </Button>}
       </>}
       {phase==="camera"&&<>
         <p>La cámara reconoce algunas señas aisladas. «Turno» no está en v4. Puedes corregir el texto antes de confirmarlo o volver al teclado.</p>
@@ -79,17 +90,18 @@ export function TurnGuide({guide, camera, onFinish}:{
       </>}
       {phase==="review"&&<>
         <blockquote>{request}</blockquote>
-        <p>Al confirmar, muestra la pantalla al personal para que responda. La solicitud escrita no se añade al historial.</p>
+        <p>Al confirmar, muestra la pantalla al personal para que responda. El mensaje escrito no se añade al historial.</p>
         <div className="turn-actions">
           <Button onClick={()=>action({type:"back"})}><ArrowLeft size={18}/> Corregir</Button>
-          <Button variant="primary" onClick={()=>action({type:"accept"})}><Check size={18}/> Confirmar solicitud</Button>
+          <Button variant="primary" onClick={()=>action({type:"accept"})}><Check size={18}/> {previous?"Confirmar respuesta":"Confirmar solicitud"}</Button>
         </div>
       </>}
       {phase==="reply"&&<>
-        <strong>Solicitud confirmada</strong><blockquote>{request}</blockquote>
+        {previous&&<p className="turn-last">Mensaje anterior del personal · {previous.reply}</p>}
+        <strong>{previous?"Respuesta confirmada":"Solicitud confirmada"}</strong><blockquote>{request}</blockquote>
         {support&&answer&&<p className="turn-last">Respuesta anterior · {answer.text}</p>}
         <p>{support==="interpreter"?"Consulta el canal de apoyo de tu institución. Indica qué ayuda está disponible. La aplicación no contacta a nadie.":"Verifica el procedimiento y explica el siguiente paso en una frase breve. Evita prometer turnos sin comprobarlos."}</p>
-        <ResponseComposer guided/>
+        <ResponseComposer guided suggestion={suggestReply(guide,answer?.text)}/>
         <p className="turn-note">Al enviar se guardará la respuesta en el historial y se mostrará en letra grande. Devuelve la pantalla a la persona.</p>
       </>}
       {phase==="read"&&answer&&<>
@@ -97,6 +109,7 @@ export function TurnGuide({guide, camera, onFinish}:{
         <blockquote>{answer.text}</blockquote>
         <p className="turn-note">{exact?.status==="matched"?"La referencia disponible está pendiente de revisión lingüística.":"Esta respuesta no tiene traducción validada en LSB."} Si lo prefieres, solicita un intérprete.</p>
         <div className="turn-actions">
+          <Button onClick={()=>action({type:"followup",responseId:answer.id})}><MessageSquareText size={19}/> Responder</Button>
           <Button onClick={()=>action({type:"repeat",responseId:answer.id})}><HelpCircle size={19}/> Explícamelo de otra forma</Button>
           <Button onClick={()=>action({type:"interpreter",responseId:answer.id})}><Hand size={19}/> Solicitar intérprete</Button>
           <Button variant="primary" onClick={()=>action({type:"understood",responseId:answer.id})}><Check size={19}/> Sí, entendí</Button>

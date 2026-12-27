@@ -22,7 +22,7 @@ export function createClient(){
           session_started_at:start,duration_minutes:0,status:"active",notes:"",notes_revision:0}};
        }
        if(!history.active||data.attention_id!==history.id||data.session_started_at!==start||
-          data.sender!=="staff"||data.state!=="sent"||data.source!=="typed")throw Error("message");
+          data.sender!=="staff"||data.state!=="sent"||!["typed","frequent-phrase"].includes(data.source))throw Error("message");
        if(data.body==="Reintento"&&!history.failed){history.failed=true;return {error:{code:"fail"}}}
        history.messages.push(data);
        return {data:{...data,created_at:start}};
@@ -92,6 +92,14 @@ try{
   await click("Volver a atención libre");
   await click("Guiar solicitud de turno");
   assert.equal(await page.getByLabel("Tu solicitud").inputValue(),"");
+  await page.getByLabel("Tu solicitud").fill("No quiero un turno.");
+  await click("Revisar solicitud");
+  await click("Confirmar solicitud");
+  await see("Hace falta aclarar el mensaje");
+  assert.equal(await page.getByLabel("Respuesta para la conversación").inputValue(),"");
+  await click("Salir de la guía");
+  await click("Volver a atención libre");
+  await click("Guiar solicitud de turno");
   await click("Usar señas");
   await see("Confirma tu mensaje antes de guardarlo");
   await click("Volver al teclado");
@@ -99,7 +107,7 @@ try{
   await shot("inicio");
   await click("Revisar solicitud");
   await click("Corregir");
-  await page.getByLabel("Tu solicitud").fill("Quiero un turno para renovar mi documento.");
+  await page.getByLabel("Tu solicitud").fill("Hola, quiero solicitar un turno.");
   await click("Revisar solicitud");
   await click("Confirmar solicitud");
   await see("¿Qué debe hacer la persona ahora?");
@@ -107,9 +115,30 @@ try{
    await page.getByLabel("Respuesta para la conversación").fill(text);
    await click("Enviar respuesta");
   };
+  await see("Pedir un turno");
+  await click("Usar como borrador");
+  const draft=page.getByLabel("Respuesta para la conversación");
+  assert.equal(await draft.inputValue(),"¿Para qué trámite necesitas el turno?");
+  assert.equal(await page.evaluate(()=>window.qa.messages.length),0);
+  assert(await button("Usar como borrador").isDisabled());
+  await click("Enviar respuesta");
+  await see("¿Quieres responder a esta pregunta?");
+  await shot("pregunta");
+  await click("Responder");
+  await click("Volver al mensaje");
+  await click("Responder");
+  await page.getByLabel("Tu respuesta").fill("Renovar mi documento.");
+  await click("Revisar respuesta");
+  await click("Confirmar respuesta");
+  await see("Turno para renovar un documento");
+  await see("Según la pregunta anterior");
+  await shot("contexto");
+  await click("Usar como borrador");
+  assert.equal(await draft.inputValue(),"¿Qué documento quieres renovar con ese turno?");
   await reply("Reintento");
   await page.getByRole("alert").waitFor();
   assert.equal(await page.getByLabel("Respuesta para la conversación").inputValue(),"Reintento");
+  assert(await button("Usar como borrador").isDisabled());
   await reply("Primero, dirígete a la mesa de información.");
   await see("¿Te quedó claro el siguiente paso?");
   await click("Explícamelo de otra forma");
@@ -132,8 +161,9 @@ try{
   await click("Sí, finalizar");
   await see("Atención finalizada");
   const record=await page.evaluate(()=>window.qa);
-  assert.equal(record.active,false);assert.equal(record.messages.length,3);
-  assert(!JSON.stringify(record).includes("renovar mi documento"));
+  assert.equal(record.active,false);assert.equal(record.messages.length,4);
+  assert.equal(record.messages[0].source,"frequent-phrase");
+  assert(!JSON.stringify(record).toLowerCase().includes("renovar mi documento"));
   assert.deepEqual(errors,[]);
   await page.close();
   console.log(width,"OK");

@@ -111,3 +111,45 @@ it("does not discard pending work or fabricate understanding on exit",()=>{
   expect(state().records[0].status).toBe("active");
   expect(add).not.toHaveBeenCalled();
 });
+
+it("allows a confirmed follow-up without reusing the old confirmation or storing the typed message",async()=>{
+  const act=enter();
+  const first=await reply("¿Para qué trámite necesitas el turno?");
+  act({type:"followup",responseId:"old"});
+  expect(state().guide?.phase).toBe("read");
+  act({type:"followup",responseId:first});
+  act({type:"cancelFollowup"});
+  expect(state().guide).toMatchObject({phase:"read",request:"Quiero un turno.",previous:null});
+  act({type:"followup",responseId:first});
+  act({type:"write",value:"Sí"});
+  act({type:"cancelFollowup"});
+  expect(state().guide?.phase).toBe("welcome");
+  act({type:"review"});act({type:"accept"});
+  expect(state().guide).toMatchObject({phase:"reply",request:"Sí",previous:{request:"Quiero un turno."}});
+  act({type:"understood",responseId:first});
+  expect(pendingConversation(state())).toBeTruthy();
+  const second=await reply("¿Qué documento necesitas renovar?");
+  expect(state().guide?.previous).toBeNull();
+  act({type:"understood",responseId:first});
+  expect(state().guide?.phase).toBe("read");
+  act({type:"understood",responseId:second});
+  expect(state().guide?.phase).toBe("done");
+  expect(state().messages.map(m=>m.sender)).toEqual(["staff","staff"]);
+});
+
+it("uses only confirmed camera follow-ups and clears context on exit",async()=>{
+  const act=enter();
+  const first=await reply("¿Para qué trámite necesitas el turno?");
+  act({type:"followup",responseId:first});
+  act({type:"camera"});
+  state().startContinuousCapture();
+  state().appendModelCapture("HOLA",0.9);
+  state().stopContinuousCapture();
+  state().setCaptureText("RENOVAR DOCUMENTO");
+  expect(state().guide?.phase).toBe("camera");
+  await state().confirmCapture();
+  expect(state().guide).toMatchObject({phase:"reply",request:"RENOVAR DOCUMENTO",
+    previous:{reply:"¿Para qué trámite necesitas el turno?"}});
+  act({type:"exit"});act({type:"start"});
+  expect(state().guide).toMatchObject({previous:null,request:""});
+});

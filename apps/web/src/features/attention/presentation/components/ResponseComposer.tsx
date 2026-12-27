@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type Ref } from "react";
+import type { suggestReply } from "../../application/guide-intent";
 import { useOffline } from "@/components/Pwa";
 import { Bookmark, Info, Keyboard, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -17,9 +18,10 @@ const frequentPhrases = [
 interface ResponseComposerProps {
   textareaRef?: Ref<HTMLTextAreaElement>;
   guided?: boolean;
+  suggestion?: ReturnType<typeof suggestReply>;
 }
 
-export function ResponseComposer({ textareaRef, guided = false }: ResponseComposerProps) {
+export function ResponseComposer({ textareaRef, guided = false, suggestion }: ResponseComposerProps) {
   const offline = useOffline();
   const draft = useAttentionStore((state) => state.draft);
   const draftError = useAttentionStore((state) => state.draftError);
@@ -66,6 +68,24 @@ export function ResponseComposer({ textareaRef, guided = false }: ResponseCompos
           <Info size={15} aria-hidden="true" />
         </button>
       </header>
+      {guided && suggestion && <aside className="intent-suggestion" aria-label="Sugerencia de respuesta">
+        <small>{suggestion.linked ? "Según la pregunta anterior" : "Posible intención"}</small>
+        <strong>{suggestion.title}</strong>
+        {suggestion.draft ? <>
+          <p>{suggestion.draft}</p>
+          <Button size="small" variant="secondary"
+            disabled={!sessionActive || dictationActive || isSaving || draft.length > 0}
+            onClick={() => {
+              if (!suggestion.draft || useAttentionStore.getState().draft) return;
+              setDraft(suggestion.draft);
+              setSource("frequent-phrase");
+              setComposerNotice("Revisa el borrador antes de enviarlo.");
+              document.getElementById("response-draft")?.focus();
+            }}>
+            Usar como borrador
+          </Button>
+        </> : <p>Ya usaste esta frase. Prueba con otra explicación.</p>}
+      </aside>}
       <label className="sr-only" htmlFor="response-draft">Respuesta para la conversación</label>
       <textarea
         ref={textareaRef}
