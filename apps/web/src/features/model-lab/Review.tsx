@@ -27,9 +27,9 @@ async function load(page:number):Promise<State>{
 function Gauge({name,n,goal}:{name:string;n:number;goal?:number}){
  return <div className="rv-meter"><span>{name}</span><div><i style={{width:n+"%",background:!goal?"#6592aa":n>=goal?"#078277":"#ce782b"}}/></div><strong>{n}%</strong></div>;
 }
-function Clip({take:t,metric:q,allowed,test,refresh}:{take:Take;metric?:Metric;allowed:boolean;test:boolean;refresh:()=>Promise<void>}){
+function Clip({take:t,metric:q,allowed,test,refresh,onTasks}:{onTasks?:()=>void;take:Take;metric?:Metric;allowed:boolean;test:boolean;refresh:()=>Promise<void>}){
  const [src,url]=useState(""),[error,warn]=useState(""),[busy,lock]=useState("");
- const [reason,choose]=useState("hands"),[gloss,write]=useState(""),[ok,check]=useState(false);
+ const [reason,choose]=useState("hands");
  const media=useRef<Blob|null>(null), controller=useRef<AbortController|null>(null);
  useEffect(()=>{
    const c=new AbortController();controller.current=c;
@@ -52,7 +52,7 @@ function Clip({take:t,metric:q,allowed,test,refresh}:{take:Take;metric?:Metric;a
          p_hands:result.hands,p_framing:result.framing,p_motion:result.motion,p_features:result.features,p_time_ms:result.timeMs});
        if(error)throw error;
      }else{
-       const {error}=await db.rpc("studio_decide",{p_id:t.id,p_run:q.run,p_decision:action,p_reason:reason,p_gloss:gloss,p_authorized:ok});
+       const {error}=await db.rpc("studio_decide",{p_id:t.id,p_run:q.run,p_decision:action,p_reason:reason,p_gloss:null,p_authorized:false});
        if(error)throw error;
      }
      if(!signal.aborted)await refresh();
@@ -75,15 +75,12 @@ function Clip({take:t,metric:q,allowed,test,refresh}:{take:Take;metric?:Metric;a
   <section>
    <small>Lengua de señas boliviana</small><h2>Revisión lingüística</h2>
    <p>Reproduce la toma y comprueba el significado, la configuración de las manos, la orientación, el movimiento y la expresión facial.</p>
-   <div className="rv-note">{test?"Ensayo sintético · Excluido del entrenamiento":"Verifica el consentimiento de uso antes de aprobar."}</div>
+   <div className="rv-note">{test?"Ensayo sintético · Excluido del entrenamiento":"La aprobación requiere una cuenta distinta de la que grabó la toma."}</div>
    {q?.decision?<div role="status"><h3>{decisions[q.decision]}</h3><p>{q.gloss||reasons[q.reason||""]}</p><em>Decisión guardada en QA · Revisión {q.revision}</em></div>:
-    !allowed?<p>Se requiere el rol de revisión.</p>:<>
-    {q?.passed&&<>
-      <label>Glosa LSB<input placeholder="Escribe la glosa revisada" value={gloss} maxLength={64} onChange={e=>write(e.target.value)}/></label>
-      <label className="rv-check"><input type="checkbox" checked={ok} onChange={e=>check(e.target.checked)}/>{test?"Confirmo la simulación solo para QA":"Verifiqué la seña y el permiso de entrenamiento en "+t.consent_ref}</label>
-    </>}
-    <button className="primary" disabled={!q?.passed||!ok||!gloss.trim()||!!busy||!src} onClick={()=>submit("approved")}>Aprobar</button>
-    {!q?.passed&&<p className="quiet">{q?"La captura no cumple los mínimos de calidad.":"Analiza la toma antes de decidir."}</p>}
+    q?.passed?<div className="rv-note"><p>Envía la toma a otra cuenta desde Tareas. Comprueba por separado los permisos para compartir y para entrenar.</p>
+     {onTasks&&<button className="primary" onClick={onTasks}>Ir a Tareas</button>}</div>:
+    !allowed?<p>Comprueba la calidad antes de asignar. Si la toma no cumple los mínimos, vuelve a grabarla.</p>:<>
+    <p className="quiet">{q?"La captura no cumple los mínimos de calidad.":"Analiza la toma antes de decidir."}</p>
     <div className="rv-divider"/>
     <label>Motivo<select aria-label="Motivo" value={reason} onChange={e=>choose(e.target.value)}>{Object.entries(reasons).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
     <div className="tools"><button disabled={!q||!!busy||!src} onClick={()=>submit("repeat")}>Solicitar otra toma</button>
@@ -133,7 +130,7 @@ function Versions({state:s,refresh}:{state:State;refresh:()=>Promise<void>}){
    {error&&<p className="warning" role="alert">{error}</p>}
  </section></div>;
 }
-export default function Review({datasets}:{datasets:boolean}){
+export default function Review({datasets,onTasks}:{datasets:boolean;onTasks?:()=>void}){
  const [state,set]=useState<State>(),[id,select]=useState(""),[error,warn]=useState(false);
  const [page,turn]=useState(0);
  const [ranking,rank]=useState<Priorities>(),[message,notify]=useState(""),[loading,spin]=useState(false);
@@ -200,6 +197,6 @@ export default function Review({datasets}:{datasets:boolean}){
   </div>}
   <div className="rv-list" aria-label="Tomas por página">{pager}{list.map(x=>
    <button key={x.id} aria-pressed={x.id===t.id} onClick={()=>select(x.id)}>{choices.has(x.id)&&<b>{choices.get(x.id)?.index} · </b>}{x.participant} · {proposals[x.intent]}</button>)}</div>
-  <Clip key={t.id+"-"+t.revision} take={t} metric={state.metrics.find(a=>a.take_id===t.id&&a.revision===t.revision)} allowed={state.allowed} test={state.test} refresh={refresh}/>
+  <Clip onTasks={onTasks} key={t.id+"-"+t.revision} take={t} metric={state.metrics.find(a=>a.take_id===t.id&&a.revision===t.revision)} allowed={state.allowed} test={state.test} refresh={refresh}/>
  </div>;
 }

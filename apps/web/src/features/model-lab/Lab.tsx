@@ -3,12 +3,13 @@ import AttentionCatalog from "./AttentionCatalog";
 import type {Draft as CatalogDraft} from "./attention-catalog";
 import type {Request} from "./training-requests";
 import Studio from "./Studio";
-import { useState, useRef } from "react";
+import { useState, useRef, lazy, Suspense } from "react";
 import { resources, start, proposals, parsePlan, total, commit, type Plan } from "./catalog";
 import "./lab.css";
 import Training from "./Training";
 import Review from "./Review";
 import {vocab} from "./vocab";
+const Collaboration=lazy(()=>import("./Collaboration"));
 function Explorer({code}:{code:string}){
  const [q,search]=useState("");
  const all=vocab[code];
@@ -32,8 +33,8 @@ export default function Lab({studioEnabled=false,canReview=false,membershipUnava
   studioEnabled?:boolean;canReview?:boolean;membershipUnavailable?:boolean
 }){
   const reviewer=studioEnabled&&canReview;
-  const studyTabs=reviewer?["Catálogo","Estudio","Revisión","Datasets","Entrenamiento"]:
-    studioEnabled?["Catálogo","Estudio","Calidad"]:[];
+  const studyTabs=reviewer?["Catálogo","Estudio","Revisión","Tareas","Datasets","Entrenamiento"]:
+    studioEnabled?["Catálogo","Estudio","Calidad","Tareas"]:[];
   const [tab,setTab]=useState("Comparar");
   const [catalog,editCatalog]=useState<CatalogDraft>({});
   const [promptIntent,prompt]=useState<{id:number;label:string;request?:Request}>();
@@ -56,9 +57,11 @@ export default function Lab({studioEnabled=false,canReview=false,membershipUnava
       <button key={t} aria-pressed={t===tab} onClick={()=>{if(tab==="Estudio"&&t!==tab&&!window.confirm("¿Salir del estudio? Perderás cualquier toma sin guardar."))return;if(t!==tab)prompt(undefined);setTab(t);setMessage("")}}>{t==="Versiones"?"Lotes":t}{t==="Versiones"?" ("+plan.history.length+")":""}</button>)}</nav>
     {membershipUnavailable?<p role="alert" className="warning">No se pudo verificar tu acceso al Estudio. Recarga la página para reintentar.</p>:
       !studioEnabled?<p className="quiet">Para grabar o revisar tomas, solicita acceso al Estudio.</p>:
-      !reviewer?<p className="quiet">Puedes grabar y comprobar la calidad de tus tomas. Para decidir sobre ellas, crear datasets o entrenar, solicita el permiso de revisión en esta cuenta.</p>:null}
-    {studioEnabled&&tab==="Catálogo"?<AttentionCatalog draft={catalog} change={editCatalog}
-      open={(id,label)=>{prompt({id,label});setTab("Estudio");setMessage("")}}/>:reviewer&&tab==="Entrenamiento"?<Training open={request=>{prompt({id:request.id,label:request.label,request});setTab("Estudio");setMessage("")}}/>:(reviewer&&(tab==="Revisión"||tab==="Datasets")||studioEnabled&&!reviewer&&tab==="Calidad")?<Review key={tab} datasets={tab==="Datasets"}/>:studioEnabled&&tab==="Estudio"?<Studio request={promptIntent?.request} initialIntent={promptIntent?.id} targetLabel={promptIntent?.label} batchNo={Math.max(1,plan.history.length)}/>:tab==="Comparar"?<>
+      !reviewer&&tab!=="Tareas"?<p className="quiet">Puedes grabar y comprobar la calidad de tus tomas. En Tareas puedes pedir a otra cuenta que revise una toma apta.</p>:null}
+    {studioEnabled&&tab==="Tareas"?<Suspense fallback={<p role="status">Abriendo tareas…</p>}>
+      <Collaboration reviewer={reviewer} onQuality={()=>setTab(reviewer?"Revisión":"Calidad")}/>
+    </Suspense>:studioEnabled&&tab==="Catálogo"?<AttentionCatalog draft={catalog} change={editCatalog}
+      open={(id,label)=>{prompt({id,label});setTab("Estudio");setMessage("")}}/>:reviewer&&tab==="Entrenamiento"?<Training open={request=>{prompt({id:request.id,label:request.label,request});setTab("Estudio");setMessage("")}}/>:(reviewer&&(tab==="Revisión"||tab==="Datasets")||studioEnabled&&!reviewer&&tab==="Calidad")?<Review onTasks={()=>setTab("Tareas")} key={tab} datasets={tab==="Datasets"}/>:studioEnabled&&tab==="Estudio"?<Studio request={promptIntent?.request} initialIntent={promptIntent?.id} targetLabel={promptIntent?.label} batchNo={Math.max(1,plan.history.length)}/>:tab==="Comparar"?<>
       <div className="line"><div className="filters">{["Todos","LSA","ASL","CSL","LSB"].map(f=><button aria-pressed={f===filter} key={f} onClick={()=>{
         setFilter(f);choose(resources.find(m=>f==="Todos"||m.language.includes(f))!.id)
       }}>{f}</button>)}</div><span className="quiet">{rows.length} referencias</span></div>

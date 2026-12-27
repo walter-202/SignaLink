@@ -1,0 +1,88 @@
+.slab .collab {
+  --ink: #132f45;
+  --muted: #496173;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.slab .collab * { min-width: 0 }
+.slab .collab .co-row, .slab .collab .co-tools, .slab .collab button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.slab .collab .co-row { justify-content: space-between }
+.slab .collab button { justify-content: center; min-height: 44px; line-height: 1.3 }
+.slab .collab button svg { flex: none; width: 17px; height: 17px }
+.slab .collab .co-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 12px;
+  background: #e4eef1;
+  width: fit-content;
+  max-width: 100%;
+}
+.slab .collab .co-tabs button { border-color: transparent; color: #345463; background: transparent; flex: 1 1 auto }
+.slab .collab .co-tabs button[aria-pressed="true"] { background: white; color: var(--sea); box-shadow: 0 1px 4px #14354d1c }
+.slab .collab .co-tabs button:hover { border-color: var(--sea) }
+.slab .collab .co-grid { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(265px,1fr); gap: 16px; align-items: start }
+.slab .collab .co-stack { display: grid; gap: 12px }
+.slab .collab section,.slab .collab form { margin: 0 }
+.slab .collab h2 { margin: 0; line-height: 1.2 }
+.slab .collab h3 { font-size: 19px; line-height: 1.25; color: var(--ink); font-weight: 700; letter-spacing: -.02em; margin: 0 }
+.slab .collab p { margin: 0; font-size: 14px; color: var(--muted) }
+.slab .collab .co-note { background: #ebf4f8; color: #24495e; padding: 14px; font-size: 14px; border-radius: 11px }
+.slab .collab .co-critical { color: #853329; background: #fff0eb; padding: 14px; border-radius: 10px; font-size: 14px }
+.slab .collab .co-danger { color: #9e342a; border-color: #ecc7be }
+.slab .collab .co-danger:hover { border-color: #9e342a }
+.slab .collab .co-field { display: grid; gap: 5px; margin: 0 }
+.slab .collab label.co-check {
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  gap: 10px;
+  font-weight: 400;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.slab .collab label.co-check:has(:checked) { background: #edf9f6; border-color: #78b8b1 }
+.slab .collab .co-check input { flex-shrink: 0; margin: 2px 0 0 }
+.slab .collab input[type=text],.slab .collab select,.slab .collab textarea {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  font: 16px/1.3 Arial,sans-serif;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid #afc2ce;
+  color: var(--ink);
+  background: white;
+  text-overflow: ellipsis;
+}
+.slab .collab :is(input,select,textarea,button):focus-visible { outline: 3px solid #2779cd; outline-offset: 2px }
+.slab .collab .co-badge { background: #e9eff5; color: #37566a; border-radius: 20px; font-size: 13px; font-weight: bold; padding: 6px 12px }
+.slab .collab .co-badge[data-state="pending"] { background: #fff1d6; color: #775212 }
+.slab .collab .co-badge[data-state="approved"] { background: #dbf4ea; color: #126048 }
+.slab .collab .co-badge:is([data-state="rejected"],[data-state="repeat"]) { background: #ffeae5; color: #903425 }
+.slab .collab code { font: bold 17px/1.5 monospace; overflow-wrap: anywhere; letter-spacing: .04em; user-select: all; color: var(--sea) }
+.slab .collab video { display: block; width: 100%; object-fit: contain; background: #102938; border-radius: 12px; max-height: 340px; aspect-ratio: 4/3 }
+.slab .collab .co-frame { border-top: 1px solid var(--line); padding-top: 14px }
+.slab .collab .co-privacy { background: #f3faf8; border-color: #c6e6df }
+.slab .collab ol { display: grid; gap: 14px; color: var(--muted); font-size: 14px; margin: 0; padding-left: 20px; list-style-type: decimal }
+.slab .collab li::marker { font-weight: bold; color: var(--sea) }
+@media (max-width: 740px) {
+  .slab .collab .co-grid { grid-template-columns: minmax(0,1fr) }
+  .slab .collab section { padding: 15px }
+  .slab .collab .co-tabs { width: 100% }
+  .slab .collab .co-tabs button { padding: 8px 6px; font-size: 13px }
+  .slab .collab .co-tools > button { flex: 1 1 auto }
+  .slab .collab h2 { font-size: 21px }
+  .slab .collab h3 { font-size: 18px }
+}

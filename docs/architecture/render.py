@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRSTUVWXY'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -50,7 +50,7 @@ def lane(y,label,items,split=None):
   x=48+i*(w+gap)
   tile(x,y+31,w,109,t,b.split('|'),c)
   if i==split:mid(x-gap/2,y+92,'o',18,muted,True)
-  elif i:line(x-gap+5,y+86,x-5,y+86,end=True)
+  elif i and split!=-1:line(x-gap+5,y+86,x-5,y+86,end=True)
 def triplet(n,key,title,subtitle,rows,foot,split_last=None):
  begin(n,title,subtitle)
  for i,(label,items) in enumerate(rows):lane(175+i*185,label,items,split_last if i==2 else None)
@@ -128,10 +128,10 @@ triplet(5,'05-estudio','Cómo se construye una versión de datos',
  ('A   /   CAPTURA VOLUNTARIA',[
  ('Participante','Código estable, permiso|y departamento',1),('Grabación','Hasta 15 s y 8 MiB|WebM o MP4 sin audio',1),('Subida privada','Metadatos y archivo|del titular',3),('Verificación','Tamaño, SHA-256|y revisión vigente',0)]),
  ('B   /   CALIDAD Y DECISIÓN',[
- ('Muestreo','Desde 33 ms por paso|hasta 100 cuadros',1),('Calidad mínima','5 cuadros, manos ≥ 70 %|y encuadre ≥ 70 %',0),('Revisión LSB','Glosa y autorización|o repetir o rechazar',2),('Congelación','Solo tomas aprobadas|hasta 10 000 en v2',3)]),
+ ('Muestreo','Desde 33 ms por paso|hasta 100 cuadros',1),('Calidad mínima','5 cuadros, manos ≥ 70 %|y encuadre ≥ 70 %',0),('Revisión LSB','Otra cuenta decide|sobre la glosa',2),('Congelación','Aprobadas con permiso|de entrenamiento',3)]),
  ('C   /   GOBIERNO Y RETIRO',[
  ('Panel','Cobertura, participantes|y etiquetas de variante',1),('Corrección','Cambiar la etiqueta|o eliminar la toma',2),('Retiro automático','Purgar JSON y variantes|de versiones afectadas',4),('Copias externas','El responsable retira|descargas anteriores',4)])],
- '¿Conviene separar a quien graba de quien aprueba y exigir una segunda revisión?')
+ 'Ver anexo Z. Aprobar la glosa requiere otra cuenta y no concede permiso para entrenar.')
 
 begin(6,'Qué demuestran las pruebas del panel','Ejemplo sintético de QA. Los datos se retiraron al terminar. Este ensayo verifica la lógica del producto.')
 txt(47,197,'A   /   48 TOMAS   ·   10 CÓDIGOS DE PERSONA   ·   6 GLOSAS   ·   3 DEPARTAMENTOS',16,muted,True)
@@ -465,7 +465,17 @@ journey(313,'02   /   ADMINISTRACIÓN DEL LABORATORIO   ·   ACCESO ADICIONAL PO
 journey(448,'03   /   MIEMBRO DEL ESTUDIO   ·   CON PERMISO DE GRABACIÓN',[
  ('Preparar','Seña, códigos, región,','lote y autorización',1),('Grabar sin audio','Revisar el vídeo','y guardar en QA',0),
  ('Comprobar calidad','Manos, encuadre','y fotogramas',2),('Resolver','Repetir o solicitar','permiso de revisión',4)])
-journey(583,'04   /   REVISOR DE SUS PROPIAS TOMAS   ·   SIN TRANSFERIR VÍDEOS ENTRE CUENTAS',[
- ('Decidir','Aprobar, repetir','o rechazar',2),('Crear versión','Separar personas','entre particiones',3),
+journey(583,'04   /   OTRA CUENTA REVISA   ·   EL TITULAR CON PERMISO DE REVISIÓN GESTIONA SUS VERSIONES',[
+ ('Tareas','Otra cuenta aprueba,','devuelve o rechaza',2),('Crear versión','Separar personas','entre particiones',3),
  ('Entrenar y evaluar','Conservar básicos','y comprobar pérdidas',1),('Ensayar en QA','Promover, ampliar,','pausar o revertir',0)])
 finish('Y-recorridos','Las conversaciones de Atención no alimentan el entrenamiento. El laboratorio no sustituye al intérprete.')
+
+triplet(-25,'Z-colaboracion','Quién puede aprobar una toma',
+ 'A conserva la grabación. B recibe una tarea privada. El permiso para entrenar se registra por separado.',[
+ ('A   /   CUENTA DE CAPTURA   ·   ESTUDIO → CALIDAD O REVISIÓN → TAREAS',[
+ ('Revisar el permiso','Grabación sin audio|y toma apta',1),('Identificar a B','Pedir su código|por un canal privado',1),('Compartir','Permiso obligatorio|y entrenamiento opcional',2),('Asignar tarea','Una pendiente por|evaluación vigente',0)]),
+ ('B   /   OTRA CUENTA CON PERMISO DE REVISIÓN   ·   TAREAS → RECIBIDAS',[
+ ('Abrir toma','Acceso privado|solo mientras esté activa',3),('Comprobar','Tamaño y SHA-256|Reproducir hasta el fin',1),('Evaluar la seña','Glosa o motivo|Observación opcional',2),('Confirmar','Aprobar, pedir otra toma|o rechazar y cerrar',0)]),
+ ('A   /   ENVIADAS   ·   QUÉ HACER SEGÚN LA DECISIÓN Y LOS PERMISOS',[
+ ('Repetir o rechazar','Excluir la toma|Revisar el motivo',4),('Solo revisión','Glosa aprobada|sin entrenamiento',2),('Uso autorizado','Con permiso adicional|puede integrar la versión',0),('Retirar permiso','Cerrar el acceso|y retirar versiones',4)])],
+ 'El retiro impide nuevas lecturas del revisor. Hay que gestionar aparte las copias ya descargadas.',split_last=-1)

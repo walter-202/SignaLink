@@ -101,7 +101,7 @@ try {
   await mount("staff");await tabs([]);
   await mount("unavailable");await tabs([]);
   await page.getByText(/No se pudo verificar tu acceso/).waitFor();
-  await mount("recorder");await tabs(["Catálogo","Estudio","Calidad"]);
+  await mount("recorder");await tabs(["Catálogo","Estudio","Calidad","Tareas"]);
   await button("Estudio").click();
   await page.getByTestId("studio-row").waitFor();
   const camera=button("Activar cámara"), reason=page.locator("#st-ready");
@@ -144,17 +144,15 @@ try {
   for(const reviewer of [false,true]){
    if(reviewer){
     await mount("reviewer");
-    await tabs(["Catálogo","Estudio","Revisión","Datasets","Entrenamiento"]);
+    await tabs(["Catálogo","Estudio","Revisión","Tareas","Datasets","Entrenamiento"]);
    }
    await button(reviewer?"Revisión":"Calidad").click();
    await button("Analizar con MediaPipe").click();
    await page.getByText("Calidad suficiente").waitFor();
    await fits();
-   if(reviewer)await field("Glosa LSB").waitFor();
-   else{
-    assert.equal(await field("Glosa LSB").count(),0);
-    await page.getByText("Se requiere el rol de revisión.").waitFor();
-   }
+   await button("Ir a Tareas").waitFor();
+   assert.equal(await field("Glosa LSB").count(),0);
+   assert.equal(await button("Aprobar").count(),0);
   }
   assert.deepEqual(errors,[]);
   await page.close();

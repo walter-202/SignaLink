@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SignaLink · Recorridos entre cuentas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#102b42;background:#f3f6fa;font:15px/1.45 system-ui,sans-serif}button{cursor:pointer;color:inherit;background:white;font:inherit;font-weight:650;border:1px solid #cad7e2;border-radius:9px;padding:8px 13px}button:hover,button:focus-visible{border-color:#006c83;box-shadow:0 0 0 2px #ffb154}button:disabled{opacity:.45}header{background:#102b42;color:#fff;padding:18px 3vw;display:flex;align-items:center;gap:24px}b.brand{font-size:24px;letter-spacing:-1px}.brand span{color:#4cdec0}header div{font-size:14px;border-left:1px solid #648092;padding-left:22px}header small{margin-left:auto;color:#9aeada}nav,.tools,.flex{display:flex;align-items:center;gap:8px;flex-wrap:wrap}nav{padding:11px 3vw;background:white;border-bottom:1px solid #d0dce6}nav button{font-size:14px;border-color:transparent}button.on{background:#05685e;color:white;border-color:#05685e}main{padding:14px 3vw 20px}.tools{margin:0 0 10px;font-size:14px}.tools h1{font-size:20px;margin:0 auto 0 0}p{margin:5px 0 9px}.hint{font-size:13px;color:#405b6d}#view{height:calc(100dvh - 267px);min-height:420px;overflow:auto;position:relative;border:1px solid #c9d8e4;border-radius:14px;background:radial-gradient(#cbd9e8 1px,transparent 1px) 0 0/19px 19px,#fafcfe;cursor:grab}#map{position:relative;transform-origin:0 0}#map>svg{position:absolute;inset:0}#shell{margin:auto;overflow:hidden}.node{position:absolute;background:#fff;padding:9px;text-align:left;border-color:#b3c8da;box-shadow:0 2px 6px #14365010}.node strong{display:flex;align-items:center;height:50px;font-size:17px;line-height:1.17}.tag{display:block;font-size:13px;font-weight:750;color:#06665d;letter-spacing:.6px;text-transform:uppercase}.shot{display:block;position:relative;margin:0 auto}.shot img{display:block;width:100%;height:auto}.hot{position:absolute;outline:3px solid #ff861e;border-radius:4px;box-shadow:0 0 0 5px #ff982642;pointer-events:none}.test{position:absolute;width:150px;text-align:center;font-size:14px;font-weight:750}.branch{position:absolute;width:208px;text-align:left;background:#e1f6ef;border-color:#84cdb5;color:#075449;font-size:14px}.no{color:#8a3806;background:#fff2e4;border-color:#f2bf8f}.branch span{display:block;font-weight:500;font-size:13px;line-height:1.3;margin-top:3px}dialog{border:0;padding:0;border-radius:15px;max-width:min(1170px,96vw);width:100%;max-height:96dvh;color:inherit}dialog::backdrop{background:#071b30ca}.top,.foot{padding:12px 18px;background:#f0f5f9}.top{justify-content:space-between}.foot{justify-content:center}article{padding:16px 20px}h2{font-size:23px;line-height:1.2;margin:5px 0 12px}article .shot{width:100%}article .mobile{max-width:330px}.expand{overflow:auto;max-height:62dvh;background:#e6eff6;border-radius:8px;margin:14px 0}.expand .shot{cursor:zoom-in}.expand.full .shot{max-width:none;cursor:zoom-out}.detail{display:grid;grid-template-columns:1fr 1fr;gap:18px}article b{color:#075f56}.choices{padding:14px;background:#f1f6f9;border-radius:9px}.choices button{margin:6px 6px 0 0;font-size:14px}.steps{max-width:990px;margin:auto;background:white;border-radius:12px}.steps .expand{max-height:none}.steps .full{max-height:75vh}details{font-size:13px;margin-top:12px;color:#405b6d}summary{cursor:pointer;font-weight:650}#zoom{font-variant-numeric:tabular-nums}#read{margin-top:12px}
+@media(max-width:780px){header{padding:11px 14px;gap:13px}header div{font-size:12px;padding-left:12px}header small{display:none}nav{flex-wrap:nowrap;overflow:auto;padding:8px}nav button{white-space:nowrap}main{padding:12px}button{padding:8px 10px}.tools h1{width:100%;font-size:17px;margin-bottom:6px}.detail{display:block}article{padding:14px}h2{font-size:21px}.foot{position:sticky;bottom:0;z-index:3}.top{padding:10px}.steps .mobile{max-width:100%}#view{height:65dvh}}
+[hidden]{display:none!important}
+</style>
+<header><b class="brand">Signa<span>Link</span></b><div>Recorridos de usuario · QA</div><small>8 procesos　 /　 55 pasos　 /　 110 capturas</small></header>
+<nav id="tabs" aria-label="Procesos"></nav>
+<main><div class="tools"><h1 id="title"></h1><button id="mode"></button><button id="desk">Computadora</button><button id="phone">Celular</button>
+<div class="flex" id="scale"><button id="minus" aria-label="Reducir">−</button><span id="zoom"></span><button id="plus" aria-label="Ampliar">+</button><button id="fit">Ajustar</button></div></div>
+<p class="hint" id="hint"></p><div id="view"><div id="shell"><div id="map"></div></div></div><div class="steps" id="read"></div>
+<details><summary>Alcance de la prueba · Chromium con datos sintéticos</summary><p>Interfaz real a 1440 × 900 y emulación táctil a 390 × 844, con página completa en algunos casos. Autenticación y transporte simulados. Los ensayos de colaboración y modelos usan PostgreSQL local. La migración y el ensayo SQL temporal en Supabase QA se verificaron aparte. Las escenas son casos de prueba, no una conversación única ni una certificación de LSB. Los recuadros naranjas son anotaciones externas.</p></details></main>
+<dialog id="pop" aria-label="Detalle de la captura"></dialog>
+<script id="data" type="application/json">{{QA_DATA}}</script>
+<script>
+const [routes,raw]=JSON.parse(document.getElementById('data').textContent), $=id=>document.getElementById(id);
+const ids=routes.flatMap(r=>r[2].flatMap(row=>row[0].split(' '))),group=id=>routes.findIndex(r=>r[2].some(row=>row[0].split(' ').includes(id))),esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+let phone=innerWidth<780,list=phone,section=0,current='01',z=1,W=1360,H=0;
+const get=id=>raw[id][phone?'390':'1440'];
+function shot(s,w){let f=s.focus;return '<span class="shot '+(s.width===390?'mobile':'')+'" style="'+(w?'width:'+w+'px':'')+'"><img alt="'+esc(s.title)+'" src="'+s.img+'"><i class="hot" style="left:'+f.x*100/s.width+'%;top:'+f.y*100/s.height+'%;width:'+f.w*100/s.width+'%;height:'+f.h*100/s.height+'%"></i></span>'}
+function flag(id){return '<span class="tag">'+id+'　/　'+esc(get(id).role)+'</span>'}
+function detail(){
+ let id=current,s=get(id),idx=ids.indexOf(id),row=routes[group(id)][2].find(r=>r[0].split(' ').includes(id)), [a,q,y,n,help]=row;
+ let target=list?$('read'):$('pop');
+ target.innerHTML='<div class="top flex"><strong>'+routes[group(id)][0]+' · '+(idx+1)+' / 55</strong><div class="flex"><button id="switch">'+(phone?'Ver computadora':'Ver celular')+'</button><button id="close">'+(list?'Mapa':'Cerrar ×')+'</button></div></div><article>'+flag(id)+'<h2>'+esc(s.title)+'</h2><div class="detail"><p><b>Qué hacer</b><br>'+esc(s.action)+'</p><p><b>Qué comprobar</b><br>'+esc(s.outcome)+'</p></div><div class="expand">'+shot(s)+'</div><div class="choices"><strong>'+q+'</strong>　'+help+'<br><button data-goto="'+y+'">Sí → '+y+' · '+get(y).title+'</button><button data-goto="'+n+'">No → '+n+' · '+get(n).title+'</button></div><p class="hint">Toca la captura para ampliarla. Las flechas recorren las evidencias, incluidas alternativas con otras tomas.</p></article><div class="foot flex"><button id="prev" '+(!idx?'disabled':'')+'>← Anterior</button><button class="on" id="next" '+(idx===54?'disabled':'')+'>Siguiente →</button></div>';
+ $('close').onclick=()=>{if(list){list=false;draw()}else $('pop').close()};
+ $('switch').onclick=()=>{phone=!phone;draw();if(!list)detail()};
+ $('prev').onclick=()=>openStep(ids[idx-1]);$('next').onclick=()=>openStep(ids[idx+1]);
+ const box=target.querySelector('.expand');box.onclick=()=>{box.querySelector('.shot').style.width=box.classList.toggle('full')?Math.max(s.width,box.clientWidth*1.5)+'px':''};
+ if(!list&&!target.open)target.showModal();target.scrollTop=0;
+}
+function openStep(id){if(!id)return;current=id;if(group(id)!==section){section=group(id);draw()}if(list){detail();$('read').scrollIntoView()}else detail()}
+function resize(val){z=Math.min(2,Math.max(.23,val));$('map').style.transform='scale('+z+')';$('shell').style.width=W*z+'px';$('shell').style.height=H*z+'px';$('zoom').textContent=Math.round(z*100)+'%'}
+function draw(){
+ $('tabs').innerHTML=routes.map((r,i)=>'<button data-tab="'+i+'" class="'+(section===i?'on':'')+'">'+(i+1)+'　'+r[0]+'</button>').join('');
+ $('tabs').children[section].scrollIntoView({inline:'nearest',block:'nearest'});
+ $('title').textContent=routes[section][1];$('desk').className=phone?'':'on';$('phone').className=phone?'on':'';
+ $('mode').textContent=list?'Ver mapa':'Paso a paso';$('view').hidden=$('scale').hidden=list;$('read').hidden=!list;
+ $('hint').textContent=(list?'Usa Siguiente o elige una rama.':'Lee cada fila de izquierda a derecha. Toca una pantalla o una decisión. Arrastra el fondo para desplazarte.')+'  ·  Chromium · sesiones de prueba simuladas';
+ if(list){detail();return}
+ $('read').innerHTML='';
+ let cards='',lines='',h=phone?364:252,dy=h+48;H=dy*routes[section][2].length+10;
+ function path(d){lines+='<path d="'+d+'" stroke="#3575a8" stroke-width="2" fill="none" marker-end="url(#tip)"/>'}
+ routes[section][2].forEach(([str,q,y,n,help],ri)=>{
+  let row=str.split(' '),top=20+ri*dy,mid=top+h/2;
+  row.forEach((id,i)=>{
+   let x=20+i*314,s=get(id);
+   cards+='<button class="node" style="width:268px;height:'+h+'px;left:'+x+'px;top:'+top+'px" data-goto="'+id+'">'+flag(id)+'<strong>'+esc(s.title)+'</strong>'+shot(s,Math.min(phone?124:246,(h-97)*s.width/s.height))+'</button>';
+   if(i)path('M'+(x-45)+' '+mid+' h41');
+  });
+  path('M'+(288+(row.length-1)*314)+' '+mid+' H946');
+  lines+='<path d="M950 '+mid+' l84 -76 84 76 -84 76Z" fill="#fff2d7" stroke="#de8a26" stroke-width="2"/>';
+  for(let k of [-1,1])path('M1076 '+(mid+38*k)+' H1120 V'+(mid+60*k)+' H1139');
+  cards+='<div class="test" style="top:'+mid+'px;left:959px;transform:translateY(-50%);padding:0 19px">'+q+'</div>';
+  [y,n].forEach((id,i)=>cards+='<button class="branch '+(i?'no':'')+'" style="left:1143px;top:'+(mid+(i?60:-60))+'px;transform:translateY(-50%)" data-goto="'+id+'">'+(i?'NO':'SÍ')+' → '+id+'<span>'+(i?help:get(id).title)+'</span></button>');
+ });
+ $('map').innerHTML='<svg width="'+W+'" height="'+H+'"><defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#3575a8"/></marker></defs>'+lines+'</svg>'+cards;
+ $('view').scrollTo(0,0);resize(Math.min(1,($('view').clientWidth-10)/W));
+}
+document.onclick=e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.goto)openStep(b.dataset.goto);if(b.dataset.tab){section=+b.dataset.tab;current=routes[section][2][0][0].split(' ')[0];draw()}};
+$('mode').onclick=()=>{list=!list;draw()};$('phone').onclick=()=>{phone=true;draw()};$('desk').onclick=()=>{phone=false;draw()};
+$('plus').onclick=()=>resize(z+.15);$('minus').onclick=()=>resize(z-.15);$('fit').onclick=()=>resize(Math.min(($('view').clientWidth-8)/W,($('view').clientHeight-8)/H));
+document.onkeydown=e=>{if((list||$('pop').open)&&['ArrowLeft','ArrowRight'].includes(e.key))openStep(ids[ids.indexOf(current)+(e.key==='ArrowLeft'?-1:1)])};
+let pos;const v=$('view');v.onpointerdown=e=>{if(e.pointerType==='mouse'&&!e.target.closest('button')){pos=[v.scrollLeft+e.clientX,v.scrollTop+e.clientY];v.setPointerCapture(e.pointerId)}};v.onpointermove=e=>{if(pos)v.scrollTo(pos[0]-e.clientX,pos[1]-e.clientY)};v.onlostpointercapture=()=>pos=null;draw();
+</script></html>

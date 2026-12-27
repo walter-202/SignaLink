@@ -67,11 +67,11 @@
 <text x="1021" y="508" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Repetir o solicitar</text>
 <text x="1021" y="528" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">permiso de revisión</text>
 <path d="M868,503 L891,503" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="45" y="583" font-size="15" font-weight="700" fill="#456176" text-anchor="start">04   /   REVISOR DE SUS PROPIAS TOMAS   ·   SIN TRANSFERIR VÍDEOS ENTRE CUENTAS</text>
+<text x="45" y="583" font-size="15" font-weight="700" fill="#456176" text-anchor="start">04   /   OTRA CUENTA REVISA   ·   EL TITULAR CON PERMISO DE REVISIÓN GESTIONA SUS VERSIONES</text>
 <rect x="46" y="596" width="252" height="84" rx="10" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
-<text x="172" y="620" font-size="17" font-weight="700" fill="#a55712" text-anchor="middle">Decidir</text>
-<text x="172" y="643" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Aprobar, repetir</text>
-<text x="172" y="663" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">o rechazar</text>
+<text x="172" y="620" font-size="17" font-weight="700" fill="#a55712" text-anchor="middle">Tareas</text>
+<text x="172" y="643" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Otra cuenta aprueba,</text>
+<text x="172" y="663" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">devuelve o rechaza</text>
 <rect x="329" y="596" width="252" height="84" rx="10" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
 <text x="455" y="620" font-size="17" font-weight="700" fill="#7444a0" text-anchor="middle">Crear versión</text>
 <text x="455" y="643" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Separar personas</text>

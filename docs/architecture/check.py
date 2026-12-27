@@ -30,6 +30,8 @@ def group(path):
     if name.startswith(("qa/turn-guide.", "qa/login-fields.", "qa/history-fields.", "qa/workspace-exit.", "qa/studio-access.", "qa/attention-catalog.", "public/avatars/", "src/features/avatar/", "src/features/attention/",
                         "src/features/procedure-history/", "src/features/lsb-catalog/")):
         return "04-atencion"
+    if name.startswith(("qa/collaboration-", "qa/evidence-", "qa/capture-steps.")):
+        return "05-estudio"
     if name.startswith("src/features/model-lab/"):
         if Path(name).name.lower().startswith(("training", "distillation", "catalog", "vocab", "version-reader")):
             return "06-evaluacion"
@@ -72,7 +74,7 @@ def main():
             raise SystemExit(f"Falta diagrama {key} en la guía.")
     for name in ("A-incremental", "B-aprendizaje", "C-entrenador", "D-red-temporal",
                  "E-pesos", "F-regresiones", "G-memoria", "H-recursos", "I-activo", "J-comparacion",
-                 "K-destilacion", "L-medicion", "M-niveles", "N-atencion-lsb", "O-turno", "P-piloto", "Q-intenciones", "R-dialogos", "S-contexto", "T-aclaraciones", "U-refuerzo", "V-banco", "W-registro", "X-distribucion", "Y-recorridos"):
+                 "K-destilacion", "L-medicion", "M-niveles", "N-atencion-lsb", "O-turno", "P-piloto", "Q-intenciones", "R-dialogos", "S-contexto", "T-aclaraciones", "U-refuerzo", "V-banco", "W-registro", "X-distribucion", "Y-recorridos", "Z-colaboracion"):
         if f"(figures/{name}.svg)" not in guide:
             raise SystemExit(f"Falta anexo {name} en la guía.")
     for doc in (HERE / "README.md", HERE / "operacion.md", HERE / "incremental.md", HERE / "entrenador.md"):
@@ -90,7 +92,7 @@ def main():
     changed = [k for k in sorted(set(current) | set(expected)) if expected.get(k) != current.get(k)]
     if changed:
         raise SystemExit("Revisar estos diagramas y sus dependencias → " + ", ".join(changed))
-    print("Seis diagramas, veinticinco anexos, enlaces y huellas de Git verificados.")
+    print("Seis diagramas, veintiséis anexos, enlaces y huellas de Git verificados.")
 
 
 if __name__ == "__main__":

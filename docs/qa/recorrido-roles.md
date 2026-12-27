@@ -22,11 +22,31 @@ Ejecutar cada recorrido primero en escritorio a 1440 × 900 y después a 390 × 
 | P · cuenta pendiente | Autenticada, sin acceso activo del personal | Ve la indicación de acceso pendiente y puede cambiar de cuenta. |
 | A y B · personal | Dos cuentas activas en `staff_access`, fuera de la lista del laboratorio | Cada una abre sus atenciones y su propio historial. La persona atendida usa la pantalla bajo supervisión y no necesita otra cuenta. |
 | L · planificación | Personal activo incluido en `SIGNALINK_LAB_ADMIN_IDS`, sin afiliación al estudio | Compara referencias, crea un plan local y consulta lotes. |
-| C · captura | Igual a L, con afiliación en `studio_members` y sin `can_review` | Ve Catálogo, Estudio y Calidad. Trabaja con tomas propias y analiza calidad. No puede emitir decisiones de revisión ni crear versiones. |
-| R · revisión | Igual a C, con `can_review` | En lugar de Calidad ve Revisión y tiene acceso a Datasets y Entrenamiento. Revisa tomas propias y opera el panel neuronal en la cohorte permitida. |
+| C · captura | Igual a L, con afiliación en `studio_members` y sin `can_review` | Ve Catálogo, Estudio, Calidad y Tareas. Gestiona sus tomas, asigna tareas y retira permisos. No tiene Recibidas, Datasets ni Entrenamiento. |
+| R · revisión | Igual a C, con `can_review`, en la misma cohorte que C | Ve Revisión, Tareas con Recibidas, Datasets y Entrenamiento. Solo decide sobre tomas ajenas asignadas. Crea versiones de sus propias tomas autorizadas y aprobadas por otra cuenta. |
+| R2 · revisión adicional | Otra cuenta activa con el mismo perfil que R | Sirve para comprobar el aislamiento de tareas de C asignadas a R y para revisar una toma creada por R. |
 | Proceso de entrenamiento | Ejecutor de QA configurado aparte | Consume trabajos en cola. No se inicia sesión como proceso desde el navegador. |
 
-La persona atendida, la participante que autoriza una toma y quien interpreta LSB son participantes del flujo, sin un permiso técnico implícito. La marca `synthetic_qa` separa datos de simulación y reales. **R no hereda la biblioteca privada de C.** Para completar captura → revisión → dataset con el esquema de propiedad actual, usar R desde la captura. Repetir con C para verificar el límite. No compartir contraseñas ni material por fuera de la aplicación.
+La persona atendida, la participante que autoriza una toma y quien interpreta LSB intervienen sin un permiso técnico implícito. La marca `synthetic_qa` separa datos simulados y reales. Ensayar **C → R** para el envío y la decisión. Ensayar **R → R2 → R** para que R pueda crear la versión después de una aprobación independiente. Nunca compartir credenciales ni enviar el video fuera de la aplicación.
+
+<a id="capturas"></a>
+## Cómo seguir las capturas
+
+En el recorrido visual de Biblioteca, abre el HTML sin conexión o consulta el PDF. Compara el mismo paso en escritorio y celular. Localiza el control señalado, reproduce la acción y contrasta el resultado con la siguiente pantalla. Los identificadores de imagen son independientes de los códigos de caso de las tablas. Por ejemplo, la captura T04 documenta la negación de G02.
+
+| Capturas | Ruta y decisiones que documentan | Casos relacionados |
+|---|---|---|
+| T01–T15 | Atención → canal → guía de turno → corregir → responder → recuperar un envío fallido → pedir ayuda → confirmar comprensión → finalizar. | T01–T11 y G01–G08 |
+| H01–H07 | Historial → búsqueda y filtros → recuperar la lista → detalle → conversación → reabrir → resolver un conflicto. | H01–H04 |
+| E01–E05 | Estudio → completar datos → comprobar autorización → pedir cámara → manejar el permiso denegado. | E01–E05 |
+| 01–03 | Ingreso de captura → Estudio → resultado de calidad de una toma sintética preparada. | E07–E08 |
+| 04–09 | Otra cuenta abre Recibidas y obtiene el código. El titular selecciona una toma, verifica los dos permisos y comprueba Enviadas. | C01–C04 |
+| 10–14 | El revisor abre la toma, reproduce, escribe la glosa y confirma. El titular comprueba el resultado. | C05–C07 |
+| 15–17 | En tareas distintas, pedir repetición, consultar el motivo y rechazar otra toma. | C08 |
+| 18–19 | Retirar el permiso con una decisión abierta y comprobar que se cierra el acceso. | C09 |
+| M01–M09 | Banco LSB → comparar → detectar la pérdida de HOLA → promover otra revisión → probar un nivel → revertir → consultar el historial. | B01–B06 y R01–R10 |
+
+Cada captura documenta un estado de la interfaz. Para acreditar persistencia se requiere además una lectura posterior. Para acreditar una denegación se debe comprobar que no haya cambiado el registro ni se haya habilitado el acceso al archivo.
 
 ## 1. Acceso, instalación y salida
 
@@ -91,7 +111,7 @@ Usar **A** y una persona que represente a la usuaria. Comenzar sin cámara. La p
 
 ## 6. Estudio, calidad y revisión
 
-Repetir primero como **C** hasta el límite de permisos y después como **R** desde el inicio. El vídeo de Estudio requiere autorización específica y se guarda de forma privada solo al confirmar. No reutilizar fotogramas de Atención.
+Repetir como **C** y **R** con grabaciones distintas. El vídeo de Estudio requiere autorización específica y se guarda de forma privada solo al confirmar. No reutilizar fotogramas de Atención.
 
 | Caso y campo | Entrada y acción | Resultado y recuperación esperados |
 |---|---|---|
@@ -103,10 +123,30 @@ Repetir primero como **C** hasta el límite de permisos y después como **R** de
 | E06 · borrador | Con la vista previa, cancelar una salida, descartar, volver a grabar y desconectar la red. Intentar guardar y reconectar. | No guardar hasta confirmar. La toma sigue en memoria mientras permanezca abierta la pantalla. Un guardado exitoso limpia códigos y autorización. Reintentar una subida interrumpida y comprobar una sola fila. |
 | E07 · biblioteca | Actualizar, reproducir, editar intención y región de una toma sintética desde dos pestañas. Cancelar una vez. Probar eliminar y cancelar. | Participante, permiso y lote no se editan. Ante conflicto, cancelar, actualizar y revisar la versión reciente. Probar confirmación destructiva solo con un caso desechable en aislamiento. |
 | E08 · análisis | Abrir la toma propia, verificar vídeo, analizar con MediaPipe. En pruebas controladas usar 4 y 5 fotogramas, manos al 69 % y 70 %, encuadre al 69 % y 70 %. | El umbral exige simultáneamente 5 fotogramas y al menos 70 % en manos y encuadre. El movimiento es informativo. Un fallo de descarga o huella impide revisar ese vídeo. |
-| E09 · decisión | Como C intentar llegar a una decisión. Como R usar tres tomas diferentes para aprobar, pedir repetición y rechazar. | C no aprueba. R debe reproducir y revisar configuración de manos, orientación, movimiento, expresión y significado. No aprobar una captura insuficiente. La misma decisión no debe registrarse dos veces. |
-| E10 · glosa y permiso | Glosa vacía, espacios, ` hola `, 64 y 65 caracteres. Probar con y sin la confirmación de autorización de entrenamiento, o su equivalente sintético. | Solo permitir aprobación tras control suficiente y permiso. Se recortan espacios y se normaliza la glosa a mayúsculas. Diferenciar permiso de grabación de permiso de entrenamiento. |
-| E11 · motivo | Probar visibilidad de manos, encuadre, significado, variante, autorización y otro motivo en tomas separadas. | Repetición o rechazo guardan motivo. No incorporar esas tomas al dataset. Si se requiere otra toma, volver al estudio, verificar el permiso y registrar otra grabación. |
+| E09 · resultado | Como C y R, abrir una toma propia insuficiente y otra apta. | Calidad o Revisión muestra el resultado técnico. Solo la apta con análisis vigente y sin decisión o asignación pendiente puede enviarse. Ningún titular puede aprobar su toma. |
+| E10 · acceso a tareas | Usar **Ir a Tareas** desde una toma apta. Repetir sin tomas disponibles. | Se abre la pestaña Tareas. Cuando no hay tomas para asignar, **Comprobar calidad** permite regresar a Calidad o Revisión. |
+| E11 · decisión recibida | Tras C07 y C08, volver a abrir la toma del titular y consultar **Enviadas**. | Comprobar que el estado y la glosa o el motivo se corresponden con la misma revisión. Una devolución exige una captura nueva. |
 | E12 · priorización | Alternar **Priorizar esta página** y orden original. Avanzar tras 100 entradas y regresar. Probar sin informe, sin historial y con casos ambiguos. | Indicar qué revisión y versión sustentan la prioridad. No priorizar personas reservadas para validar o probar. Si falta evidencia, conservar el orden. Ordenar no emite decisiones. |
+
+### 6.1. Colaboración entre cuentas
+
+![Tareas, consentimiento y aprobación independiente](../architecture/figures/Z-colaboracion.svg)
+
+Usar perfiles separados. Preparar cuatro WebM sintéticos distintos para aprobación, devolución, rechazo y retiro pendiente. Para el ensayo de versiones, preparar dos tomas más del titular R. Mantener las cuentas en simulación. No incluir los códigos privados en el informe.
+
+| Caso | Acción en Laboratorio → Tareas | Comprobación y respuesta ante fallos |
+|---|---|---|
+| C01 · permisos | Abrir como C, R y R2. En R usar **Recibidas → Mostrar código → Copiar → Ocultar código** y repetir. Comprobar la copia manual si falla el portapapeles. | C solo tiene Asignar toma y Enviadas. R recibe un código estable de 36 caracteres con guiones. R2 no ve sus tareas. La bandeja no publica una lista de cuentas. |
+| C02 · destinatario | Seleccionar **Toma para revisión** y pegar **Código del revisor** vacío, parcial, propio de R para una toma de R, de otra cohorte y finalmente válido. | Impedir asignar al titular. Verificar que un código no admitido no origine un envío. Confirmar la identidad por un canal privado. Comprobar el permiso registrado con el participante correcto. |
+| C03 · alcance | Intentar asignar sin permiso de compartir. Marcarlo, activar entrenamiento, cambiar de toma o código. Repetir desmarcando compartir. | La casilla de entrenamiento requiere permiso de revisión externa. Los dos permisos se reinician al cambiar de toma o código. Verificar **Solo revisión lingüística** y después el permiso adicional simulado. |
+| C04 · envío | Pulsar **Asignar tarea**. Probar doble toque y fallo de conexión antes del envío. Consultar **Enviadas → Actualizar** antes de repetir. | Una tarea pendiente por análisis. Si la operación falló antes de guardarse, R sigue sin acceso. Si falló la recarga tras guardar, actualizar sin duplicar. |
+| C05 · privacidad | R pulsa **Actualizar → Abrir toma**. Comparar la bandeja con Enviadas. Repetir con un archivo de igual longitud y distinta huella. Probar R2 y una cuenta de revisión deshabilitada. | Solo R habilitado descarga la toma asignada y pendiente. El listado de R omite códigos de participante y consentimiento. Validar tamaño y SHA-256 antes de mostrar video. Ante error, bloquear decisión y actualizar. |
+| C06 · reproducción | Reproducir, interrumpir, ocultar la pestaña, volver a abrir y reproducir hasta el final. Intentar confirmar sin marcar **He revisado la toma**. | La PWA cierra el reproductor al ocultar la pestaña. Exige el final de reproducción y la casilla. La base verifica apertura y confirmación declarada. Ningún evento técnico demuestra atención o comprensión. |
+| C07 · aprobación | Comprobar configuración de manos, orientación, movimiento, expresión y significado. Probar **Glosa LSB** en blanco, espacios, ` hola `, 64 y 65 caracteres. En **Observación opcional**, probar 0, 240 y 241. Usar **Aprobar glosa → Volver a editar → Aprobar glosa → Confirmar decisión**. | Glosa de 1 a 64 caracteres, sin espacios exteriores y en mayúsculas. La observación admite hasta 240 sin datos personales. Solo una decisión. C consulta **Aprobada** en Enviadas. R pierde acceso al video. |
+| C08 · devolución y rechazo | Probar sin motivo y después con Visibilidad de manos, Encuadre, Significado incorrecto, Variante por confirmar, Sin autorización y Otro motivo. Usar **Solicitar otra toma** y **Rechazar** en tareas separadas. Confirmar cada una. | Sin motivo no se guarda. C lee **Repetición solicitada** o **Rechazada**, el motivo y la observación. Ambas quedan excluidas. Una nueva solicitud exige otra toma y control de calidad. |
+| C09 · retiro pendiente | Dejar a R en la confirmación. C usa **Enviadas → Retirar consentimiento**, cancela y luego usa **Confirmar retiro**. R intenta confirmar y actualiza. | C ve **Consentimiento retirado**. Se impiden nuevas lecturas y decisiones. La tarea desaparece de Recibidas. Reasignar solo con permiso renovado y comprobar que la nueva tarea tiene otro identificador. |
+| C10 · cambio de versión | Con una tarea pendiente, cambiar la etiqueta de la toma en el entorno aislado. Intentar abrir y decidir desde la vista anterior. | El titular ve **Sin vigencia**. La tarea previa pierde acceso. Revisar el nuevo análisis antes de asignar. |
+| C11 · versión y retiro | R envía dos tomas a R2, una solo para revisión y otra con entrenamiento simulado. R2 aprueba ambas. R crea una versión, encola un trabajo y retira el permiso de la segunda. | Solo la segunda integra la versión. Tras el retiro, el conjunto y el trabajo dependiente quedan retirados. Ningún permiso da a R2 la biblioteca de R. Verificar por separado las copias ya exportadas. |
 
 ## 7. Datasets, entrenamiento y mejora incremental
 
@@ -157,7 +197,7 @@ Repetir primero como **C** hasta el límite de permisos y después como **R** de
 
 ## Cobertura comprobada y pruebas pendientes
 
-Corte de QA sobre la rama de aprendizaje incremental, a partir de `2af8b9e8`. La tabla señala **qué parte** de los casos se ejecutó. Para cerrar un recorrido de punta a punta falta comprobar los traspasos entre las pantallas con la misma sesión, la persistencia real y el cierre en el dispositivo. Una prueba de componente que pasa no cierra todas las combinaciones de su fila.
+La tabla distingue la cobertura ejecutada de las combinaciones pendientes. El mapa contiene **55 pasos y 110 capturas**. Los escenarios de colaboración empiezan con vídeos sintéticos ya guardados y resultados técnicos preparados. Las cuentas ficticias A y B del mapa de colaboración representan a C y R de este guion, respectivamente. La tercera cuenta del ensayo de aislamiento representa a R2.
 
 | Casos | Evidencia en navegador | Pendiente de comprobar |
 |---|---|---|
@@ -167,15 +207,34 @@ Corte de QA sobre la rama de aprendizaje incremental, a partir de `2af8b9e8`. La
 | H01–H04 | Filtros, límites con Unicode, medianoche boliviana, páginas, estados, dos cuentas simuladas, conversación y conflicto de reapertura. | Verificar el aislamiento mediante RLS con dos sesiones reales y la sincronización con Atención. |
 | L01–L06 | Plan con 20 intenciones, límites numéricos, lotes, bloqueo de duplicados e importación errónea. Catálogo con evidencia válida y retirada, prioridad fija, exportación e importación de ficha y paso a Estudio. | Comprobar cada referencia internacional y enlaces externos. Repetir con membresías y versiones reales autorizadas. |
 | E01–E12 | Permisos, códigos, lote, reinicio de la autorización, cámara denegada, análisis simulado, visor de calidad sin decisión y orden de prioridad con cinco escenarios. | Archivo real, pausa de la PWA, subida parcial, concurrencia, umbrales de MediaPipe real y decisiones lingüísticas en una cuenta habilitada. |
+| C01–C09 | Chromium ejecutó 19 pasos por ancho con dos perfiles, reproducción WebM, consentimiento, aprobación, devolución, rechazo y retiro durante la confirmación. Se probaron además el fallo al enviar y el bloqueo por huella incorrecta. | Dos sesiones auténticas independientes, descarga por la API de Storage, cámara y portapapeles físicos, validación lingüística con participantes autorizados. |
+| C10–C11 | PGlite comprobó cambios de revisión, la exclusión de una toma aprobada solo para revisión y la retirada del conjunto y del trabajo dependiente. La prueba temporal de QA verificó la retirada de una versión. | Transacciones realmente simultáneas y verificación operativa de las copias que hayan salido del sistema. |
 | D01–D16 | Guion contrastado con el código y pruebas de panel independientes. | Cadena completa desde una grabación autorizada hasta un trabajo procesado por PyTorch y descarga del modelo derivado. |
 | B01–B06 | El ensayo integrado con PostgreSQL en memoria y ONNX real verificó r5, r6, r7, vigencia, concurrencia entre pestañas y reversión con datos sintéticos. | Repetir la aceptación con una versión autorizada, dispositivos físicos y muestras de personas nuevas. |
 | R01–R10 | Se ejecutaron la migración en PGlite, las comprobaciones de permisos, los perfiles, la regresión de HOLA, la pausa y la reversión. El ensayo de dos pestañas usa solicitudes secuenciales desde la misma referencia anterior. | Dos sesiones remotas simultáneas, corte de red durante la confirmación y tiempos con equipos físicos y datos lingüísticos reales. |
 
-**Supabase QA**. Se aplicó la migración `20261227190537`. Se verificaron RLS, bloqueo de acceso directo, permisos de la función y registro vacío. No se realizaron promociones remotas en esta ronda.
+### Qué se verificó en cada entorno
 
-**Entorno de los ensayos de interfaz**. Chromium 138 en Linux a 1440 y 390 píxeles de ancho. El ancho menor usó emulación táctil. La sesión y los accesos auxiliares a Supabase se simularon. El registro usó PostgreSQL local. Las dependencias de cámara y ONNX no ejercitadas en guía y catálogo se excluyeron del empaquetado local y se resolvió una sola copia de React.
+- **Supabase QA.** Se aplicaron las migraciones de registro `20261227190537` y colaboración `20261227192641`. El ensayo de colaboración usó funciones y tablas temporales con identidades ficticias y revirtió los datos de prueba. Se comprobaron asignación, consentimiento obligatorio, bloqueo de autoaprobación, exclusión del tercero, apertura previa, decisión única, creación de versión y retiro. El ensayo temporal no acredita sesiones reales de Auth, políticas de acceso a través de la API ni descargas remotas.
+- **PostgreSQL local con PGlite.** Se aplicaron las migraciones sobre esquemas de prueba de Auth y Storage. Se comprobaron permisos por fila, roles, cohortes, solicitudes obsoletas y exclusión de tomas sin autorización de entrenamiento. La conexión serializa consultas. Dos solicitudes sobre la misma decisión prueban el rechazo de la segunda, sin medir concurrencia entre dos conexiones.
+- **Chromium en Linux.** Se usaron componentes reales de la aplicación en escritorio y emulación táctil, con adaptadores para sesión, navegación y almacenamiento. El video se reprodujo en el navegador. La cámara y la evaluación lingüística real quedan pendientes. En Atención e Historial se simularon las respuestas del servicio.
 
-Para repetir el subconjunto de interfaz, usar Node.js 24, las dependencias de la aplicación, `esbuild`, `@electric-sql/pglite` 0.3.14 y `playwright-core` disponibles para Node. Ejecutar desde `apps/web` con la variable de entorno `CHROMIUM` apuntando al ejecutable local de Chromium. Los guiones usan adaptadores de prueba y no necesitan credenciales.
+### Repetir los ensayos y generar la evidencia
+
+Usar Node.js 24, las dependencias de la aplicación, `esbuild`, `@electric-sql/pglite` 0.3.14, `playwright-core` y FFmpeg con WebM y VP8. Ejecutar desde `apps/web` con `CHROMIUM` apuntando al ejecutable local. Estos ensayos locales no requieren credenciales.
+
+```bash
+export SIGNALINK_EVIDENCE_DIR="$(mktemp -d)"
+node qa/collaboration-db.mjs
+SIGNALINK_CAPTURE=1 node qa/collaboration-flow.mjs
+node qa/evidence-turn-guide.mjs
+node qa/evidence-history-fields.mjs
+node qa/evidence-studio-access.mjs
+pnpm copy:onnxruntime-wasm
+node qa/evidence-models.mjs
+```
+
+Para repetir los ensayos complementarios desde el mismo directorio, ejecutar lo siguiente.
 
 ```bash
 node qa/login-fields.mjs
@@ -185,13 +244,25 @@ node qa/active-review.mjs
 node qa/studio-access.mjs
 node qa/history-fields.mjs
 node qa/workspace-exit.mjs
-pnpm copy:onnxruntime-wasm
 node qa/registry-permissions.mjs
 node qa/model-delivery.mjs
 node qa/evaluation-bank.mjs
 node qa/neural-panel.mjs
 node qa/visual-requests.mjs
 ```
+
+La opción `node qa/collaboration-db.mjs --transaction` comprueba en local y emite el SQL de la prueba temporal. El comando no se conecta a Supabase. El guion de interfaz con `SIGNALINK_CAPTURE=1` genera las 38 imágenes de colaboración y los índices `E2E-1440.json` y `E2E-390.json` con rol, acción, resultado y posición del control.
+
+Los cuatro guiones `evidence-*.mjs` generan las otras 72 imágenes y sus índices para Atención, Historial, Estudio y Modelos. Cada ejecución completa requiere una carpeta nueva para evitar sobrescribir evidencia. Conservar el valor absoluto de `SIGNALINK_EVIDENCE_DIR` y volver a la raíz del repositorio en la misma terminal para reconstruir el mapa.
+
+```bash
+cd ../..
+python3 docs/qa/recorrido.py --html
+```
+
+Para generar también `SignaLink-Recorrido-Visual.pdf`, ejecutar `python3 docs/qa/recorrido_pdf.py` en la misma terminal con ReportLab y las fuentes DejaVu Sans de Linux.
+
+Abrir `SignaLink-Mapa-E2E.html` sin conexión. Verificar las ocho rutas, los dos tamaños y el foco de cada acción. La opción de captura de colaboración por sí sola cubre los pasos 01–19.
 
 ## Brechas de interacción y decisión de salida
 
@@ -200,7 +271,8 @@ node qa/visual-requests.mjs
 | Alta · permisos | En la versión de partida un capturista podía interpretar la ausencia de datos como falta de grabaciones. | La revisión de QA separa Calidad de Revisión y oculta Datasets y Entrenamiento a quien carece del permiso. Verificar el mismo resultado en el servidor. |
 | Alta · identidad | Un código demasiado largo podía quedar recortado y asociar una toma a la persona equivocada. | La revisión de QA conserva el valor inválido, informa qué corregir y bloquea la cámara. Confirmar con teclado móvil y pegado. |
 | Alta · comunicación | Una propuesta vacía podía ofrecer un botón sin efecto. | La revisión de QA bloquea la confirmación y ofrece escribir o descartar. Conservar siempre la alternativa escrita y el acceso a ayuda humana. |
-| Alta · transferencia de tareas | Las tomas pertenecen a su titular. Un revisor distinto no puede asumir automáticamente la revisión de otra cuenta. | Para una revisión independiente hace falta definir asignación autorizada, alcance del consentimiento y trazabilidad. Mientras tanto usar el flujo del titular habilitado. |
+| Alta · revisión independiente | Una aprobación de otra cuenta no confiere a quien grabó acceso a Datasets. El código privado tampoco demuestra por sí mismo la identidad de una persona. | Verificar al destinatario por un canal de confianza. Probar C → R y R → R2 → R. Confirmar con dos sesiones reales que el retiro cierra lecturas y decisiones. |
+| Alta · archivos ya cargados | Un retiro no recupera los bytes que ya recibió el navegador ni una exportación local. | Cerrar la toma, actualizar la bandeja, detener el uso y comprobar el protocolo institucional para las copias y modelos derivados. |
 | Alta · trabajo pendiente | Un cierre de sesión, una salida del panel o la pérdida de conectividad pueden interrumpir el guardado. | Se agregó el aviso al cerrar sesión y al salir del estudio por el menú. Repetir A07 y E06 ante cierre del navegador y expiración de sesión. |
 | Media · resultados de simulación | Las decisiones de aclaraciones sintéticas se guardan por versión de catálogo y modelo en la sesión de la pestaña. | El cierre de sesión explícito limpia esas decisiones. Probar el cambio de cuenta por vencimiento de la sesión. |
 | Media · cobertura | Un buen resultado agregado puede ocultar una pérdida básica, una variante sin representar o un teléfono lento. | Revisar cada glosa y región, conservar una vía de respuesta escrita y obtener mediciones reales antes de extender la distribución. |

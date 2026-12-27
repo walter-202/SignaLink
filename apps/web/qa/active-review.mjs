@@ -78,8 +78,8 @@ try{
     assert.match(await p.locator(".rv-active").innerText(),/3 con prioridad/i);
     assert.match(await p.locator(".rv-active").innerText(),/ambigüedad \(1\)/);
     assert.match(await p.locator(".rv-active").innerText(),/falta de historial \(1\)/);
-    assert.equal(await p.getByPlaceholder("Escribe la glosa revisada").inputValue(),"");
-    assert(await p.getByRole("button",{name:"Aprobar"}).isDisabled());
+    assert.equal(await p.getByPlaceholder("Escribe la glosa revisada").count(),0);
+    assert.equal(await p.getByRole("button",{name:"Aprobar"}).count(),0);
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     if(process.env.SIGNALINK_CAPTURE==="1")await p.screenshot({path:"active-review-"+width+".png",fullPage:true});
     await p.getByRole("button",{name:"Volver al orden original"}).click();

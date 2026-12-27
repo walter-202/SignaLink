@@ -12,7 +12,8 @@ SignaLink ayuda a conversar durante un trámite. La persona atendida puede leer,
 | Consultar una conversación o retomar un caso | [Historial](#historial) |
 | Revisar vocabulario y planificar grabaciones | [Laboratorio](#laboratorio) |
 | Grabar una seña con permiso | [Estudio](#estudio) |
-| Revisar tomas y formar un conjunto de datos | [Revisión y versiones](#revision) |
+| Compartir una toma, revisarla o retirar el permiso | [Tareas entre cuentas](#tareas) |
+| Comprobar la calidad o formar un conjunto de datos | [Calidad y versiones](#revision) |
 | Elegir qué reforzar, entrenar y evaluar | [Entrenamiento](#entrenamiento) |
 | Probar una revisión en otro equipo y volver atrás | [Registro y distribución](#distribucion) |
 
@@ -45,8 +46,8 @@ Abre el enlace HTTPS de tu institución. En la pantalla de acceso (`/login`), es
 | --- | --- |
 | Personal habilitado | Gestionar tus atenciones y consultar el historial de tu cuenta. |
 | Personal habilitado para Laboratorio | Comparar referencias y preparar un plan de recolección. |
-| Miembro del Estudio con acceso al Laboratorio | Consultar el catálogo, gestionar tus tomas y analizar la calidad de captura. |
-| Miembro con permiso adicional de revisión | Decidir sobre tus tomas, crear versiones, entrenar y comparar revisiones de tu cuenta. |
+| Miembro del Estudio con acceso al Laboratorio | Consultar el catálogo, grabar, comprobar la calidad de tus tomas, asignarlas a otra cuenta y retirar el consentimiento. |
+| Miembro con permiso adicional de revisión | Recibir tareas y decidir sobre tomas ajenas asignadas. También puedes crear versiones, entrenar y comparar modelos de tu propia cuenta. |
 
 Los permisos los asigna la institución. Si falta una sección, indica al responsable qué tarea necesitas realizar. Las grabaciones de otra cuenta no se transfieren automáticamente a tu bandeja. Coordina los permisos antes de organizar una jornada de grabación. Nunca compartas contraseñas.
 
@@ -59,6 +60,8 @@ Los permisos los asigna la institución. Si falta una sección, indica al respon
 | Dictar | El servicio del navegador puede procesar el audio. Usa el teclado si no puedes autorizar ese tratamiento. |
 | Guardar observaciones | Quedan asociadas a la atención en la cuenta de personal. Evita mostrarlas al compartir la pantalla. |
 | Pulsar **Guardar en QA** en Estudio | Se sube un video sin audio al espacio privado de grabaciones con sus códigos y etiquetas. |
+| Pulsar **Asignar tarea** | La cuenta elegida podrá abrir ese video mientras la tarea esté pendiente. Verá intención y región. Los códigos de participante y consentimiento se conservan en la cuenta que grabó. El rostro y el contexto pueden identificar a la persona. |
+| Pulsar **Confirmar decisión** | Queda registrada la decisión junto con la glosa o el motivo y la observación, si la escribiste. Quien envió la toma podrá leer ese resultado. Se cierra el acceso del revisor al video. |
 
 <a id="atencion"></a>
 ## 3. Atender y cerrar un trámite
@@ -140,13 +143,59 @@ Antes de abrir **Estudio**, verifica que exista un permiso registrado para graba
 **Antes de corregir o eliminar**, identifica las versiones afectadas. El cambio puede retirar conjuntos y modelos derivados. **Eliminar toma → Sí, eliminar** requiere confirmación. Si se retira una versión, deja de usar las copias exportadas y elimínalas según el protocolo institucional.
 
 <a id="revision"></a>
-## 7. Decidir qué tomas pueden usarse
+## 7. De la grabación a la revisión independiente
 
-1. Abre **Calidad** si solo analizas la captura o **Revisión** si tienes permiso para decidir. Selecciona una toma de tu cuenta y comprueba el video. **Priorizar esta página**, si está disponible, ordena las tomas que podrían necesitar más atención. El orden depende de los resultados previos de validación.
-2. Pulsa **Analizar con MediaPipe**. Se requieren al menos cinco fotogramas, una mano completa en al menos el 70 % y nariz y hombros visibles en al menos el 70 %. La calidad técnica por sí sola no valida el significado.
-3. Con permiso de revisión, comprueba significado, manos, orientación, movimiento y expresión facial. Para **Aprobar**, escribe una **Glosa LSB** de hasta 64 caracteres, verifica el permiso de entrenamiento y marca la casilla correspondiente. Si la evidencia es insuficiente, selecciona **Motivo** y usa **Solicitar otra toma** o **Rechazar**. Comprueba la decisión guardada.
-4. En **Datasets**, revisa cuántas tomas son aptas. Pulsa **Crear versión** si la selección cambió. Se admiten hasta 10 000 tomas. Comprueba la nueva versión antes de **Descargar JSON**. El archivo contiene etiquetas y datos de movimiento. Trátalo como información protegida.
-5. Comprueba la separación por persona. La meta es 80 % para aprender, 10 % para ajustar y 10 % para la prueba final. Con pocas personas pueden faltar grupos. Mantén a cada participante en su grupo original.
+**Quien graba** comprueba la calidad técnica y verifica los permisos. **Otra persona**, con su propia cuenta de revisión, evalúa el significado. Nadie puede aprobar una toma propia. Los números de captura corresponden al recorrido visual de [pruebas por rol](qa/recorrido-roles.md#capturas).
+
+![Asignación, revisión independiente y retiro del consentimiento](architecture/figures/Z-colaboracion.svg)
+
+### Comprobar la calidad · capturas 01–03
+
+1. En **Laboratorio**, abre **Calidad**. Si tu cuenta tiene permiso de revisión, esa pestaña se llama **Revisión**. Selecciona una toma tuya. **Priorizar esta página**, si está disponible, ordena las tomas según resultados previos de validación.
+2. Pulsa **Analizar con MediaPipe**. Se requieren al menos cinco fotogramas, una mano completa en al menos el 70 % y nariz y hombros visibles en al menos el 70 %. Si ves **Repetir captura**, vuelve al Estudio y corrige el encuadre.
+3. Con **Calidad suficiente**, pulsa **Ir a Tareas**. Si la lista está vacía, usa **Comprobar calidad** y revisa **Enviadas** por si ya existe una tarea.
+
+<a id="tareas"></a>
+### Compartir con una persona revisora · capturas 04–09
+
+1. **Quien revisa** entra en **Laboratorio → Tareas → Recibidas → Mostrar código**. Pulsa **Copiar**, envía el código por un canal privado acordado y pulsa **Ocultar código**. Si el portapapeles falla, selecciónalo y cópialo manualmente. El código se reutiliza. Evita incluirlo en informes o capturas.
+2. **Quien grabó** verifica la identidad de la otra persona por ese canal. En **Tareas → Asignar toma**, selecciona **Toma para revisión**. Comprueba la intención, el participante, la región y el permiso registrado. Pega el **Código del revisor** completo, de 36 caracteres con guiones. Las dos cuentas deben estar habilitadas en el mismo entorno de datos, real o simulado.
+3. Confirma que existe permiso para **compartir este video con el revisor elegido**. Sin ese permiso, detente. Marca la segunda casilla solo si el registro también permite **entrenar**. Si cambias la toma o el código, comprueba de nuevo ambas casillas. En **Simulación de QA** todos los permisos y ejemplos son ficticios.
+4. Comprueba si elegiste solo revisión o también entrenamiento. Pulsa **Asignar tarea** una vez. En **Enviadas**, verifica la tarea **Pendiente** y el alcance del permiso. Si falla el envío, pulsa **Actualizar** y comprueba si ya existe antes de repetirlo.
+
+### Revisar y decidir · capturas 10–17
+
+1. En **Tareas → Recibidas**, pulsa **Actualizar** y después **Abrir toma**. Reproduce el video hasta el final. Comprueba el significado, las manos, la orientación, el movimiento y la expresión facial. Si la verificación del video falla, actualiza la bandeja. Nunca pidas una copia por otro medio.
+2. Marca **He revisado la toma** solo si puedes decidir de manera independiente. En **Observación opcional** escribe hasta 240 caracteres sin datos personales. Por ejemplo, «Repetir con ambas manos dentro del encuadre». Elige una acción.
+
+| Acción | Cuándo y cómo usarla |
+| --- | --- |
+| **Aprobar glosa** | La seña corresponde a la intención. Escribe la **Glosa LSB** de 1 a 64 caracteres. Puedes aprobarla aunque el permiso sea solo para revisión. |
+| **Solicitar otra toma** | Una nueva captura puede resolver la duda. Selecciona un motivo e indica qué corregir. |
+| **Rechazar** | La toma debe quedar fuera. Elige un motivo. Si hay dudas sobre el consentimiento, avisa al responsable para que compruebe el permiso. |
+
+3. Para devolver o rechazar, los motivos son **Visibilidad de manos**, **Encuadre**, **Significado incorrecto**, **Variante por confirmar**, **Sin autorización** y **Otro motivo**. Revisa el resumen. Usa **Volver a editar** para corregirlo o **Confirmar decisión** para guardarlo. Avisa a quien grabó para que consulte **Enviadas → Actualizar**.
+
+**Al cambiar de ventana**, actualizar o cerrar la toma se cierra el reproductor. Si sales antes de confirmar, tendrás que abrirla y revisarla de nuevo. Si otra persona retiró el permiso mientras revisabas, la decisión ya no se acepta.
+
+### Consultar el resultado y retirar el permiso · capturas 14–19
+
+| Estado en Enviadas | Siguiente paso de quien grabó |
+| --- | --- |
+| Pendiente | Coordina la revisión y pulsa **Actualizar** para consultar cambios. |
+| Aprobada | Verifica la glosa y el alcance del permiso. Una aprobación con **Solo revisión** queda fuera del conjunto de entrenamiento. |
+| Repetición solicitada o Rechazada | Lee el motivo y la observación. Si corresponde volver a intentarlo, comprueba el permiso, graba otra toma y analiza su calidad. |
+| Sin vigencia | La toma o el análisis cambiaron. Comprueba la versión actual y repite el control técnico antes de asignar. |
+| Consentimiento retirado | Comprueba que se hayan retirado los conjuntos afectados. Si retiraste antes de una decisión, solo vuelve a asignar con un nuevo permiso válido. |
+
+Para retirar el permiso, localiza la tarea en **Enviadas → Retirar consentimiento**. Comprueba que es la correcta y pulsa **Confirmar retiro**. Puedes hacerlo aun después de una aprobación. Se bloquean las nuevas lecturas y decisiones del revisor. Se retiran las versiones afectadas y los trabajos derivados. El retiro no borra la grabación original ni recupera un video ya cargado o una exportación previa. Pide al responsable que gestione esas copias según el protocolo institucional.
+
+### Crear una versión
+
+La toma pertenece a quien la grabó. La aprobación no transfiere esa biblioteca al revisor. Si tu cuenta de captura carece de **Datasets**, consulta al responsable sobre la habilitación de tu cuenta. Incluso con ese permiso, otra persona debe aprobar tus tomas.
+
+1. En **Datasets**, comprueba cuántas tomas propias tienen calidad suficiente, aprobación independiente y autorización para entrenar. Usa **Crear versión** si la selección cambió. Se admiten hasta 10 000 tomas. Comprueba la nueva versión antes de **Descargar JSON**. El archivo contiene etiquetas y datos de movimiento. Trátalo como información protegida.
+2. Comprueba la separación por persona. La meta es 80 % para aprender, 10 % para ajustar y 10 % para la prueba final. Con pocas personas pueden faltar grupos. Mantén a cada participante en su grupo original.
 
 <a id="entrenamiento"></a>
 ## 8. Entrenar, comprobar y decidir

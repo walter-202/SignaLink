@@ -39,13 +39,13 @@
 <path d="M301.25,446 L328.25,446" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="618.5" y="391" width="248.25" height="109" rx="12" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
 <text x="742.625" y="423" font-size="19" font-weight="700" fill="#a55712" text-anchor="middle">Revisión LSB</text>
-<text x="742.625" y="451" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Glosa y autorización</text>
-<text x="742.625" y="475" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">o repetir o rechazar</text>
+<text x="742.625" y="451" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Otra cuenta decide</text>
+<text x="742.625" y="475" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">sobre la glosa</text>
 <path d="M586.5,446 L613.5,446" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="903.75" y="391" width="248.25" height="109" rx="12" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
 <text x="1027.875" y="423" font-size="19" font-weight="700" fill="#7444a0" text-anchor="middle">Congelación</text>
-<text x="1027.875" y="451" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Solo tomas aprobadas</text>
-<text x="1027.875" y="475" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">hasta 10 000 en v2</text>
+<text x="1027.875" y="451" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Aprobadas con permiso</text>
+<text x="1027.875" y="475" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">de entrenamiento</text>
 <path d="M871.75,446 L898.75,446" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <text x="46" y="561" font-size="16" font-weight="700" fill="#456176" text-anchor="start">C   /   GOBIERNO Y RETIRO</text>
 <rect x="48.0" y="576" width="248.25" height="109" rx="12" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
@@ -69,5 +69,5 @@
 <path d="M871.75,631 L898.75,631" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="42" y="733" width="1116" height="61" rx="12" fill="#152f46" stroke="none" stroke-width="1.5"/>
 <text x="63" y="770" font-size="15" font-weight="700" fill="#8fe4cf" text-anchor="start">PARA REVISAR</text>
-<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">¿Conviene separar a quien graba de quien aprueba y exigir una segunda revisión?</text>
+<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">Ver anexo Z. Aprobar la glosa requiere otra cuenta y no concede permiso para entrenar.</text>
 </svg>

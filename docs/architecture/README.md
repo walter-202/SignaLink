@@ -4,6 +4,8 @@
 
 **[Manual de usuario](../manual-usuario.md)** · **[Guion de pruebas por rol](../qa/recorrido-roles.md)**
 
+**[Anexo Z · Revisión entre cuentas](#colaboracion)** · [Diagrama](figures/Z-colaboracion.svg)
+
 **[Anexo Y · Recorridos y permisos](../manual-usuario.md#acceso)** · [Diagrama](figures/Y-recorridos.svg)
 
 **[Anexo X · Distribución y dispositivos](entrenador.md#distribucion)** · [Diagrama](figures/X-distribucion.svg)
@@ -68,7 +70,7 @@ La pregunta clave para revisar el sistema es **qué sale del dispositivo y en qu
 | `/avatar-lab` | Visor técnico de GLB. Puede reproducir clips precargados. | Descargas de recursos del modelo. Es una página pública separada del laboratorio administrativo. |
 | `/laboratorio` | Comparador de referencias, planificación, grabación, revisión, datasets y panel. | El servidor comprueba además `SIGNALINK_LAB_ADMIN_IDS`. La membresía habilita el estudio. Storage guarda video privado y Postgres guarda etiquetas, características, decisiones, revisiones y ONNX. Un proceso Python del revisor lee secuencias autorizadas y devuelve los modelos a Supabase. |
 
-**Autorización.** Ocultar el enlace en React no protege registros. Las políticas y funciones SQL comprueban identidad y membresía. La lista de administradores es una restricción de la aplicación. Para revocar el acceso de datos también hay que desactivar la cuenta de personal o los permisos correspondientes. Cada revisor trabaja con sus versiones. El piloto permite que una cuenta autorizada revise sus propias tomas. Compartir entre instituciones o exigir revisión independiente requiere otro esquema de roles.
+**Autorización.** Ocultar el enlace en React no protege registros. Las políticas y funciones SQL comprueban identidad y membresía. La lista de administradores es una restricción de la aplicación. Para revocar el acceso de datos también hay que desactivar la cuenta de personal o los permisos correspondientes. Cada revisor trabaja con sus versiones. Para aprobar una toma hace falta una cuenta diferente con permiso de revisión. El código de esa cuenta sirve para dirigir la tarea. La pertenencia a la misma cohorte de QA no certifica la identidad ni la competencia lingüística.
 
 **PWA.** El [manifiesto](../../apps/web/public/manifest.webmanifest) y [PwaRuntime](../../apps/web/src/components/Pwa.tsx) habilitan instalación según soporte del navegador. El [service worker](../../apps/web/public/sw.js) guarda la página de desconexión, iconos y recursos públicos seleccionados. El visor público requiere tanto su página como el GLB de QA en caché para volver a abrir sin red. La caché verificada de Holistic se administra aparte. No se incluye el HTML privado de Atención, Historial o Laboratorio en la caché de la PWA. Un borrador puede sobrevivir en la pestaña abierta. Cerrar o recargar puede perderlo. No hay una cola persistente de envíos sin conexión.
 
@@ -199,13 +201,24 @@ La **intención** describe el trámite, por ejemplo «pedir ayuda». La **glosa*
 | Plan LSB | Hasta 20 intenciones propuestas. Personas × repeticiones × intenciones. | Plan en memoria exportable a JSON. Los lotes del plan y las versiones del dataset tienen contadores separados. |
 | [Estudio](../../apps/web/src/features/model-lab/Studio.tsx) | Permiso externo, código estable del participante y referencia de consentimiento. Cámara sin audio, hasta 15 s y 8 MiB. | Al guardar, se crea la fila en estado uploading, se sube al bucket privado y se confirma pending. El borrador previo vive en memoria. |
 | [Análisis](../../apps/web/src/features/model-lab/quality.ts) | Descarga verificada con tamaño y SHA-256. Con duración conocida, intervalo objetivo de 33 ms o duración / 100, el mayor de ambos. Máximo 100 cuadros. | Métricas y matriz de T × 138, ligadas a la revisión de la toma. |
-| [Revisión](../../apps/web/src/features/model-lab/Review.tsx) | Una persona revisa la forma, expresión, orientación, significado y permiso. Puede aprobar, pedir repetición o rechazar. | Una decisión por evaluación. Aprobar exige superar calidad, introducir una glosa y confirmar autorización. |
+| [Calidad](../../apps/web/src/features/model-lab/Review.tsx) y [Tareas](../../apps/web/src/features/model-lab/Collaboration.tsx) | El titular confirma permisos, elige a otra cuenta y comparte una toma apta. La otra persona aprueba, pide repetir o rechaza. | Una decisión por evaluación. El permiso de entrenamiento es opcional e independiente de la aprobación. |
 | Congelación | Bloqueo por titular y comprobación de que las fuentes siguen disponibles. Se impiden conjuntos vacíos, repetidos del mismo esquema o de más de 10 000 en v2. | Metadatos y referencias a las matrices de cada revisión. El JSON no incluye el video. |
 | [Panel](../../apps/web/src/features/model-lab/Training.tsx) | El resumen SQL omite matrices. Las variantes requieren rol de revisión y valor anterior coincidente. | Las variantes quedan separadas del JSON congelado. No se copian automáticamente al siguiente dataset. |
 
 **Reglas de calidad.** Las [reglas](../../apps/web/src/features/model-lab/quality-rules.ts) exigen al menos cinco muestras. Al menos una mano con sus 21 puntos dentro del margen del 2 % debe verse en el 70 % de los cuadros. Nariz y ambos hombros deben estar dentro del margen en el 70 %, con visibilidad de al menos 0,5 si se informa. Los porcentajes se redondean a enteros. El movimiento es informativo. Estas reglas pueden aceptar una imagen estática y no aseguran que ambas manos estén completas en una seña bimanual. El servidor comprueba forma y umbrales declarados. No repite la inferencia del navegador.
 
-**Retiro.** Una corrección invalida la evaluación anterior. Al eliminar una toma se retira el objeto antes de sus metadatos. Las versiones afectadas conservan la referencia histórica, pero pierden contenido y anotaciones. Una descarga previa queda fuera del alcance del servidor. Antes de invitar a participantes reales hacen falta un procedimiento verificable de consentimiento, plazo de conservación, rastreo de copias y revisión independiente. Los datos seudonimizados siguen siendo sensibles.
+**Retiro.** Una corrección invalida la evaluación anterior. Al eliminar una toma se retira el objeto antes de sus metadatos. Las versiones afectadas conservan la referencia histórica, pero pierden contenido y anotaciones. Una descarga previa queda fuera del alcance del servidor. Antes de invitar a participantes reales hacen falta un procedimiento verificable de consentimiento, plazo de conservación, rastreo de copias y acreditación de las personas revisoras. Los datos seudonimizados siguen siendo sensibles.
+
+<a id="colaboracion"></a>
+### Revisión colaborativa
+
+![Acciones de quien graba y de quien revisa](figures/Z-colaboracion.svg)
+
+La [migración de colaboración](../../supabase/migrations/20261227192641_signalink_studio_collaboration.sql) expone `studio_collab` a sesiones autenticadas. Comprueba personal activo y membresía. Las tablas de códigos y tareas tienen RLS y se consultan a través de la función. Una tarea se asocia a la toma, su revisión y la ejecución del análisis. Un índice parcial admite una sola tarea pendiente por ejecución. La asignación bloquea la toma para coordinar escrituras simultáneas. Un disparador también impide que la ruta anterior de aprobación acepte la evaluación propia.
+
+La bandeja del revisor excluye los códigos de participante y consentimiento. La política de Storage permite leer el objeto asignado mientras la tarea está pendiente y vigente. El vídeo puede identificar a su protagonista. La aplicación verifica el tamaño y la huella y exige llegar al final antes de confirmar. El servidor no puede acreditar que alguien prestó atención, obtuvo el consentimiento documentado ni interpretó correctamente la seña.
+
+Si la cuenta titular retira una aprobación con permiso de uso, se desautoriza la evaluación y se invalidan las versiones que la incluyen y los trabajos dependientes. El titular necesita permiso de revisión para congelar sus propias versiones. La asignación no transfiere a la otra cuenta la titularidad del material ni permite combinar colecciones de distintas cuentas.
 
 <a id="catalogo-atencion"></a>
 ### Catálogo de atención
