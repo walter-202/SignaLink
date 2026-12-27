@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {build} from "esbuild";
 import {chromium} from "playwright-core";
 
+const probe=process.env.RUN_INFERENCE_QA ? (await import("./inference-bridge.mjs")).probe : null;
 const mock = `
 const role=location.pathname.slice(1);
 const reviewer=role==="reviewer";
@@ -81,6 +82,12 @@ try {
   page.setDefaultTimeout(5000);
   await page.route("**/*",route=>route.request().url().startsWith("http://localhost/")?
    route.fulfill({contentType:"text/html; charset=utf-8",body:'<!DOCTYPE html><html lang="es"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:8px;background:#f6f9fb;font:15px Arial}header{text-align:center;background:#fff2db;padding:8px}</style><header>QA aislada · Permisos y tomas simulados</header><main id="root"></main></html>'}):route.abort());
+  if (probe) await page.route("**/api/laboratorio/inferencia", async route=>{
+    const request=route.request();
+    assert.equal(request.postData(),null);
+    const res=await probe(new Request(request.url(), {method:request.method(),headers:request.headers()}));
+    await route.fulfill({status:res.status,contentType:"application/json",body:await res.text()});
+  });
   async function mount(role){
    await page.goto("http://localhost/"+role);
    await page.addStyleTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".css")).text});
@@ -102,6 +109,8 @@ try {
   await mount("unavailable");await tabs([]);
   await page.getByText(/No se pudo verificar tu acceso/).waitFor();
   await mount("recorder");await tabs(["Catálogo","Estudio","Calidad","Tareas"]);
+  await button("Accesos y recursos").click();
+  assert.equal(await button("Probar servidor").count(),0);
   await button("Estudio").click();
   await page.getByTestId("studio-row").waitFor();
   const camera=button("Activar cámara"), reason=page.locator("#st-ready");
@@ -144,6 +153,14 @@ try {
   for(const reviewer of [false,true]){
    if(reviewer){
     await mount("reviewer");
+    await button("Accesos y recursos").click();
+    await button("Probar servidor").waitFor();
+    if(probe){
+     await button("Probar servidor").click();
+     await page.getByText(/lsb-reference-v4 · 58 clases/).waitFor();
+     await fits();
+     if(process.env.OFFICE_SHOTS)await page.screenshot({fullPage:true,path:process.env.OFFICE_SHOTS+"/SignaLink-Servidor-"+width+".png"});
+    }
     await tabs(["Catálogo","Estudio","Revisión","Tareas","Datasets","Entrenamiento"]);
    }
    await button(reviewer?"Revisión":"Calidad").click();

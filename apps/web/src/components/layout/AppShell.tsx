@@ -24,12 +24,12 @@ import { hasPendingAttentionWork, useAttentionStore } from "@/features/attention
 import { createClient } from "@/lib/supabase/client";
 
 const navigation = [
-  { href: "/atender", label: "Atención", description: "Señas y respuestas", icon: Hand },
-  { href: "/historial", label: "Historial", description: "Atenciones guardadas", icon: History },
+  { href: "/atender", label: "Atención", description: "Ventanilla · conversación", icon: Hand },
+  { href: "/historial", label: "Historial", description: "Gestión · seguimiento", icon: History },
 ];
 
 export default function AppShell({ children, showLab = false }: { children: ReactNode; showLab?: boolean }) {
-  const routes = showLab ? [...navigation, { href: "/laboratorio", label: "Laboratorio", description: "Modelos y plan LSB", icon: FlaskConical }] : navigation;
+  const routes = showLab ? [...navigation, { href: "/laboratorio", label: "Laboratorio", description: "Estudio, IA y accesos", icon: FlaskConical }] : navigation;
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);

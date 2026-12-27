@@ -2,6 +2,8 @@
 
 PWA de SignaLink para atención, historial y estudio de señas. Consulta los [seis diagramas](../../docs/architecture/README.md) y la [guía de operación de QA](../../docs/architecture/operacion.md) para configurar modelos y permisos.
 
+El [servidor privado opcional](../../services/inference/README.md) permite probar modelos desde Laboratorio con datos sintéticos. Atención sigue funcionando con inferencia local.
+
 ## Ejecutar localmente
 
 Desde la raíz del repositorio:

@@ -4,6 +4,17 @@
 
 [Manual de usuario](../manual-usuario.md) · [Arquitectura](../architecture/README.md) · [Banco LSB](../architecture/entrenador.md#banco)
 
+## Ventanilla y servidor de QA
+
+| Caso | Pasos y resultado esperado | Evidencia que conservar |
+| --- | --- | --- |
+| Oficina privada | Abrir un caso nuevo en Orientación general. Elegir Consulta sobre un contrato. Abrir Elegir canal y escribir una pregunta sin datos personales. Mostrar, comprobar con la persona y borrar. Volver a abrir y comprobar que el campo está vacío. | Pantalla compartida sin notas, pregunta de prueba y ausencia de un nuevo mensaje automático. Comprobar aparte que se conservó el tipo de trámite. |
+| Oficina pública | Elegir Usar señas. Verificar cámara apagada. Cambiar a Pedir intérprete. El personal explica que gestionará el contacto por separado. Pasar a la guía de turno si corresponde. | Capturas de las dos decisiones y del retorno sin reserva automática. |
+| Borrador | Escribir una respuesta y añadir una frase. Con 500 caracteres no debe sobrescribir el texto. La selección de canal se bloquea mientras haya trabajo pendiente. | Borrador conservado, aviso y botón deshabilitado. |
+| Administración | Con personal sin membresía o grabador no aparece Probar servidor. Con revisor habilitado, ejecutar la prueba sin cuerpo. Simular ausencia del servidor y versión incorrecta. | Captura de clases y latencias. Comprobar que no se muestra el índice. Verificar 403 sin permisos, 400 con contenido, 503 sin configuración y 502 por versión. |
+
+La prueba automatizada cubre el canal y borradores con persistencia en memoria, y el servidor local con identidades simuladas. El cambio de tipo con persistencia real, las políticas de cada institución, permisos físicos y la conectividad desde una sede requieren un ensayo aparte. [Comandos de reproducción](../../services/inference/README.md).
+
 ## Preparación y evidencia
 
 Ejecutar cada recorrido primero en escritorio a 1440 × 900 y después a 390 × 844 con interacción táctil. Repetir permisos, instalación, teclado virtual, memoria y cámara en un Android y un iPhone físicos. Usar una compilación de QA servida por HTTPS, el idioma español, zona de prueba de Bolivia y perfiles de navegador separados. La emulación verifica la interfaz, pero no reproduce la memoria, el calentamiento ni los permisos de un teléfono.

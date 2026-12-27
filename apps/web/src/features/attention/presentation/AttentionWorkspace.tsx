@@ -18,6 +18,7 @@ import { motionQA } from "@/features/avatar/motion-qa";
 import { ProfileReview } from "./components/ProfileReview";
 import { CameraPanel } from "./components/CameraPanel";
 import { ConversationPanel } from "./components/ConversationPanel";
+import { OfficeHandoff } from "./components/OfficeHandoff";
 import { TurnGuide } from "./components/TurnGuide";
 import { ResponseComposer } from "./components/ResponseComposer";
 
@@ -27,6 +28,8 @@ const procedureOptions = [
   "Renovación de documento",
   "Solicitud de información",
   "Orientación general",
+  "Atención de servicios",
+  "Consulta sobre un contrato",
 ].map((label) => ({ value: label, label }));
 
 export function AttentionWorkspace() {
@@ -171,7 +174,7 @@ export function AttentionWorkspace() {
         <div>
           <p className="eyebrow">{record.id} · {sessionActive ? "En curso" : record.status === "cancelled" ? "Cancelada" : "Finalizada"}</p>
           <h1>Atención de trámite</h1>
-          <p>Confirma cada mensaje con la persona antes de guardarlo.</p>
+          <p>Ventanilla · Acuerda el canal con la persona y confirma cada mensaje antes de guardarlo.</p>
         </div>
         <div className="attention-heading-actions">
           {sessionActive ? (
@@ -191,6 +194,8 @@ export function AttentionWorkspace() {
           )}
           {sessionActive ? (
             <>
+            <OfficeHandoff key={record.id} disabled={isSaving || isLoading || !!pending || notesDirty}
+              prepare={() => { stopCamera(); setLsbSelection(null); }} respond={handleRespond} />
             <Button variant="primary" disabled={isSaving || isLoading || !!pending || notesDirty}
               title={pending ?? (notesDirty ? "Guarda las notas pendientes." : undefined)}
               onClick={() => { stopCamera(); setLsbSelection(null); guideAction({type:"start"}); }}>

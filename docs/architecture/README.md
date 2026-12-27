@@ -4,6 +4,8 @@
 
 **[Manual de usuario](../manual-usuario.md)** · **[Guion de pruebas por rol](../qa/recorrido-roles.md)**
 
+**[Anexo AA · Ventanilla y servidor privado](adr/ADR-003-ventanilla.md)** · [Diagrama](figures/AA-ventanilla.svg) · [Operación del servicio](../../services/inference/README.md)
+
 **[Anexo Z · Revisión entre cuentas](#colaboracion)** · [Diagrama](figures/Z-colaboracion.svg)
 
 **[Anexo Y · Recorridos y permisos](../manual-usuario.md#acceso)** · [Diagrama](figures/Y-recorridos.svg)
@@ -69,6 +71,13 @@ La pregunta clave para revisar el sistema es **qué sale del dispositivo y en qu
 | `/historial` | Filtros, detalle, revisión de notas y reapertura de una atención completada. | Consultas por titular bajo políticas de seguridad por fila (RLS). |
 | `/avatar-lab` | Visor técnico de GLB. Puede reproducir clips precargados. | Descargas de recursos del modelo. Es una página pública separada del laboratorio administrativo. |
 | `/laboratorio` | Comparador de referencias, planificación, grabación, revisión, datasets y panel. | El servidor comprueba además `SIGNALINK_LAB_ADMIN_IDS`. La membresía habilita el estudio. Storage guarda video privado y Postgres guarda etiquetas, características, decisiones, revisiones y ONNX. Un proceso Python del revisor lee secuencias autorizadas y devuelve los modelos a Supabase. |
+| `POST /api/laboratorio/inferencia` | El revisor pulsa **Accesos y recursos → Probar servidor**. La petición va vacía. | Next.js valida al usuario y genera una ventana sintética. El servicio privado ejecuta ONNX. Se muestran identificador, clases y tiempos. |
+
+### Ventanilla en una institución pública o privada
+
+![La persona elige un canal, el personal verifica y el Laboratorio prueba un servidor aislado](figures/AA-ventanilla.svg)
+
+El personal conduce el trámite. La persona atendida puede usar la misma pantalla bajo supervisión sin iniciar sesión. Las opciones **Atención** y **Historial** cubren la conversación y el seguimiento. **Laboratorio** agrupa Estudio lingüístico, Inteligencia artificial y Administración según los permisos. Esta última vista consulta accesos y recursos, sin modificar roles. [Decisión y condiciones para ampliar el servicio](adr/ADR-003-ventanilla.md).
 
 **Autorización.** Ocultar el enlace en React no protege registros. Las políticas y funciones SQL comprueban identidad y membresía. La lista de administradores es una restricción de la aplicación. Para revocar el acceso de datos también hay que desactivar la cuenta de personal o los permisos correspondientes. Cada revisor trabaja con sus versiones. Para aprobar una toma hace falta una cuenta diferente con permiso de revisión. El código de esa cuenta sirve para dirigir la tarea. La pertenencia a la misma cohorte de QA no certifica la identidad ni la competencia lingüística.
 

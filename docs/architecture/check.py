@@ -14,6 +14,8 @@ REVIEW = HERE / "review.json"
 
 
 def group(path):
+    if path.startswith(("services/inference/", "apps/web/src/app/api/laboratorio/inferencia/", "apps/web/qa/inference-bridge.")):
+        return "03-transformer"
     if path.startswith("supabase/migrations/"):
         if "training" in path or "incremental_foundations" in path:
             return "06-evaluacion"
@@ -74,7 +76,7 @@ def main():
             raise SystemExit(f"Falta diagrama {key} en la guía.")
     for name in ("A-incremental", "B-aprendizaje", "C-entrenador", "D-red-temporal",
                  "E-pesos", "F-regresiones", "G-memoria", "H-recursos", "I-activo", "J-comparacion",
-                 "K-destilacion", "L-medicion", "M-niveles", "N-atencion-lsb", "O-turno", "P-piloto", "Q-intenciones", "R-dialogos", "S-contexto", "T-aclaraciones", "U-refuerzo", "V-banco", "W-registro", "X-distribucion", "Y-recorridos", "Z-colaboracion"):
+                 "K-destilacion", "L-medicion", "M-niveles", "N-atencion-lsb", "O-turno", "P-piloto", "Q-intenciones", "R-dialogos", "S-contexto", "T-aclaraciones", "U-refuerzo", "V-banco", "W-registro", "X-distribucion", "Y-recorridos", "Z-colaboracion", "AA-ventanilla"):
         if f"(figures/{name}.svg)" not in guide:
             raise SystemExit(f"Falta anexo {name} en la guía.")
     for doc in (HERE / "README.md", HERE / "operacion.md", HERE / "incremental.md", HERE / "entrenador.md"):
@@ -92,7 +94,7 @@ def main():
     changed = [k for k in sorted(set(current) | set(expected)) if expected.get(k) != current.get(k)]
     if changed:
         raise SystemExit("Revisar estos diagramas y sus dependencias → " + ", ".join(changed))
-    print("Seis diagramas, veintiséis anexos, enlaces y huellas de Git verificados.")
+    print("Seis diagramas, veintisiete anexos, enlaces y huellas de Git verificados.")
 
 
 if __name__ == "__main__":

@@ -130,7 +130,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
   }),
   records: [],
   activeRecordId: "",
-  procedureType: "Registro ciudadano",
+  procedureType: "Orientación general",
   captureStatus: "idle",
   captureText: "",
   captureScore: null,
@@ -183,7 +183,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         syncError: preferred && activeRecord && activeRecord.id !== preferred
           ? "La atención anterior ya no está activa. Comprueba la referencia antes de continuar."
           : null,
-        procedureType: activeRecord?.procedureType ?? "Registro ciudadano",
+        procedureType: activeRecord?.procedureType ?? "Orientación general",
         notes: activeRecord?.notes ?? "",
         notesError: null,
         draft: "",
@@ -479,7 +479,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
     const requestId = get().creationId ?? crypto.randomUUID();
     set({ isSaving: true, syncError: null, creationId: requestId });
     try {
-      const record = await createAttentionRecord("Registro ciudadano", requestId);
+      const record = await createAttentionRecord("Orientación general", requestId);
       set((current) => ({
         records: historyRpcEnabled() ? [record] : [record, ...current.records.filter((item) => item.id !== record.id)],
         creationId: null,

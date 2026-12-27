@@ -1,0 +1,21 @@
+.office-screen::backdrop { background: #e8f1f3; }
+.office-screen {
+  margin: auto; border: 0; padding: 0; border-radius: 22px;
+  width: min(580px, 94vw); max-height: 95dvh;
+  color: #163548; background: white; box-shadow: 0 10px 50px #16354812;
+}
+.office-screen article { display: grid; gap: 14px; padding: clamp(18px, 4vw, 36px); }
+.office-screen strong { font-size: 14px; color: #00635f; }
+.office-screen h2 { font-size: clamp(25px, 4vw, 32px); line-height: 1.15; margin: 0 0 10px; }
+.office-screen p, .office-screen small { margin: 0; color: #41586a; line-height: 1.45; }
+.office-screen button { min-height: 48px; white-space: normal; }
+.office-screen .office-option, .office-screen textarea, .office-screen blockquote {
+  margin: 0; padding: 16px; border: 1px solid #adc9cf; border-radius: 14px;
+  background: #f5fafa; font: inherit; color: #25495a; text-align: left;
+  white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0;
+}
+.office-screen .office-option { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 12px; font-size: 15px; }
+.office-screen .office-option:hover { background: #e4f5f2; border-color: #007473; }
+.office-screen b { display: block; color: #005e5c; font-size: 19px; margin-bottom: 4px; }
+.office-screen textarea, .office-screen blockquote { width: 100%; font-size: 19px; }
+.office-screen textarea { background: white; }

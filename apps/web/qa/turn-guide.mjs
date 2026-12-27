@@ -22,6 +22,7 @@ export function createClient(){
      async single(){
        if(table==="attentions"){
          if(history.active)throw Error("duplicate");
+         if(data.procedure_type!=="Orientación general")throw Error("unexpected default");
          history.active=true;history.id=data.id;
          return {data:{id:data.id,reference:"QA-001",procedure_type:data.procedure_type,started_at:start,
           session_started_at:start,duration_minutes:0,status:"active",notes:"",notes_revision:0}};
@@ -90,7 +91,39 @@ try{
   };
   await click("Iniciar atención");
   await button("Guiar solicitud de turno").waitFor();
+  await click("Elegir canal");
+  const panel = page.getByRole("dialog");
+  await panel.waitFor();
+  await button("Finalizar atención").evaluate(el=>el.focus());
+  assert.ok(await panel.evaluate(el=>el.matches(":modal") && el.contains(document.activeElement)));
+  assert.equal(await panel.evaluate(el=>getComputedStyle(el,"::backdrop").backgroundColor), "rgb(232, 241, 243)");
+  assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  if (process.env.OFFICE_SHOTS) await page.screenshot({path:process.env.OFFICE_SHOTS+"/SignaLink-Ventanilla-"+width+".png"});
+  await panel.getByRole("button",{name:/Usar señas/}).click();
+  await page.getByText(/solicite permiso antes/).waitFor();
+  await click("Cambiar de opción");
+  await panel.getByRole("button",{name:/Pedir intérprete/}).click();
+  await page.getByText(/No se ha enviado/).waitFor();
+  await click("Cambiar de opción");
+  const write = () => panel.getByRole("button",{name:/Escribir mi consulta/}).click();
+  await write();
+  const query=panel.getByRole("textbox",{name:"Mi consulta"});
+  await query.fill("   ");
+  assert.ok(await button("Mostrar al personal").isDisabled());
+  await query.fill("¿Dónde consulto mi contrato?");
+  await click("Mostrar al personal");
+  await see("¿Dónde consulto mi contrato?");
+  if (process.env.OFFICE_SHOTS) await page.screenshot({path:process.env.OFFICE_SHOTS+"/SignaLink-Consulta-"+width+".png"});
+  await click("Borrar y preparar respuesta");
+  assert.equal(await page.getByText("¿Dónde consulto mi contrato?").count(),0);
+  assert.equal(await page.evaluate(()=>window.qa.messages.length),0);
+  await click("Elegir canal");
+  await write();
+  assert.equal(await query.inputValue(),"");
+  await page.keyboard.press("Escape");
+  await click("Personal · Volver a la atención");
   await page.evaluate(()=>window.reviewEmptyProposal());
+  assert.ok(await button("Elegir canal").isDisabled());
   const confirm=button("Confirmar mensaje");
   await confirm.waitFor();
   assert(await confirm.isDisabled());
@@ -102,7 +135,16 @@ try{
   assert.equal(await page.evaluate(()=>window.qa.messages.length),0);
   const draftResponse=page.getByLabel("Respuesta para la conversación");
   await draftResponse.fill("y".repeat(501));assert.equal((await draftResponse.inputValue()).length,500);
-  assert(await button("Guiar solicitud de turno").isDisabled());await draftResponse.fill("");
+  assert(await button("Guiar solicitud de turno").isDisabled());
+  assert(await button("Elegir canal").isDisabled());
+  await click("Frases frecuentes");
+  const phrase="Voy a comprobar el horario de esta oficina.";
+  await click(phrase);
+  assert.equal(await draftResponse.inputValue(),"y".repeat(500));
+  await draftResponse.fill("Hola.");
+  await click(phrase);
+  assert.equal(await draftResponse.inputValue(),"Hola. "+phrase);
+  await draftResponse.fill("");
   console.log(width,"Propuesta vacía, 500/501, descarte y guía bloqueada con borrador OK");
   await click("Guiar solicitud de turno");
   await see("Hola, ¿qué necesitas?");

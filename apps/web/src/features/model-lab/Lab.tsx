@@ -1,4 +1,5 @@
 "use client";
+import ServerProbe from "./ServerProbe";
 import AttentionCatalog from "./AttentionCatalog";
 import type {Draft as CatalogDraft} from "./attention-catalog";
 import type {Request} from "./training-requests";
@@ -33,8 +34,13 @@ export default function Lab({studioEnabled=false,canReview=false,membershipUnava
   studioEnabled?:boolean;canReview?:boolean;membershipUnavailable?:boolean
 }){
   const reviewer=studioEnabled&&canReview;
-  const studyTabs=reviewer?["Catálogo","Estudio","Revisión","Tareas","Datasets","Entrenamiento"]:
+  const studyTabs=reviewer?["Catálogo","Estudio","Revisión","Tareas"]:
     studioEnabled?["Catálogo","Estudio","Calidad","Tareas"]:[];
+  const groups = [
+    {label:"Estudio lingüístico", tabs:[...studyTabs,"Plan LSB","Versiones"]},
+    {label:"Inteligencia artificial", tabs:reviewer?["Comparar","Datasets","Entrenamiento"]:["Comparar"]},
+    {label:"Administración", tabs:["Accesos y recursos"]},
+  ];
   const [tab,setTab]=useState("Comparar");
   const [catalog,editCatalog]=useState<CatalogDraft>({});
   const [promptIntent,prompt]=useState<{id:number;label:string;request?:Request}>();
@@ -53,12 +59,15 @@ export default function Lab({studioEnabled=false,canReview=false,membershipUnava
   return <div className="slab">
     <div className="lh"><div><small>SignaLink　 /　 Administración</small><h1>Laboratorio de señas</h1></div>
       <span className="tag"><i/> Supabase QA</span></div>
-    <nav aria-label="Laboratorio">{["Comparar",...studyTabs,"Plan LSB","Versiones"].map(t=>
-      <button key={t} aria-pressed={t===tab} onClick={()=>{if(tab==="Estudio"&&t!==tab&&!window.confirm("¿Salir del estudio? Perderás cualquier toma sin guardar."))return;if(t!==tab)prompt(undefined);setTab(t);setMessage("")}}>{t==="Versiones"?"Lotes":t}{t==="Versiones"?" ("+plan.history.length+")":""}</button>)}</nav>
+    <div role="navigation" aria-label="Laboratorio" className="lab-sections">{groups.map(group=>
+      <div key={group.label} role="group" aria-label={group.label}>
+      <strong>{group.label}</strong>{group.tabs.map(t=>
+      <button key={t} aria-pressed={t===tab} onClick={()=>{if(tab==="Estudio"&&t!==tab&&!window.confirm("¿Salir del estudio? Perderás cualquier toma sin guardar."))return;if(t!==tab)prompt(undefined);setTab(t);setMessage("")}}>{t==="Versiones"?"Lotes":t}{t==="Versiones"?" ("+plan.history.length+")":""}</button>)}</div>)}</div>
     {membershipUnavailable?<p role="alert" className="warning">No se pudo verificar tu acceso al Estudio. Recarga la página para reintentar.</p>:
       !studioEnabled?<p className="quiet">Para grabar o revisar tomas, solicita acceso al Estudio.</p>:
       !reviewer&&tab!=="Tareas"?<p className="quiet">Puedes grabar y comprobar la calidad de tus tomas. En Tareas puedes pedir a otra cuenta que revise una toma apta.</p>:null}
-    {studioEnabled&&tab==="Tareas"?<Suspense fallback={<p role="status">Abriendo tareas…</p>}>
+    {tab==="Accesos y recursos"?<ServerProbe reviewer={reviewer} studio={studioEnabled} unavailable={membershipUnavailable}/>:
+    studioEnabled&&tab==="Tareas"?<Suspense fallback={<p role="status">Abriendo tareas…</p>}>
       <Collaboration reviewer={reviewer} onQuality={()=>setTab(reviewer?"Revisión":"Calidad")}/>
     </Suspense>:studioEnabled&&tab==="Catálogo"?<AttentionCatalog draft={catalog} change={editCatalog}
       open={(id,label)=>{prompt({id,label});setTab("Estudio");setMessage("")}}/>:reviewer&&tab==="Entrenamiento"?<Training open={request=>{prompt({id:request.id,label:request.label,request});setTab("Estudio");setMessage("")}}/>:(reviewer&&(tab==="Revisión"||tab==="Datasets")||studioEnabled&&!reviewer&&tab==="Calidad")?<Review onTasks={()=>setTab("Tareas")} key={tab} datasets={tab==="Datasets"}/>:studioEnabled&&tab==="Estudio"?<Studio request={promptIntent?.request} initialIntent={promptIntent?.id} targetLabel={promptIntent?.label} batchNo={Math.max(1,plan.history.length)}/>:tab==="Comparar"?<>

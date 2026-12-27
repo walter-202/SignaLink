@@ -6,6 +6,7 @@ SignaLink ayuda a conversar durante un trámite. La persona atendida puede leer,
 
 | Quiero… | Por dónde empiezo |
 | --- | --- |
+| Elegir cómo conversar en una oficina | [Ventanilla](#ventanilla) |
 | Pedir un turno o responder una pregunta | [Guía para la persona atendida](#turno) |
 | Instalar la aplicación o entrar con mi cuenta | [Acceso](#acceso) |
 | Atender con texto, cámara o dictado | [Atención](#atencion) |
@@ -18,6 +19,19 @@ SignaLink ayuda a conversar durante un trámite. La persona atendida puede leer,
 | Probar una revisión en otro equipo y volver atrás | [Registro y distribución](#distribucion) |
 
 ![Recorridos por rol en SignaLink](architecture/figures/Y-recorridos.svg)
+
+<a id="ventanilla"></a>
+## Conversar en una oficina pública o privada
+
+El personal abre el trámite con su cuenta y permanece junto a ti. No necesitas registrarte. Pídele que abra **Elegir canal** antes de acercarte la pantalla. En esa vista la cámara se apaga y dejan de verse las notas y la conversación previa.
+
+| Si eliges… | Qué ocurre | Qué hace el personal |
+| --- | --- | --- |
+| **Escribir mi consulta** | Escribe hasta 500 caracteres y pulsa **Mostrar al personal**. Evita contraseñas y datos de documentos. | Lee la consulta contigo, confirma lo que necesitas y pulsa **Borrar y preparar respuesta**. La consulta se borra sin enviarse al historial. |
+| **Usar señas** | Devuelve la pantalla. Elegir esta opción deja la cámara apagada. | Pide permiso antes de iniciar la cámara. Si la propuesta es dudosa, la corrige contigo o cambia de canal. |
+| **Pedir intérprete** | El sistema muestra tu preferencia. No se ha hecho una reserva. | Consulta el servicio de la institución, explica la disponibilidad y acuerda qué hacer mientras tanto. |
+
+Puedes **Cambiar de opción**. Si ya escribiste, cambiar elimina el texto. Devuelve el equipo antes de que el personal vuelva a la atención. Confirma el próximo paso con tus propias palabras o señas. Si no está claro, pide otra explicación.
 
 <a id="turno"></a>
 ## 1. Para la persona atendida
@@ -69,8 +83,8 @@ Los permisos los asigna la institución. Si falta una sección, indica al respon
 ### Abrir la conversación
 
 1. En **Atención** (`/atender`), comprueba la referencia y el estado. Si ya hay un caso en curso, verifica que corresponda a la persona presente. Para un nuevo caso, usa **Iniciar atención** o **Iniciar nueva atención**.
-2. En **Trámite**, elige Registro ciudadano, Certificado de nacimiento, Renovación de documento, Solicitud de información u Orientación general.
-3. Pregunta cómo prefiere comunicarse la persona. Si necesita un turno, guarda las notas pendientes, resuelve cualquier borrador y abre la [guía de turno](#turno). Para otras consultas, sigue en atención libre.
+2. El nuevo caso comienza como **Orientación general**. En **Trámite** puedes cambiar a Registro ciudadano, Certificado de nacimiento, Renovación de documento, Solicitud de información, Atención de servicios o Consulta sobre un contrato. Comprueba los requisitos y horarios de tu oficina antes de responder.
+3. Abre [Elegir canal](#ventanilla) y mantén el equipo bajo tu supervisión. Si está deshabilitado, termina el dictado o captura, revisa propuestas y borradores, guarda las notas y espera a que termine la sincronización. Si necesita un turno, guarda las notas pendientes, resuelve cualquier borrador y abre la [guía de turno](#turno). Para otras consultas, sigue en atención libre.
 
 En la guía, una sugerencia del sistema se puede **Usar como borrador**. Comprueba las condiciones reales del trámite y escribe una indicación breve. Si la persona pide ayuda, gestiona el apoyo por el canal de tu institución. Para abandonar la guía sin cerrar el caso, usa **Salir de la guía → Volver a atención libre**. Se pierden la solicitud escrita y la confirmación local. Se conservan los mensajes guardados y el borrador de respuesta. Salir de la guía no implica comprensión.
 
@@ -112,6 +126,8 @@ Si el contenido cambió mientras navegabas, revisa la primera página y pulsa **
 
 <a id="laboratorio"></a>
 ## 5. Planificar el vocabulario
+
+El Laboratorio separa **Estudio lingüístico** (tomas, revisión y planificación), **Inteligencia artificial** (comparación, datasets y entrenamiento) y **Administración**. Solo verás las tareas de tu perfil. En **Administración → Accesos y recursos** puedes consultar tus capacidades. Si eres revisor, pulsa **Probar servidor**. El tiempo de inferencia cubre el cálculo del modelo. El total incluye también la solicitud y la verificación de acceso. Si está ocupado, espera y vuelve a intentar. Si figura sin configurar, pide al responsable técnico que revise el servicio. La prueba funciona con datos artificiales y no cambia el modelo de Atención.
 
 En **Laboratorio** (`/laboratorio`), distingue la *intención* que alguien quiere comunicar de la *glosa*, la etiqueta que una persona revisora asigna a una seña. Una intención puede necesitar varias señas o admitir variantes.
 

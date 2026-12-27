@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ ('AA' if n == -26 else 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[-n])),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -479,3 +479,13 @@ triplet(-25,'Z-colaboracion','Quién puede aprobar una toma',
  ('A   /   ENVIADAS   ·   QUÉ HACER SEGÚN LA DECISIÓN Y LOS PERMISOS',[
  ('Repetir o rechazar','Excluir la toma|Revisar el motivo',4),('Solo revisión','Glosa aprobada|sin entrenamiento',2),('Uso autorizado','Con permiso adicional|puede integrar la versión',0),('Retirar permiso','Cerrar el acceso|y retirar versiones',4)])],
  'El retiro impide nuevas lecturas del revisor. Hay que gestionar aparte las copias ya descargadas.',split_last=-1)
+
+triplet(-26,'AA-ventanilla','Una atención, dos personas y un canal acordado',
+ 'El personal conduce el trámite. El servidor de QA recibe solo datos sintéticos generados por Next.js.',[
+ ('A   /   OFICINA PÚBLICA O PRIVADA   ·   EQUIPO COMPARTIDO BAJO SUPERVISIÓN',[
+ ('Personal activo','Abrir atención|y elegir trámite',1),('Elegir canal','Detener cámara|y ocultar notas',0),('Persona atendida','Escribir, usar señas|o pedir intérprete',2),('Devolver pantalla','Borrar consulta local|y acordar cómo seguir',1)]),
+ ('B   /   ATENCIÓN   ·   LA CÁMARA ES VOLUNTARIA Y LA PROPUESTA SE REVISA EN EL DISPOSITIVO',[
+ ('Canal acordado','Texto, apoyo o|cámara con permiso',2),('Si hay señas','MediaPipe y ONNX|en el navegador',1),('Verificar juntos','Aclarar, corregir|y confirmar',0),('Personal','Guardar lo acordado|y explicar qué sigue',3)]),
+ ('C   /   LABORATORIO   ·   CIRCUITO SEPARADO DE LA ATENCIÓN',[
+ ('Revisor habilitado','Probar servidor|sin adjuntar datos',3),('Next.js','Comprobar permisos|y generar 30 × 138',1),('Servicio privado','ONNX en memoria|una ventana a la vez',2),('Panel de QA','Modelo, clases|y tiempos en CPU',0)])],
+ 'Si el servicio está ocupado, la atención sigue por su canal. La prueba no acredita precisión en LSB.')

@@ -10,8 +10,8 @@ import { VoiceInputButton } from "@/features/communication";
 import { useAttentionStore } from "@/features/attention/application/attention-store";
 
 const frequentPhrases = [
-  "Puede realizarlo de lunes a viernes, de 8:00 a 16:00.",
-  "Necesitará presentar su documento de identidad.",
+  "Voy a comprobar el horario de esta oficina.",
+  "Voy a verificar qué documentos pide este trámite.",
   "Con gusto, le explico los pasos disponibles.",
 ];
 
@@ -152,7 +152,12 @@ export function ResponseComposer({ textareaRef, guided = false, suggestion }: Re
               type="button"
               key={phrase}
               onClick={() => {
-                setDraft(phrase);
+                const next = [draft.trimEnd(), phrase].filter(Boolean).join(" ");
+                if (next.length > 500) {
+                  setComposerNotice("La frase no cabe. Acorta el borrador antes de añadirla.");
+                  return;
+                }
+                setDraft(next);
                 setSource("frequent-phrase");
                 setPhrasesOpen(false);
                 setComposerNotice("Frase añadida al borrador para revisar.");

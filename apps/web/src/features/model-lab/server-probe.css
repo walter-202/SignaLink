@@ -1,0 +1,14 @@
+.slab .lab-sections[aria-label="Laboratorio"] { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 18px 0; border-bottom: 1px solid #cddce0; align-items: start; justify-content: start; padding-bottom: 10px; }
+.slab .lab-sections > div { display: flex; gap: 0 14px; flex-wrap: wrap; max-width: 100%; }
+.slab .lab-sections button[aria-pressed=true] { color: var(--sea); border-color: var(--sea); }
+.slab .lab-sections button { background: none; color: #435866; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 8px 0; font-size: 14px; min-height: 44px; white-space: nowrap; }
+@media(max-width: 760px) {
+  .slab .lab-sections[aria-label="Laboratorio"] { gap: 6px; }
+  .slab .lab-sections > div { width: 100%; }
+  .slab .lab-sections button { padding: 8px 0; }
+}
+.slab .lab-sections strong { width: 100%; font-size: 13px; color: #236366; }
+.slab .server-probe { max-width: 800px; }
+.slab .server-probe h3 { border-top: 1px solid #d8e1e6; padding-top: 20px; margin-top: 22px; }
+.slab .server-probe .probe-button { background: #006764; color: white; padding: 12px 20px; }
+.slab .server-probe [role=status] { font-weight: 600; color: #105754; overflow-wrap: anywhere; }
