@@ -74,6 +74,17 @@ try{
  await fail(rpc("C","request",{...transfer,branchId:b.branchId}),/Destino/);
  const {requests:[request]}=await rpc("C","request",transfer);
  await fail(rpc("C","request",transfer),/duplicate/);
+ for(const who of ["A","B","C","D","E","F"]){
+  const full=await rpc(who);
+  for (const scope of ["desk","shell"]){
+   const view=await rpc(who,"read",{scope});
+   assert.equal(view.openRequestCount,full.requests.filter(r=>r.status==="open").length);
+   assert.deepEqual(view.organization,full.organization);
+   assert.deepEqual(view.branches,full.branches.filter(b=>b.id===full.branchId));
+   for(const field of ["events","members","requests","cases"]) assert.deepEqual(view[field],[]);
+   for(const key of ["procedures","phrases"]) assert.deepEqual(view.catalog[key],scope==="desk"?full.catalog[key]:[]);
+  }
+ }
  assert.equal((await rpc("D")).requests[0].id,request.id);
  assert.equal((await rpc("B")).requests.length,0);
  for(const who of ["B","C","E","F"])await fail(rpc(who,"resolve",{id:request.id}),/disponible/);
@@ -90,5 +101,20 @@ try{
  assert.equal((await act("C","select attention_history_page() p"))[0].p.total,0);
  await fail(onboard("C","Nueva"),/pendiente/);
  await fail(rpc("B","member",{revision:b.revision,userId:users.C,role:"admin",branchId:b.branchId,active:true,name:"Invitado"}),/Cuenta/);
+ await act("A",`do $test$ declare created uuid;
+ begin
+  for n in 1..500 loop
+   insert into attentions(procedure_type) values ('Estado de cuenta') returning id into created;
+   update attentions set status='completed' where id=created;
+  end loop;
+ end $test$`);
+ const sizes={};
+ for(const scope of ["full","desk","shell"]){
+  const state=await rpc("A","read",{scope});
+  assert.equal(state.cases.length,scope==="full"?500:0);
+  sizes[scope]=Buffer.byteLength(JSON.stringify(state));
+ }
+ assert.ok(sizes.desk<sizes.full/10);
+ console.log("Bytes JSON sin comprimir",sizes);
  console.log("OK · 2 organizaciones, 3 sedes, 6 cuentas, 4 roles, catálogos, revisión, derivación, historial y baja.");
 }finally{await db.close()}

@@ -1,14 +1,14 @@
 "use client";
 import {lazy,Suspense,useState,useEffect,useRef} from "react";
 import {Hand,Users,MapPin,Clapperboard,Search,RefreshCw,ArrowRight} from "lucide-react";
-import {createClient} from "@/lib/supabase/client";
+import {listVersions,trainingSummary,tagVariant} from "./infrastructure/training-repository";
 import {comparison} from "./training-models";
 import {readVersion} from "./version-reader";
 import Learning from "./TrainingLearning";
 import "./training.css";
 import Distillation from "./Distillation";
 import type {OpenRequest} from "./training-requests";
-import TrainingNeural from "./TrainingNeural";
+const TrainingNeural=lazy(()=>import("./TrainingNeural"));
 
 type Row={gloss:string;region:string;participant:string;split:string;sha256:string;variant:string|null};
 type Data={version:number;synthetic:boolean;samples:Row[]};
@@ -83,7 +83,7 @@ function LabelEditor({row,version,refresh}:{row:Row;version:number;refresh:()=>v
  async function save(){
   msg("Guardando…");
   try{
-   const {error}=await createClient().rpc("studio_tag_variant",{p_version:version,p_sha:row.sha256,p_previous:row.variant,p_variant:label.trim()});
+   const {error}=await tagVariant(version,row.sha256,row.variant,label);
    if(error)throw error;
    refresh();
   }catch{msg("No se guardó. Actualiza y vuelve a comprobar la toma.")}
@@ -161,18 +161,13 @@ export default function Training({open}:{open?:OpenRequest}){
   let live=true;
   async function read(){
    warn(false);none(false);set(undefined);
-   const db=createClient();
-   const v=await db.from("studio_versions").select("version").is("withdrawn_at",null).order("version",{ascending:false});
+   const ids=await listVersions();
    if(!live)return;
-   if(v.error)throw v.error;
-   const ids=v.data.map((o:{version:number})=>Number(o.version));
    list(ids);
    if(!ids.length){none(true);return}
    const current=ids.includes(version)?version:ids[0];
-   const {data:d,error}=await db.rpc("studio_training_summary",{p_version:current});
-   if(!live)return;
-   if(error||!d||!Array.isArray(d.samples)||!d.samples.length)throw Error();
-   set(d as Data);
+   const d=await trainingSummary(current);
+   if(live)set(d as Data);
   }
   read().catch(()=>{if(live)warn(true)});
   return ()=>{live=false};
@@ -208,7 +203,7 @@ export default function Training({open}:{open?:OpenRequest}){
   </div>
   {!rows.length?<section><h2>Sin coincidencias</h2><button onClick={()=>{find("");filter("all")}}>Limpiar filtros</button></section>:
   bank?<Suspense fallback={<p role="status">Abriendo el banco…</p>}><Bank key={data.version} data={data}/></Suspense>:
-  benchmark?<Distillation key={data.version} data={data}/>:neural?<TrainingNeural open={open} key={data.version} data={data} goal={goal} pilotOnly={pilotOnly} requirePilot={requirePilot}/>:learning?<Learning open={open} key={data.version} data={data} versions={versions} goal={goal} onGoal={target}/>:model?<Models data={data}/>:section==="Cobertura"?<Coverage rows={rows} goal={goal} setGoal={target}/>:
+  benchmark?<Distillation key={data.version} data={data}/>:neural?<Suspense fallback={<p role="status">Cargando entrenamiento…</p>}><TrainingNeural open={open} key={data.version+"-"+data.synthetic} data={data} goal={goal} pilotOnly={pilotOnly} requirePilot={requirePilot}/></Suspense>:learning?<Learning open={open} key={data.version} data={data} versions={versions} goal={goal} onGoal={target}/>:model?<Models data={data}/>:section==="Cobertura"?<Coverage rows={rows} goal={goal} setGoal={target}/>:
   section==="Participantes"?<Signers rows={rows}/>:<Variants rows={rows} version={data.version} refresh={refresh}/>}
  </div>;
 }

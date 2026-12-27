@@ -32,8 +32,35 @@ Desde `apps/web`, ejecutar `node qa/enterprise-domain.mjs` y `node qa/enterprise
 
 Al cambiar los casos se reconstruye el índice. Al escribir se reutilizan los textos y fechas normalizados. La agregación recorre las coincidencias una sola vez. Las vistas siguen limitadas a 500 casos. Con mayor volumen hará falta separar conteos remotos, paginación y consulta de catálogos para que una actualización no reconstruya todo el conjunto.
 
-## Qué queda por hacer
+<a id="modulos"></a>
+## Cámara, laboratorio y lecturas empresariales
 
-- Dividir el proveedor de sesión y las consultas por ámbito solo cuando haya mediciones de recargas y perfiles de React. Evitar duplicar la misma consulta entre tarjetas.
-- Extender las mismas convenciones a los componentes más grandes de Laboratorio y al panel de cámara en cambios separados. Probar con dispositivos y personas usuarias de LSB.
-- Validar la compilación completa de Next, los estilos finales con Tailwind, la PWA instalada y sesiones de Supabase QA. El ensayo aislado usa componentes reales con adaptadores locales.
+![Controles, tareas y consultas](figures/AE-modulos.svg)
+
+| Capacidad | Punto de entrada | Decisión de diseño |
+| --- | --- | --- |
+| Atención | `CameraPanel` y `CameraSettings` | La vista muestra los controles y conserva la alternativa escrita. `useCameraPreview` conecta el elemento de vídeo, descarta respuestas tardías de reproducción y devuelve el foco al detener. El servicio de cámara mantiene la propiedad de las pistas. |
+| Reconocimiento | `useSignCapture` | Coordina la detección, el progreso y el estado de captura. `prepareClassifier` libera una sola vez la instancia aunque termine de inicializarse después de cancelar. Cambiar de caso corta la captura. |
+| Red neuronal | `TrainingNeural` y `TrainingPlan` | React carga la vista al abrir la pestaña. `useTrainingJobs` evita el doble envío local, controla el historial y descarta lecturas obsoletas. El bloqueo de una pestaña por sí solo no coordina operadores distintos. |
+| Datos de entrenamiento | `training-repository.ts` y `neural-files.ts` | Consulta historial y revisiones base en paralelo. Conserva las validaciones de comparación y la verificación SHA-256 de la descarga ONNX. Los paneles de cobertura, prioridades, memoria y comparación se pueden probar de forma independiente. |
+| Empresa | `workspace-repository.ts` | La ruta elige el contenido del resumen. El proveedor espera el ámbito correcto antes de abrir el siguiente módulo. La base comprueba la identidad y el rol en todas las lecturas. |
+
+### Qué viaja al abrir cada pantalla
+
+En PostgreSQL aislado con PGlite, seis identidades simuladas, dos organizaciones y tres sucursales, se crearon y cerraron 500 casos mediante el ciclo normal. Se midió con `Buffer.byteLength(JSON.stringify(snapshot))` el resultado de la misma cuenta administradora. El tamaño exacto depende del catálogo, los identificadores y las fechas.
+
+| Ruta | Alcance | Contenido | Bytes sin comprimir en el ensayo |
+| --- | --- | --- | ---: |
+| Informes y paneles institucionales | `full` | Instantánea por rol, hasta 500 casos, 200 solicitudes y 100 eventos | 161 801 |
+| Atención | `desk` | Organización, configuración, sede asignada, contador, trámites y frases | 709 |
+| Historial y Laboratorio | `shell` | Organización, configuración, sede y contador | 599 |
+
+Las lecturas ligeras conservan el contrato de las listas con arreglos vacíos. El contador usa el mismo alcance y tope de 200 solicitudes abiertas que el menú completo. Historial y Laboratorio siguen haciendo sus propias consultas. Los bytes excluyen esas llamadas, cabeceras y compresión. El ensayo no mide latencia, memoria de React ni consumo de inferencia. Una versión anterior de la función que ignore el alcance seguirá devolviendo el resumen completo.
+
+### Despliegue y tareas pendientes
+
+La migración institucional de esta rama está pendiente de validación remota. Si ya existiera aplicada en otro entorno, preparar una migración posterior de la función antes de promover el cambio. Evitar repetir el alta de tablas.
+
+- Perfilar el renderizado de `useSignCapture` con vídeo y ONNX reales antes de rediseñar las suscripciones. Contrastar equipos modestos, modo sin conexión y una PWA instalada.
+- Validar la compilación de Next, la carga diferida y los estilos finales con Tailwind. Verificar sesiones reales y latencia de Supabase QA. Repetir con usuarios de LSB y personal de ventanilla.
+- Sustituir el resumen de informes por paginación y agregados del servidor si una oficina supera los 500 casos. Mantener el alcance por rol.

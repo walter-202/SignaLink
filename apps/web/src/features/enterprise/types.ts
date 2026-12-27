@@ -23,6 +23,7 @@ export type ServiceRequest = {
   branchId: string; status: "open" | "resolved"; createdAt: string;
 };
 export type Snapshot = {
+  openRequestCount?: number | null;
   userId: string; role: Role; branchId: string | null; revision: number;
   organization: {id:string; name:string; kind:"public"|"private"; settings:Settings};
   branches: Branch[]; members: Member[]; catalog: Catalog; cases: CaseSummary[];

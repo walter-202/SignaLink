@@ -232,9 +232,10 @@ try{
    await objective.selectOption("experiment");
    await page.getByLabel("Épocas").fill("20");
   }
-  await queue.click();
+  await queue.evaluate(button=>{ button.click(); button.click() });
   const cancel=btn("Cancelar trabajo");
   await cancel.waitFor();
+  assert.equal(await page.evaluate(()=>window.jobs.length),1);
   assert.ok(await queue.isDisabled());
   await cancel.click();
   await page.getByText("Revisión 1 · Cancelado").waitFor({state:"attached"});

@@ -83,7 +83,7 @@ export function WorkspaceNavigation({
 }) {
   const { data, userId, ready, unavailable } = useEnterprise();
   const pathname = usePathname();
-  const count = data?.requests.filter((r) => r.status === "open").length ?? 0;
+  const count = data?.openRequestCount ?? data?.requests.filter((r) => r.status === "open").length ?? 0;
   function visible({ href }: { href: string }) {
     if (href === "/inicio") return userId && ready && !unavailable;
     if (href === "/laboratorio") return showLab;

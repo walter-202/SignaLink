@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { readScope, workspaceRequest } from "./infrastructure/workspace-repository";
 import { useAttentionStore } from "@/features/attention/application/attention-store";
 import { canOpen, type Snapshot } from "./types";
 import "./enterprise.css";
@@ -67,9 +67,12 @@ function checkScope(userId: string, next: Snapshot | null) {
 
 export function EnterpriseProvider({ userId, children }: { userId: string; children: ReactNode }) {
   const path = usePathname();
+  const scope = readScope(path);
+  const [loaded, setLoaded] = useState<string>();
+  const key = userId + "/" + scope;
   const [data, setData] = useState<Snapshot | null>(null);
-  const [busy, setBusy] = useState(false),
-    [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const ready = loaded === key;
   const [notice, tell] = useState(""),
     [error, warn] = useState("");
   const [unavailable, missing] = useState(false);
@@ -86,7 +89,7 @@ export function EnterpriseProvider({ userId, children }: { userId: string; child
       warn("");
       tell("");
       try {
-        const result = await createClient().rpc("enterprise_qa", { p_action: action, p_data: payload });
+        const result = await workspaceRequest(action, payload);
         if (id !== sequence.current) return false;
         if (result.error) {
           if (reading && ["PGRST202", "42883"].includes(result.error.code)) {
@@ -128,19 +131,27 @@ export function EnterpriseProvider({ userId, children }: { userId: string; child
       } finally {
         if (id === sequence.current) {
           setBusy(false);
-          setReady(true);
+          setLoaded(key);
           saving.current = false;
         }
       }
     },
-    [userId],
+    [userId, key],
   );
   const refresh = useCallback(async () => {
-    await run("read", {});
-  }, [run]);
+    await run("read", { scope });
+  }, [run, scope]);
+  const deferred = useRef(false);
   useEffect(() => {
-    void refresh();
+    deferred.current = saving.current;
+    if (!deferred.current) void refresh();
   }, [refresh, path]);
+  useEffect(() => {
+    if (!busy && deferred.current) {
+      deferred.current = false;
+      void refresh();
+    }
+  }, [busy, refresh]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => tell(""), 4500);

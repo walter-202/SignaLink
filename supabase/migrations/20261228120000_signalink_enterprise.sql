@@ -138,6 +138,7 @@ declare
  u uuid:=auth.uid(); m signalink_enterprise.members; o signalink_enterprise.organizations;
  dest uuid; target uuid; k text; cfg jsonb; active_flag boolean; administrative boolean;
  role_name text:=p_data->>'role'; label text:=btrim(p_data->>'name'); scope_all boolean;
+ light boolean:=coalesce(p_action='read' and p_data->>'scope' in ('desk','shell'),false);
 begin
  if u is null or not exists(select from public.staff_access where user_id=u and is_active)
  then raise exception 'Personal no habilitado'; end if;
@@ -258,25 +259,34 @@ begin
  return jsonb_build_object(
  'userId',u,'role',m.role,'branchId',m.branch,'revision',o.revision,
  'organization',jsonb_build_object('id',o.id,'name',o.name,'kind',o.kind,'settings',o.settings),
- 'catalog',o.catalog,
+ 'catalog',case when light then jsonb_build_object(
+   'procedures',case when p_data->>'scope'='desk' then o.catalog->'procedures' else '[]'::jsonb end,
+   'phrases',case when p_data->>'scope'='desk' then o.catalog->'phrases' else '[]'::jsonb end,
+   'resources','[]'::jsonb,'desks','[]'::jsonb,'departments','[]'::jsonb)
+   else o.catalog end,
  'branches',coalesce((select jsonb_agg(jsonb_build_object('id',b.id,'name',b.name,'active',b.active) order by b.name)
-  from signalink_enterprise.branches b where b.org=o.id and (scope_all or b.active)),'[]'),
- 'members',coalesce((select jsonb_agg(jsonb_build_object('userId',x.uid,'name',x.name,'role',x.role,'branchId',x.branch,'active',x.active) order by x.name)
-  from signalink_enterprise.members x where x.org=o.id and (scope_all or x.uid=u or (m.role='supervisor' and x.branch=m.branch))),'[]'),
- 'cases',coalesce((select jsonb_agg(to_jsonb(t)) from (
+  from signalink_enterprise.branches b where b.org=o.id and (scope_all or b.active) and (not light or b.id=m.branch)),'[]'),
+ -- Same visibility rule and 200-row ceiling as the full navigation badge.
+ 'openRequestCount',case when light then (select count(*) from (select 1 from signalink_enterprise.requests r join public.attentions a on a.id=r.case_id and a.enterprise_org=r.org
+  where r.org=o.id and (scope_all or (m.role='supervisor' and m.branch in (r.branch,a.enterprise_branch))
+    or (a.owner_id=u and a.enterprise_branch=m.branch))
+ and r.status='open' limit 200) pending) end,
+ 'members',case when light then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object('userId',x.uid,'name',x.name,'role',x.role,'branchId',x.branch,'active',x.active) order by x.name)
+  from signalink_enterprise.members x where x.org=o.id and (scope_all or x.uid=u or (m.role='supervisor' and x.branch=m.branch))),'[]') end,
+ 'cases',case when light then '[]'::jsonb else coalesce((select jsonb_agg(to_jsonb(t)) from (
     select id,reference,procedure_type as procedure,status,started_at as "startedAt",finished_at as "finishedAt",
       enterprise_branch as "branchId",owner_id as "ownerId"
     from public.attentions where enterprise_org=o.id and
      (scope_all or (m.role='supervisor' and enterprise_branch=m.branch) or (owner_id=u and enterprise_branch=m.branch))
-    order by started_at desc,id limit 500) t),'[]'),
- 'requests',coalesce((select jsonb_agg(to_jsonb(t)) from (
+    order by started_at desc,id limit 500) t),'[]') end,
+ 'requests',case when light then '[]'::jsonb else coalesce((select jsonb_agg(to_jsonb(t)) from (
   select r.id,r.case_id as "caseId",r.kind,r.branch as "branchId",r.status,r.created_at as "createdAt"
   from signalink_enterprise.requests r join public.attentions a on a.id=r.case_id and a.enterprise_org=r.org
   where r.org=o.id and (scope_all or (m.role='supervisor' and m.branch in (r.branch,a.enterprise_branch))
     or (a.owner_id=u and a.enterprise_branch=m.branch))
-  order by r.status,r.created_at desc,r.id limit 200) t),'[]'),
- 'events',coalesce((select jsonb_agg(to_jsonb(t)) from (
-  select at,action,actor,e.target from signalink_enterprise.events e where org=o.id and scope_all order by at desc limit 100) t),'[]')
+  order by r.status,r.created_at desc,r.id limit 200) t),'[]') end,
+ 'events',case when light then '[]'::jsonb else coalesce((select jsonb_agg(to_jsonb(t)) from (
+  select at,action,actor,e.target from signalink_enterprise.events e where org=o.id and scope_all order by at desc limit 100) t),'[]') end
  );
 end $$;
 revoke all on function signalink_enterprise.run(text,jsonb) from public,anon,authenticated;

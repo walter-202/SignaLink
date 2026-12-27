@@ -79,6 +79,24 @@ try{
   page.on("pageerror",e=>{errors.push(e.message);console.log(e.message.slice(0,130))});
   await page.route("**/*",r=>r.request().url()==="http://localhost/atender"?
     r.fulfill({contentType:"text/html",body:'<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>main{padding:clamp(10px,2vw,28px)}button{cursor:pointer;font-family:inherit}</style><main id="root"></main></html>'}):r.abort());
+  if(process.env.CAMERA_QA)await page.addInitScript(()=>{
+   let denied=true;
+   Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>{
+    if(denied){denied=false;throw new DOMException("QA","NotAllowedError")}
+    const canvas=document.createElement("canvas");
+    canvas.width=640;canvas.height=480;
+    const ctx=canvas.getContext("2d");
+    const stream=window.cameraFixture=canvas.captureStream(5);
+    const draw=()=>{
+     if(!stream.active)return;
+     ["#084c61","#167d8d","#539f9d","#b1d9ca","#f5db94"].forEach((color,i)=>{
+      ctx.fillStyle=color;ctx.fillRect(i*128,0,128,480)
+     });
+     setTimeout(draw,200);
+    };
+    draw();return stream;
+   }}});
+  });
   await page.goto("http://localhost/atender");
   await page.addStyleTag({content:css});
   await page.addScriptTag({content:b.outputFiles.find(f=>f.path.endsWith(".js")).text});
@@ -91,6 +109,36 @@ try{
   };
   await click("Iniciar atención");
   await button("Guiar solicitud de turno").waitFor();
+  if(process.env.CAMERA_QA){
+   const shotCamera=async name=>{
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    if(process.env.SIGNALINK_CAPTURE)await page.screenshot({path:"camera-"+name+"-"+width+".png",animations:"disabled"});
+   };
+   await click("Ajustes de captura");
+   const settings=page.getByRole("dialog");
+   await settings.waitFor();
+   assert.ok(await settings.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   const check=settings.getByRole("checkbox");
+   if(await check.isChecked()) await check.uncheck();
+   await shotCamera("settings");
+   await settings.getByText("Opciones avanzadas y licencia").click();
+   await settings.getByLabel("Motor de detección").waitFor();
+   await settings.getByText("Opciones avanzadas y licencia").click();
+   await page.keyboard.press("Escape");
+   await click("Activar cámara");
+   await button("Reintentar").waitFor();
+   await shotCamera("denied");
+   await click("Reintentar");
+   await page.waitForFunction(()=>document.querySelector("#camera-area video")?.readyState>=2);
+   assert.ok(await button("Detener cámara").evaluate(el=>el===document.activeElement));
+   assert.ok(await button("Iniciar reconocimiento continuo").isDisabled());
+   await shotCamera("stream");
+   await click("Detener cámara");
+   await button("Activar cámara").waitFor();
+   assert.ok(await button("Activar cámara").evaluate(el=>el===document.activeElement));
+   assert.equal(await page.evaluate(()=>window.cameraFixture.active),false);
+   console.log(width,"OK · ajustes, denegación, reintento, vídeo sintético, foco y detención");
+  }
   await click("Elegir canal");
   const panel = page.getByRole("dialog");
   await panel.waitFor();

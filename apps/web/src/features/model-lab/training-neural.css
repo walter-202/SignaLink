@@ -1,92 +1,415 @@
-.slab .tr .nn{color:#163450;overflow-wrap:anywhere}
-.slab .nn small{display:block;color:#076766;font-weight:700;margin-bottom:6px;font-size:12px}
-.slab .nn p,.slab .nn [role=status],.slab .nn .nn-history span{font-size:14px;color:#415d72;line-height:1.5}
-.slab .nn .nn-sim{padding:11px 14px;background:#edf5fc;color:#274d76;border-radius:9px}
-.slab .nn [role=alert]{color:#9b3617}
-.slab .nn .nn-form,.slab .nn .nn-export,.slab .nn label{display:flex;gap:10px;align-items:center}
-.slab .nn .nn-base{margin-right:auto}
-.slab .nn .nn-base select{max-width:100%;min-width:0}
-.slab .nn label{color:#163450;font-size:13px;font-weight:600;min-width:0;margin:0}
-.slab .nn .nn-form{padding:10px 0 16px;flex-wrap:wrap}
-.slab .nn .nn-form label{flex-shrink:0;max-width:100%}
-.slab .nn .nn-memory{background:#edf5fc;border-radius:12px;padding:14px 16px;margin:16px 0}
-.slab .nn .nn-memory p{margin:4px 0}
-.slab .nn .nn-memory meter{display:block;width:100%;height:16px;margin:7px 0}
-.slab .nn .nn-grid.nn-resources div{color:#14314a;background:#f0f5fa}
-.slab .nn .nn-grid.nn-resources dd{font-size:17px;color:#14314a}
-.slab .nn .nn-form input{width:72px;margin:0}
-.slab .nn .nn-form button{flex:none}
-.slab .nn .nn-history{margin:12px 0;border-top:1px solid #dce7eb;padding-top:20px}
-.slab .nn .nn-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
-.slab .nn .nn-grid div{background:#eaf6f4;color:#195557;border-radius:12px;padding:15px}
-.slab .nn .nn-grid dt{font-size:13px;line-height:1.3}
-.slab .nn .nn-grid dd{margin:6px 0 0;font-size:23px;font-weight:700;font-variant-numeric:tabular-nums;color:#085757}
-.slab .nn button:disabled{opacity:.63;cursor:not-allowed}
-.slab .nn .nn-export{flex-wrap:wrap}
-.slab .nn details{margin-top:12px}
-.slab .nn code{display:block;margin:10px 0;word-break:break-all}
-@media(max-width:800px){
- .slab .tr .tr-tabs button:last-child:nth-child(even){grid-column:auto}
- .slab .nn .nn-form{display:grid;grid-template-columns:auto auto}
- .slab .nn .nn-base,.slab .nn .nn-sampling,.slab .nn .nn-quota{grid-column:1/-1;flex-wrap:wrap}
- .slab .nn .nn-form input{width:60px}
- .slab .nn .nn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- .slab .nn .nn-grid div{padding:11px}
- .slab .nn .nn-grid dd{font-size:19px}
- .slab .nn .nn-grid dt{font-size:12px}
- .slab .nn .nn-export button{width:100%}
- .slab .nn .nn-history label{flex-wrap:wrap}
- .slab .nn .nn-history select{max-width:100%}
+.slab .tr .nn {
+  color: #163450;
+  overflow-wrap: anywhere;
 }
-@media(max-width:370px){.slab .nn .nn-form{display:flex;flex-direction:column;align-items:stretch}}
-
-.slab .nn .nn-curve{margin:16px 0;border:1px solid #dce7eb;border-radius:10px;padding:14px 16px}
-.slab .nn .nn-curve figcaption,.slab .nn .nn-curve div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-weight:600;font-size:13px}
-.slab .nn .nn-curve svg{display:block;width:100%;height:104px;margin:8px 0}
-.slab .nn .nn-curve div{font-size:12px;color:#006c70;justify-content:flex-start;gap:8px 18px}
-.slab .nn .nn-curve div span:before{content:"";display:inline-block;width:18px;vertical-align:middle;margin-right:6px;border-top:3px solid currentColor}
-.slab .nn .nn-curve div span+span{color:#5a50af}
-.slab .nn .nn-curve div span+span:before{border-top-style:dashed}
-
-.slab .nn .nn-compare{padding:16px;border:1px solid #cfdee6;border-radius:12px;margin:16px 0 20px}
-.slab .nn h3{font-size:17px;font-weight:700;margin:0 0 8px}
-.slab .nn .nn-compare p{margin:8px 0 14px}
-.slab .nn .nn-flag,.slab .nn .nn-clear{padding:10px 12px;border-radius:8px}
-.slab .nn .nn-flag,.slab .nn .nn-drop{background:#fff0e6;color:#953311}
-.slab .nn .nn-clear{background:#eaf6f4;color:#165955}
-.slab .nn .nn-compare table{border-collapse:collapse;text-align:right;table-layout:fixed;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
-.slab .nn .nn-compare th,.slab .nn .nn-compare td{padding:9px 8px;border-bottom:1px solid #dce7eb;text-align:right;overflow-wrap:anywhere}
-.slab .nn .nn-compare th:first-child,.slab .nn .nn-compare caption{text-align:left}
-.slab .nn .nn-compare caption,.slab .nn .nn-compare th[scope=rowgroup]{font-weight:700;padding:18px 8px 9px}
-.slab .nn .nn-compare thead{background:#edf5fc}
-@media(max-width:520px){
- .slab .nn .nn-compare{padding:12px 8px}
- .slab .nn .nn-compare table{font-size:12px}
- .slab .nn .nn-compare th,.slab .nn .nn-compare td{padding:9px 3px}
+.slab .nn small {
+  display: block;
+  color: #076766;
+  font-weight: 700;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.slab .nn p,
+.slab .nn [role="status"],
+.slab .nn .nn-history span {
+  font-size: 14px;
+  color: #415d72;
+  line-height: 1.5;
+}
+.slab .nn .nn-sim {
+  padding: 11px 14px;
+  background: #edf5fc;
+  color: #274d76;
+  border-radius: 9px;
+}
+.slab .nn [role="alert"] {
+  color: #9b3617;
+}
+.slab .nn .nn-form,
+.slab .nn .nn-export,
+.slab .nn label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.slab .nn .nn-base {
+  margin-right: auto;
+}
+.slab .nn .nn-base select {
+  max-width: 100%;
+  min-width: 0;
+}
+.slab .nn label {
+  color: #163450;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+  margin: 0;
+}
+.slab .nn .nn-form {
+  padding: 10px 0 16px;
+  flex-wrap: wrap;
+}
+.slab .nn .nn-form label {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+.slab .nn .nn-memory {
+  background: #edf5fc;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 16px 0;
+}
+.slab .nn .nn-memory p {
+  margin: 4px 0;
+}
+.slab .nn .nn-memory meter {
+  display: block;
+  width: 100%;
+  height: 16px;
+  margin: 7px 0;
+}
+.slab .nn .nn-grid.nn-resources div {
+  color: #14314a;
+  background: #f0f5fa;
+}
+.slab .nn .nn-grid.nn-resources dd {
+  font-size: 17px;
+  color: #14314a;
+}
+.slab .nn .nn-form input {
+  width: 72px;
+  margin: 0;
+}
+.slab .nn .nn-form button {
+  flex: none;
+}
+.slab .nn .nn-history {
+  margin: 12px 0;
+  border-top: 1px solid #dce7eb;
+  padding-top: 20px;
+}
+.slab .nn .nn-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.slab .nn .nn-grid div {
+  background: #eaf6f4;
+  color: #195557;
+  border-radius: 12px;
+  padding: 15px;
+}
+.slab .nn .nn-grid dt {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.slab .nn .nn-grid dd {
+  margin: 6px 0 0;
+  font-size: 23px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #085757;
+}
+.slab .nn button:disabled {
+  opacity: 0.63;
+  cursor: not-allowed;
+}
+.slab .nn .nn-export {
+  flex-wrap: wrap;
+}
+.slab .nn details {
+  margin-top: 12px;
+}
+.slab .nn code {
+  display: block;
+  margin: 10px 0;
+  word-break: break-all;
+}
+@media (max-width: 800px) {
+  .slab .tr .tr-tabs button:last-child:nth-child(even) {
+    grid-column: auto;
+  }
+  .slab .nn .nn-form {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .slab .nn .nn-base,
+  .slab .nn .nn-sampling,
+  .slab .nn .nn-quota {
+    grid-column: 1/-1;
+    flex-wrap: wrap;
+  }
+  .slab .nn .nn-form input {
+    width: 60px;
+  }
+  .slab .nn .nn-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .slab .nn .nn-grid div {
+    padding: 11px;
+  }
+  .slab .nn .nn-grid dd {
+    font-size: 19px;
+  }
+  .slab .nn .nn-grid dt {
+    font-size: 12px;
+  }
+  .slab .nn .nn-export button {
+    width: 100%;
+  }
+  .slab .nn .nn-history label {
+    flex-wrap: wrap;
+  }
+  .slab .nn .nn-history select {
+    max-width: 100%;
+  }
+}
+@media (max-width: 370px) {
+  .slab .nn .nn-form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
-.slab .nn .nn-plan{margin:16px 0;padding:16px;border:1px solid #c7dce0;border-radius:12px}
-.slab .nn .nn-plan .tr-line{flex-wrap:wrap;gap:8px}
-.slab .nn .nn-plan h3{margin:0}
-.slab .nn .nn-next{background:#eaf6f4;color:#165955;padding:10px 12px;border-radius:8px}
-.slab .nn .nn-plan ol,.slab .nn .nn-memory ul{margin:0;padding:0;list-style:none}
-.slab .nn .nn-plan li{display:grid;grid-template-columns:1.6fr 1.2fr 1fr 1fr;align-items:center;gap:8px 18px;border-bottom:1px solid #dce7eb;padding:11px 4px;font-size:14px}
-.slab .nn .nn-sign span{display:block;color:#415d72;font-size:13px;margin-top:4px}
-.slab .nn .nn-score{display:flex;align-items:center;gap:8px;color:#076766}
-.slab .nn .nn-score strong{flex:0 0 4em;white-space:nowrap}
-.slab .nn .nn-score meter{flex:1;min-width:0;height:16px}
-.slab .nn .nn-plan summary{font-weight:600;font-size:14px;cursor:pointer}
-.slab .nn .nn-memory ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px;margin-top:10px;font-size:14px}
-.slab .nn .nn-memory li{display:flex;justify-content:space-between;padding:8px 12px;background:white;gap:8px;border-radius:8px}
-.slab .nn .nn-memory li span{flex:none}
-@media(max-width:680px){
- .slab .nn .nn-plan{padding:12px}
- .slab .nn .nn-plan li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);font-size:13px;gap:6px}
- .slab .nn .nn-plan button{width:100%}
+.slab .nn .nn-curve {
+  margin: 16px 0;
+  border: 1px solid #dce7eb;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.slab .nn .nn-curve figcaption,
+.slab .nn .nn-curve div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: 13px;
+}
+.slab .nn .nn-curve svg {
+  display: block;
+  width: 100%;
+  height: 104px;
+  margin: 8px 0;
+}
+.slab .nn .nn-curve div {
+  font-size: 12px;
+  color: #006c70;
+  justify-content: flex-start;
+  gap: 8px 18px;
+}
+.slab .nn .nn-curve div span:before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  vertical-align: middle;
+  margin-right: 6px;
+  border-top: 3px solid currentColor;
+}
+.slab .nn .nn-curve div span + span {
+  color: #5a50af;
+}
+.slab .nn .nn-curve div span + span:before {
+  border-top-style: dashed;
 }
 
-.slab .nn .nn-memory label{flex-wrap:wrap;margin:10px 0}
-.slab .nn .nn-memory select{max-width:100%;min-width:0;min-height:42px}
-.slab .nn .pilot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:8px;margin:12px 0}
-.slab .nn .pilot-grid>div{border-radius:10px;background:white;padding:12px;font-size:14px;line-height:1.5}
-.slab .nn .pilot-grid span{color:#8a4114;font-weight:600}
+.slab .nn .nn-compare {
+  padding: 16px;
+  border: 1px solid #cfdee6;
+  border-radius: 12px;
+  margin: 16px 0 20px;
+}
+.slab .nn h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+.slab .nn .nn-compare p {
+  margin: 8px 0 14px;
+}
+.slab .nn .nn-flag,
+.slab .nn .nn-clear {
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.slab .nn .nn-flag,
+.slab .nn .nn-drop {
+  background: #fff0e6;
+  color: #953311;
+}
+.slab .nn .nn-clear {
+  background: #eaf6f4;
+  color: #165955;
+}
+.slab .nn .nn-compare table {
+  border-collapse: collapse;
+  text-align: right;
+  table-layout: fixed;
+  width: 100%;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.slab .nn .nn-compare th,
+.slab .nn .nn-compare td {
+  padding: 9px 8px;
+  border-bottom: 1px solid #dce7eb;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.slab .nn .nn-compare th:first-child,
+.slab .nn .nn-compare caption {
+  text-align: left;
+}
+.slab .nn .nn-compare caption,
+.slab .nn .nn-compare th[scope="rowgroup"] {
+  font-weight: 700;
+  padding: 18px 8px 9px;
+}
+.slab .nn .nn-compare thead {
+  background: #edf5fc;
+}
+@media (max-width: 520px) {
+  .slab .nn .nn-compare {
+    padding: 12px 8px;
+  }
+  .slab .nn .nn-compare table {
+    font-size: 12px;
+  }
+  .slab .nn .nn-compare th,
+  .slab .nn .nn-compare td {
+    padding: 9px 3px;
+  }
+}
+
+.slab .nn .nn-plan {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #c7dce0;
+  border-radius: 12px;
+}
+.slab .nn .nn-plan .tr-line {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.slab .nn .nn-plan h3 {
+  margin: 0;
+}
+.slab .nn .nn-next {
+  background: #eaf6f4;
+  color: #165955;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.slab .nn .nn-plan ol,
+.slab .nn .nn-memory ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.slab .nn .nn-plan li {
+  display: grid;
+  grid-template-columns: 1.6fr 1.2fr 1fr 1fr;
+  align-items: center;
+  gap: 8px 18px;
+  border-bottom: 1px solid #dce7eb;
+  padding: 11px 4px;
+  font-size: 14px;
+}
+.slab .nn .nn-sign span {
+  display: block;
+  color: #415d72;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.slab .nn .nn-score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #076766;
+}
+.slab .nn .nn-score strong {
+  flex: 0 0 4em;
+  white-space: nowrap;
+}
+.slab .nn .nn-score meter {
+  flex: 1;
+  min-width: 0;
+  height: 16px;
+}
+.slab .nn .nn-plan summary {
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.slab .nn .nn-memory ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.slab .nn .nn-memory li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: white;
+  gap: 8px;
+  border-radius: 8px;
+}
+.slab .nn .nn-memory li span {
+  flex: none;
+}
+@media (max-width: 680px) {
+  .slab .nn .nn-plan {
+    padding: 12px;
+  }
+  .slab .nn .nn-plan li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    font-size: 13px;
+    gap: 6px;
+  }
+  .slab .nn .nn-plan button {
+    width: 100%;
+  }
+}
+
+.slab .nn .nn-memory label {
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.slab .nn .nn-memory select {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 42px;
+}
+.slab .nn .pilot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.slab .nn .pilot-grid > div {
+  border-radius: 10px;
+  background: white;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.slab .nn .pilot-grid span {
+  color: #8a4114;
+  font-weight: 600;
+}
+
+.nn .nn-plan-status {
+  background: var(--brand-soft, #e5f5f5);
+  border-left: 3px solid var(--brand, #006b70);
+  padding: 10px 14px;
+  border-radius: 6px;
+  color: #164849;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

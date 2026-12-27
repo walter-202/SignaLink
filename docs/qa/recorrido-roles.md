@@ -344,3 +344,17 @@ Abrir `SignaLink-Mapa-E2E.html` sin conexión. Verificar las ocho rutas, los dos
 | Media · cobertura | Un buen resultado agregado puede ocultar una pérdida básica, una variante sin representar o un teléfono lento. | Revisar cada glosa y región, conservar una vía de respuesta escrita y obtener mediciones reales antes de extender la distribución. |
 
 **Criterio para detener la salida**. Una pérdida de consentimiento, un dato de otra cuenta, un guardado duplicado, una propuesta que se confirma sin revisión, la pérdida de una glosa básica o un flujo sin alternativa accesible bloquean el paso a uso real. Registrar el caso, conservar evidencia sin datos personales, corregir y repetir el recorrido completo con el rol afectado.
+
+## Regresión de cámara, entrenamiento y consulta institucional
+
+Desde `apps/web`, en el entorno QA local con Chromium identificado por `CHROMIUM`, ejecuta las comprobaciones siguientes.
+
+| Guion | Acción y resultado verificable |
+| --- | --- |
+| `node qa/camera-lifecycle.mjs` | Cancelar antes y durante la inicialización, provocar un error y finalizar normalmente. Una liberación por instancia y ninguna notificación de éxito tardía. |
+| `CAMERA_QA=1 SIGNALINK_CAPTURE=1 node qa/turn-guide.mjs` | Abrir opciones avanzadas, denegar el primer permiso, reintentar con un flujo sintético y apagar. Verificar foco, fin de pistas y alternativa escrita a 1440 y 390 px. |
+| `SIGNALINK_CAPTURE=1 node qa/neural-panel.mjs` | Enviar dos clics en la misma acción, comprobar un trabajo, cancelar y completar otro simulado. Bloquear bytes alterados, descargar los válidos y revisar memoria y regresiones. |
+| `node qa/enterprise-db.mjs` | Contrastar tres alcances con seis identidades y comprobar que los contadores coinciden. Medir los bytes al cerrar 500 casos en PostgreSQL temporal. |
+| `SIGNALINK_EVIDENCE_DIR=./evidencias node qa/enterprise-flow.mjs` | De alta a auditoría en ambos tamaños. Conservar las capturas y el índice de pasos fuera del repositorio. |
+
+Los adaptadores simulan sesiones y transporte. No se usan datos de clientes, cámara física, entrenamiento remoto ni credenciales de producción.

@@ -519,3 +519,13 @@ triplet(-29,'AD-interfaz','Interfaz institucional por funciones',
  ('C   /   ADMINISTRACIÓN   ·   UNA EDICIÓN A LA VEZ',[
  ('Catálogo','Buscar, filtrar|y abrir el registro',1),('useCatalogEditor','Validar y confirmar|los cambios',2),('enterprise_qa','Rol y revisión|en PostgreSQL',0),('Respuesta','Confirmar o informar|del conflicto',3)])],
  'La medición local excluye la red y el renderizado. Validar el despliegue antes del piloto.')
+
+triplet(-30,'AE-modulos','Cámara, entrenamiento y lecturas por pantalla',
+ 'Cada módulo separa la interacción, el estado y los recursos que debe liberar o verificar.',[
+ ('A   /   ATENCIÓN   ·   LA CÁMARA REQUIERE PERMISO',[
+ ('CameraPanel','Activar o escribir|Ajustar el nivel',0),('useCameraPreview','Reproducir vídeo|Confirmar el flujo',1),('useSignCapture','Manos y postura|Clasificador local',3),('Propuesta','Revisar el texto|Detener y liberar',0)]),
+ ('B   /   LABORATORIO   ·   LA PESTAÑA CARGA LA VISTA BAJO DEMANDA',[
+ ('TrainingPlan','Base, memoria|y épocas',0),('useTrainingJobs','Validar y enviar|Evitar doble clic',1),('Repositorio','Historial y bases|en paralelo',2),('Resultados','Revisar métricas|Verificar el ONNX',3)]),
+ ('C   /   INSTITUCIÓN   ·   EL ROL SIEMPRE SE COMPRUEBA EN POSTGRESQL',[
+ ('Ruta','Seleccionar alcance|de la lectura',1),('enterprise_qa','Sesión, rol|y sucursal',2),('Respuesta','Catálogo de atención|o solo contexto',0),('Menú','Pendientes del rol|sin conversaciones',3)])],
+ 'Los informes usan la consulta completa. La cámara y el entrenamiento no se activan por abrir el menú.')

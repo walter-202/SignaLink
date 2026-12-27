@@ -314,3 +314,9 @@ Necesitas permiso de revisión y conexión. Abre **Laboratorio → Entrenamiento
 | Comprobar qué ocurrió | Abre **Historial central → Descargar historial**. Ante un corte de red, vuelve a abrir el banco antes de repetir un cambio. Si el registro no está disponible puedes comparar, pero debes esperar para promover. |
 
 ![Del registro central a la prueba de un equipo](architecture/figures/X-distribucion.svg)
+
+## Ajustar la cámara y revisar un entrenamiento
+
+**Personal de ventanilla.** En Atención, acuerda el canal y pide permiso antes de activar la cámara. En **Ajustes de captura**, verifica el nivel, las etiquetas pendientes y **Detectar manos y postura**. En **Opciones avanzadas y licencia** aparecen el motor y el origen del modelo. Si se deniega el permiso, puedes escribir o habilitarlo en el navegador y pulsar **Reintentar**. Para terminar el vídeo, usa **Detener cámara**. Parar el reconocimiento por sí solo conserva la vista previa.
+
+**Personal autorizado del laboratorio.** En **Panel de entrenamiento → Red neuronal**, comprueba la versión del dataset, el objetivo y las señas incompletas. Elige los pesos iniciales y las épocas. Con una base compatible también puedes elegir memoria y cupo por seña. Lee el resumen antes de pulsar **Poner en cola**. Usa **Actualizar trabajos** y elige la revisión en **Historial**. Si el archivo no supera la verificación, actualiza y avisa al responsable antes de usarlo. Descargar una revisión no cambia el modelo de Atención.
