@@ -9,7 +9,7 @@ const sections = ["Comunicación básica", "Trámites", "Respuestas con contexto
 const queue = library.cases
   .filter(item => classifyContext(item.text, item.topic as Topic).action === "clarify")
   .sort((a,b) => a.level-b.level || b.count-a.count);
-const key = library.version + "-" + report.model;
+const key = "signalink.clarifications." + library.version + "-" + report.model;
 type Decisions = Record<string,string>;
 function restore(): Decisions {
   try {

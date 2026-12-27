@@ -15,7 +15,7 @@ En **Laboratorio → Entrenamiento → Banco LSB**, fija o abre el [banco de eva
 
 La [política lsb-qa/v1](../../apps/web/src/features/model-lab/training-registry.ts) aplica los siguientes criterios en conjunto.
 
-- La revisión debe ser posterior y tener pesos distintos. Si ya hay una referencia local, debe ser la base de la comparación. La candidata conserva todas las salidas previas y añade al menos una.
+- La revisión debe ser posterior y tener pesos distintos. Si ya hay una referencia central, debe ser la base de la comparación. La candidata conserva todas las salidas previas y añade al menos una.
 - El banco y la candidata cubren las 42 glosas básicas. Una sola toma antes correcta que ahora falla bloquea la promoción en cualquier nivel. El número de aciertos debe subir y la media por glosa debe mantenerse o mejorar.
 - Cada glosa de la candidata necesita al menos tres participantes y un 80 % de aciertos. Con tres tomas por glosa tienen que acertarse las tres. Es un umbral inicial para el laboratorio. Antes de pasar a uso real hace falta evaluar la diversidad de participantes, las variantes regionales y la calidad lingüística con la comunidad sorda.
 - Se requieren al menos 30 inferencias, una por toma, un percentil 95 de hasta 33 ms y una memoria medible de hasta 64 MiB. Una lectura incompleta impide promover. Los dos presupuestos son provisionales.
@@ -29,9 +29,28 @@ La [instrumentación WASM](../../apps/web/public/evaluation-runtime-v1.mjs) cons
 ### Promover y volver atrás
 
 1. Guarda la comparación y comprueba las pérdidas por participante, departamento y nivel. En **Promover en QA** confirma el cambio. El panel verifica otra vez la cuenta, la huella del banco, la procedencia y los pesos. Solo sirve la comparación en memoria.
-2. La referencia y los eventos quedan en IndexedDB por cuenta, banco y condición sintética o real. Si otra pestaña se adelanta, vuelve a abrir el banco. La escritura es atómica dentro del navegador. Las consultas remotas son lecturas separadas. Si falla el almacenamiento local, aún se puede comparar.
-3. Usa **Volver a** y confirma la reversión. Se comprueba que el destino anterior sigue disponible y autorizado. Si cambió o se retiró se conserva el estado. Se puede volver aunque la referencia actual haya sido retirada.
-4. En **Historial local** descarga el JSON con las revisiones, huellas y evidencia de promoción. Borrar el almacenamiento del sitio elimina el historial local. No se sincroniza entre dispositivos ni funciona como registro de auditoría centralizado.
+2. La [función de Supabase](../../supabase/migrations/20261227190537_signalink_training_registry.sql) comprueba la identidad de la sesión, la membresía con permiso de revisión, la actividad del personal, la cohorte y la versión vigente. La tabla tiene RLS y carece de permisos de acceso directo para clientes. Solo se devuelve el historial de la propia cuenta y versión. El primer cambio fija la huella. Si cambia el contenido del banco, crea una versión nueva.
+3. La función bloquea la fila de membresía y comprueba el número esperado de eventos. Si otra pestaña o equipo se adelanta, pulsa **Actualizar banco**. Si falla la red tras confirmar, comprueba primero el historial. No se encolan escrituras sin conexión. El navegador conserva para descarga los eventos locales anteriores sin importarlos al servidor.
+4. **Volver a** verifica el destino y pausa las pruebas nuevas. **Historial central** permite descargar los cambios, etapas, huellas y mediciones. El historial está asociado a la vida del dataset, con eliminación en cascada al borrar la versión. No sustituye a un registro externo inmutable.
+
+<a id="distribucion"></a>
+## Distribución progresiva en los dispositivos de QA
+
+![Comprobaciones por cuenta, navegador, nivel y perfil](figures/X-distribucion.svg)
+
+Una promoción empieza en el 10 %. La ampliación manual sigue al 50 % y luego al 100 %. Pausar fija 0 %. Reanudar vuelve al 10 %. Al revertir hasta la base inicial se necesita otra promoción. La selección usa un número aleatorio de 0 a 99 guardado localmente por cuenta y banco. Entran los números menores que la etapa. Un solo navegador puede quedar fuera hasta el 100 %. Limpiar los datos del sitio cambia la asignación. Este reparto de prueba carece de valor como control de acceso. El permiso proviene del servidor.
+
+| Perfil provisional | Condición de entrada | ONNX | Memoria contabilizada | p95 |
+|---|---|---:|---:|---:|
+| Ahorro | Ahorro de datos, capacidad desconocida o por debajo de Estándar | 1 MiB | 32 MiB | 16 ms |
+| Estándar | Al menos 4 hilos lógicos y 4 GiB declarados | 2 MiB | 48 MiB | 25 ms |
+| Alto rendimiento | Al menos 8 hilos lógicos y 8 GiB declarados | 4 MiB | 64 MiB | 33 ms |
+
+El [selector](../../apps/web/src/features/model-lab/training-delivery.ts) exige 42 glosas sin contar el control de espacio. Presentación contiene 48, Profesiones 54 y Ciudades 51. Las dos ramas comparten Presentación. General tiene 57. Cuando faltan señas, solo se ofrece un nivel previo completo. Si el modelo excede el presupuesto se bloquea la descarga, porque filtrar etiquetas no reduce su tamaño. La selección no cambia el modelo v4 de Atención.
+
+Al pulsar **Probar en este dispositivo**, la [interfaz](../../apps/web/src/features/model-lab/TrainingDistribution.tsx) comprueba la etapa al inicio, antes de descargar y al terminar. La prueba mide el modelo entero y muestra el nivel que cubre. No produce una precisión por nivel. Una pausa durante el cálculo invalida el resultado al terminar. Los pesos se verifican y la sesión se libera al finalizar. No hay precarga de todas las revisiones ni instalación permanente del ONNX.
+
+La función comprueba salidas, existencia de tres personas por etiqueta, cantidades, huellas de trabajos y tamaño del artefacto. El cliente calcula aciertos, origen, huella del banco y consumo. Las cifras son declaradas por el navegador. Antes de distribuir en Atención harían falta evaluación independiente de los pesos, validación lingüística, ensayo en equipos físicos y una decisión de publicación separada. La primera versión almacena el historial por banco en JSONB. Si crece el número de eventos, conviene paginarlo y separar los eventos de la referencia actual.
 
 <a id="banco"></a>
 ## Banco de evaluación LSB
@@ -57,16 +76,18 @@ El desglose por nivel usa el vocabulario curricular de SignaLink, no una dificul
 
 ### Prueba local reproducible
 
-Desde `apps/web`, con las dependencias del proyecto, Chromium, esbuild y playwright-core disponibles
+Desde `apps/web`, con las dependencias del proyecto, Node 24, Chromium, esbuild, playwright-core y @electric-sql/pglite 0.3.14 disponibles
 
 ```bash
 pnpm copy:onnxruntime-wasm
+node qa/registry-permissions.mjs
+node qa/model-delivery.mjs
 SIGNALINK_CAPTURE=1 node qa/evaluation-bank.mjs
 node qa/neural-panel.mjs
 node qa/visual-requests.mjs
 ```
 
-El [ensayo de QA](../../apps/web/qa/evaluation-bank.mjs) ejecuta tres grafos ONNX deterministas, con 42 y 44 salidas y órdenes distintos, en Chromium de escritorio y móvil emulado. Supabase y los vectores son simulados. Las 132 tomas de prueba cubren 44 glosas de tres participantes ficticios, uno por departamento. La base r5 acierta 126 y la candidata r6 acierta 131. En las 126 tomas comunes cae de 126 a 125 por una pérdida introducida en HOLA. Las seis nuevas se aciertan. El registro bloquea r6. La revisión r7 logra 132 aciertos y permite ensayar la promoción y la reversión a r5. Se comprueban también los límites, el cambio de cuenta, la retirada de revisiones, la persistencia y el conflicto entre dos pestañas. Las cifras no son estimaciones de rendimiento con personas reales.
+El [ensayo de QA](../../apps/web/qa/evaluation-bank.mjs) ejecuta tres grafos ONNX deterministas, con 42 y 44 salidas y órdenes distintos, en Chromium de escritorio y móvil emulado. El registro ejecuta la migración en PGlite. La identidad, los datos auxiliares de Supabase y los vectores son simulados. Las 132 tomas de prueba cubren 44 glosas de tres participantes ficticios, uno por departamento. La base r5 acierta 126 y la candidata r6 acierta 131. En las 126 tomas comunes cae de 126 a 125 por una pérdida introducida en HOLA. Las seis nuevas se aciertan. El registro bloquea r6. La revisión r7 logra 132 aciertos y permite ensayar la promoción y la reversión a r5. Se comprueban también los límites, el cambio de cuenta, la retirada de revisiones, la persistencia y el conflicto entre dos pestañas. Las cifras no son estimaciones de rendimiento con personas reales.
 
 <a id="refuerzo"></a>
 ## Refuerzo visual de señas LSB

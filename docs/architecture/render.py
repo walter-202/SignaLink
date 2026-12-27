@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRSTUVW'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRSTUVWXY'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -425,11 +425,47 @@ triplet(-21,'V-banco','¿La nueva versión conserva lo básico?',
 
 
 triplet(-22,'W-registro','¿Cuándo promover o revertir un modelo?',
- 'Laboratorio LSB · El registro fija una referencia de comparación por cuenta y banco en este navegador.',[
+ 'Laboratorio LSB · El registro fija una referencia de comparación por cuenta y banco en Supabase QA.',[
  ('A   /   MEDIR   ·   MISMAS TOMAS Y DISTINTOS PROCESOS DE EVALUACIÓN',[
  ('Fijar banco','Versión y SHA-256|sin mezclar cohortes',1),('Aislar modelos','Un worker por ONNX|un hilo WASM',0),('Medir latencia','5 de calentamiento|p95 ≤ 33 ms',3),('Medir memoria','WASM y búferes|hasta 64 MiB',2)]),
  ('B   /   DECIDIR   ·   SOLO PASA SI CUMPLE TODOS LOS CRITERIOS',[
  ('Proteger lo básico','42 glosas presentes|cero aciertos perdidos',1),('Ampliar cobertura','Más glosas y aciertos|sin bajar la media',0),('Exigir evidencia','≥ 3 personas y 80 %|por glosa candidata',3),('Bloquear pérdidas','Si falla un HOLA|se mantiene la base',4)]),
  ('C   /   CONFIRMAR   ·   EJEMPLO SINTÉTICO DE 132 TOMAS',[
- ('Revisar la mejora','r5 → r7|126 → 132 aciertos',1),('Verificar vigencia','Cuenta, banco, origen|y pesos del modelo',0),('Promover en QA','r7 queda como base|en este navegador',2),('Volver a r5','Verificar destino|y registrar el cambio',3)])],
+ ('Revisar la mejora','r5 → r7|126 → 132 aciertos',1),('Verificar vigencia','Cuenta, banco, origen|y pesos del modelo',0),('Promover en QA','r7 queda como base|en tu cuenta de QA',2),('Volver a r5','Verificar destino|y pausar la prueba',3)])],
  'La promoción requiere confirmación humana. Atención y la cámara siguen con su configuración actual.')
+
+
+triplet(-23,'X-distribucion','Distribución gradual por nivel y equipo',
+ 'Solo el laboratorio de QA. La cuenta conserva el mismo banco y cada navegador tiene su propio presupuesto.',[
+ ('A   /   SUPABASE   ·   UNA REFERENCIA POR CUENTA Y VERSIÓN DEL BANCO',[
+ ('Verificar permisos','Personal activo|con revisión',1),('Guardar el cambio','Bloqueo y control|de versión esperada',3),('Elegir la etapa','10 % → 50 % → 100 %|confirmación manual',0),('Detener la prueba','Pausar o revertir|sin publicar pesos',4)]),
+ ('B   /   NAVEGADOR   ·   ANTES DE DESCARGAR UN ONNX',[
+ ('Comprobar grupo','Número local de 0 a 99|menor que la etapa',1),('Exigir 42 básicas','Si falta alguna|se bloquea la prueba',4),('Ajustar el nivel','Usar la rama común|si falta vocabulario',2),('Aplicar presupuesto','Tamaño, memoria|y p95 del informe',0)]),
+ ('C   /   PRUEBA SOLICITADA   ·   UN SOLO MODELO, SIN CÁMARA',[
+ ('Revalidar etapa','Banco, cuenta, origen|y revisión vigentes',1),('Verificar pesos','SHA-256 del ONNX|antes de inferir',3),('Medir en el equipo','Worker de un hilo|p95 y memoria',0),('Mostrar resultado','Nivel completo|o motivo de bloqueo',2)])],
+ 'Los porcentajes son aproximados. Bajar de nivel no reduce los bytes de un mismo archivo ONNX.')
+
+begin(-24,'Recorrido de las personas en SignaLink',
+ 'La atención y el estudio tienen finalidades separadas. El consentimiento de grabación se pide en el estudio.')
+def journey(y,label,cards):
+ txt(45,y,label,15,muted,True)
+ for i,(title,one,two,color) in enumerate(cards):
+  x=46+i*283
+  box(x,y+13,252,84,tints[color],colors[color],10)
+  mid(x+126,y+37,title,17,colors[color],True)
+  mid(x+126,y+60,one,15)
+  mid(x+126,y+80,two,15)
+  if i:line(x-27,y+55,x-4,y+55,end=True)
+journey(178,'01   /   PERSONA ATENDIDA Y PERSONAL ACTIVO   ·   ATENCIÓN',[
+ ('Elegir canal','Texto, señas o apoyo','sin cuenta ciudadana',1),('Revisar juntos','Corregir el borrador','o pedir aclaración',2),
+ ('Confirmar','Guardar el mensaje','y responder',0),('Cerrar el caso','Añadir observaciones','y consultar Historial',3)])
+journey(313,'02   /   ADMINISTRACIÓN DEL LABORATORIO   ·   ACCESO ADICIONAL POR LISTA',[
+ ('Comparar recursos','Distinguir LSB de','otros vocabularios',1),('Planificar','Señas, participantes','y repeticiones',0),
+ ('Organizar lotes','Guardar el plan','sin grabaciones',3),('Comprobar acceso','Sin membresía termina','aquí el recorrido',2)])
+journey(448,'03   /   MIEMBRO DEL ESTUDIO   ·   CON PERMISO DE GRABACIÓN',[
+ ('Preparar','Seña, códigos, región,','lote y autorización',1),('Grabar sin audio','Revisar el vídeo','y guardar en QA',0),
+ ('Comprobar calidad','Manos, encuadre','y fotogramas',2),('Resolver','Repetir o solicitar','permiso de revisión',4)])
+journey(583,'04   /   REVISOR DE SUS PROPIAS TOMAS   ·   SIN TRANSFERIR VÍDEOS ENTRE CUENTAS',[
+ ('Decidir','Aprobar, repetir','o rechazar',2),('Crear versión','Separar personas','entre particiones',3),
+ ('Entrenar y evaluar','Conservar básicos','y comprobar pérdidas',1),('Ensayar en QA','Promover, ampliar,','pausar o revertir',0)])
+finish('Y-recorridos','Las conversaciones de Atención no alimentan el entrenamiento. El laboratorio no sustituye al intérprete.')

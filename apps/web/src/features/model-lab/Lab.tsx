@@ -28,7 +28,12 @@ function exportPlan(p:Plan){
   a.href=url;a.download="SignaLink-plan-"+p.history.length+".json";a.click();
   setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
-export default function Lab({studioEnabled=false}:{studioEnabled?:boolean}){
+export default function Lab({studioEnabled=false,canReview=false,membershipUnavailable=false}:{
+  studioEnabled?:boolean;canReview?:boolean;membershipUnavailable?:boolean
+}){
+  const reviewer=studioEnabled&&canReview;
+  const studyTabs=reviewer?["Catálogo","Estudio","Revisión","Datasets","Entrenamiento"]:
+    studioEnabled?["Catálogo","Estudio","Calidad"]:[];
   const [tab,setTab]=useState("Comparar");
   const [catalog,editCatalog]=useState<CatalogDraft>({});
   const [promptIntent,prompt]=useState<{id:number;label:string;request?:Request}>();
@@ -47,10 +52,13 @@ export default function Lab({studioEnabled=false}:{studioEnabled?:boolean}){
   return <div className="slab">
     <div className="lh"><div><small>SignaLink　 /　 Administración</small><h1>Laboratorio de señas</h1></div>
       <span className="tag"><i/> Supabase QA</span></div>
-    <nav aria-label="Laboratorio">{["Comparar",...(studioEnabled?["Catálogo","Estudio","Revisión","Datasets","Entrenamiento"]:[]),"Plan LSB","Versiones"].map(t=>
+    <nav aria-label="Laboratorio">{["Comparar",...studyTabs,"Plan LSB","Versiones"].map(t=>
       <button key={t} aria-pressed={t===tab} onClick={()=>{if(tab==="Estudio"&&t!==tab&&!window.confirm("¿Salir del estudio? Perderás cualquier toma sin guardar."))return;if(t!==tab)prompt(undefined);setTab(t);setMessage("")}}>{t==="Versiones"?"Lotes":t}{t==="Versiones"?" ("+plan.history.length+")":""}</button>)}</nav>
+    {membershipUnavailable?<p role="alert" className="warning">No se pudo verificar tu acceso al Estudio. Recarga la página para reintentar.</p>:
+      !studioEnabled?<p className="quiet">Para grabar o revisar tomas, solicita acceso al Estudio.</p>:
+      !reviewer?<p className="quiet">Puedes grabar y comprobar la calidad de tus tomas. Para decidir sobre ellas, crear datasets o entrenar, solicita el permiso de revisión en esta cuenta.</p>:null}
     {studioEnabled&&tab==="Catálogo"?<AttentionCatalog draft={catalog} change={editCatalog}
-      open={(id,label)=>{prompt({id,label});setTab("Estudio");setMessage("")}}/>:studioEnabled&&tab==="Entrenamiento"?<Training open={request=>{prompt({id:request.id,label:request.label,request});setTab("Estudio");setMessage("")}}/>:studioEnabled&&(tab==="Revisión"||tab==="Datasets")?<Review key={tab} datasets={tab==="Datasets"}/>:studioEnabled&&tab==="Estudio"?<Studio request={promptIntent?.request} initialIntent={promptIntent?.id} targetLabel={promptIntent?.label} batchNo={Math.max(1,plan.history.length)}/>:tab==="Comparar"?<>
+      open={(id,label)=>{prompt({id,label});setTab("Estudio");setMessage("")}}/>:reviewer&&tab==="Entrenamiento"?<Training open={request=>{prompt({id:request.id,label:request.label,request});setTab("Estudio");setMessage("")}}/>:(reviewer&&(tab==="Revisión"||tab==="Datasets")||studioEnabled&&!reviewer&&tab==="Calidad")?<Review key={tab} datasets={tab==="Datasets"}/>:studioEnabled&&tab==="Estudio"?<Studio request={promptIntent?.request} initialIntent={promptIntent?.id} targetLabel={promptIntent?.label} batchNo={Math.max(1,plan.history.length)}/>:tab==="Comparar"?<>
       <div className="line"><div className="filters">{["Todos","LSA","ASL","CSL","LSB"].map(f=><button aria-pressed={f===filter} key={f} onClick={()=>{
         setFilter(f);choose(resources.find(m=>f==="Todos"||m.language.includes(f))!.id)
       }}>{f}</button>)}</div><span className="quiet">{rows.length} referencias</span></div>

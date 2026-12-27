@@ -20,7 +20,16 @@ export default function Studio({batchNo,initialIntent,targetLabel,request}:{requ
  const alive=useRef(false), video=useRef<HTMLVideoElement>(null), live=useRef<MediaStream|null>(null);
  const recorder=useRef<MediaRecorder|null>(null),timer=useRef(0),stopAt=useRef(0),lock=useRef(false);
  const offline=useOffline();
- const valid=(!request||intent===String(request.id))&&approved&&/^P-[0-9]{3,8}$/.test(participant)&&/^C-[0-9]{3,8}$/.test(consent)&&intent!==""&&Number.isInteger(batch)&&batch>=1&&batch<=999;
+ const participantOK=/^P-[0-9]{3,8}$/.test(participant);
+ const consentOK=/^C-[0-9]{3,8}$/.test(consent);
+ const batchOK=Number.isInteger(batch)&&batch>=1&&batch<=999;
+ const issue=request&&intent!==String(request.id)?"Comprueba la intención de la solicitud.":
+   intent===""?"Selecciona una intención.":
+   !participantOK?"Escribe P- seguido de 3 a 8 cifras en Participante.":
+   !consentOK?"Escribe C- seguido de 3 a 8 cifras en Consentimiento.":
+   !batchOK?"Elige un lote entero del 1 al 999.":
+   !approved?"Verifica el permiso y marca Autorización registrada.":"";
+ const valid=!issue;
  const blocked=!!(busy||stream||draft||edit);
  function clearTimers(){window.clearInterval(timer.current);window.clearTimeout(stopAt.current)}
  function stopTracks(){
@@ -146,7 +155,7 @@ export default function Studio({batchNo,initialIntent,targetLabel,request}:{requ
  }
  const ready=rows.filter(r=>r.status==="pending");
  const title=recording?"Grabando":stream?"Cámara activa":draft?"Vista previa":current?"Reproducción":"Cámara apagada";
- return <div className="studio">
+ return <div className="studio" data-unsaved-take={!!(recording||draft||edit)}>
    <div className="st-head"><div><h2>Estudio de grabación</h2><p>Lengua de Señas Boliviana · Video sin audio</p></div>
    <span className="tag"><ShieldCheck size={16}/> Archivo privado</span></div>
    {offline&&<p className="warning" role="status">Sin conexión. {draft?"La toma sigue en memoria. ":""}Reconéctate para guardar. No cierres esta pantalla.</p>}
@@ -166,8 +175,11 @@ export default function Studio({batchNo,initialIntent,targetLabel,request}:{requ
       <button disabled={busy} onClick={discard}>Descartar</button></>:
      edit?<><button className="primary" disabled={busy||offline||intent===""} onClick={modify}>Guardar cambios</button>
      <button disabled={busy} onClick={finishEdit}>Cancelar</button></>:
-     <button className="primary" onClick={camera} disabled={busy||!valid}><Video size={17}/>Activar cámara</button>}
+     <button className="primary" onClick={camera} disabled={busy||!valid} aria-describedby="st-ready"><Video size={17}/>Activar cámara</button>}
      </div>
+     {!stream&&!draft&&!edit&&<p id="st-ready" role="status" aria-atomic="true" className="quiet">
+       {busy?"":issue||"Datos completos. Activa la cámara cuando estés listo."}
+     </p>}
      <em>{busy?"Procesando…":draft?seconds(draft.duration_ms)+" · Solo en memoria hasta guardar.":current?current.participant+" · "+proposals[current.intent]+" · "+seconds(current.duration_ms):"Máximo 15 s por toma · 8 MB · Sin micrófono"}</em>
     </section>
     <section className="st-form"><h3>{edit?"Corregir etiqueta":"Datos de la toma"}</h3>
@@ -176,21 +188,23 @@ export default function Studio({batchNo,initialIntent,targetLabel,request}:{requ
        Objetivo de la toma · <strong>{targetLabel}</strong>. Es una orientación en español.
        La glosa se asigna durante la revisión lingüística.
       </p>}
+     {!edit&&<em id="st-codes">Usa códigos sin nombres. Escribe P- y C- seguidos de 3 a 8 cifras cada uno.</em>}
      <fieldset disabled={!!(busy||stream)}>
-      <label>Intención<select aria-label="Intención" disabled={!!request&&!edit} value={intent} onChange={e=>choose(e.target.value)}>
+      <label>Intención<select aria-label="Intención" required disabled={!!request&&!edit} value={intent} onChange={e=>choose(e.target.value)}>
        <option value="" disabled>Selecciona una intención</option>
        {proposals.map((x,i)=><option value={i} key={i}>{x}</option>)}</select></label>
-      <div className="st-pair"><label>Participante<input aria-label="Participante" placeholder="P-001" disabled={!!(draft||edit)} maxLength={10} value={participant} onChange={e=>{approve(false);setP(e.target.value.trim().toUpperCase())}}/></label>
-       <label>Consentimiento<input aria-label="Consentimiento" placeholder="C-001" disabled={!!(draft||edit)} maxLength={10} value={consent} onChange={e=>{approve(false);setC(e.target.value.trim().toUpperCase())}}/></label></div>
+      <div className="st-pair"><label>Participante<input aria-label="Participante" placeholder="P-001" disabled={!!(draft||edit)} required aria-describedby={edit?undefined:"st-codes"} aria-invalid={!!participant&&!participantOK} value={participant} onChange={e=>{approve(false);setP(e.target.value.trim().toUpperCase())}}/></label>
+       <label>Consentimiento<input aria-label="Consentimiento" placeholder="C-001" disabled={!!(draft||edit)} required aria-describedby={edit?undefined:"st-codes"} aria-invalid={!!consent&&!consentOK} value={consent} onChange={e=>{approve(false);setC(e.target.value.trim().toUpperCase())}}/></label></div>
       <div className="st-pair"><label>Región<select value={region} onChange={e=>area(e.target.value)}>{Object.entries(regions).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select></label>
-       <label>Lote<input type="number" min={1} max={999} disabled={!!(draft||edit)} value={batch||""} onChange={e=>setBatch(+e.target.value)}/></label></div>
-      {!edit&&<label className="st-auth"><input type="checkbox" checked={approved} onChange={e=>approve(e.target.checked)}/>Autorización registrada</label>}
+       <label>Lote<input type="number" required aria-invalid={!batchOK} aria-describedby="st-batch" min={1} max={999} disabled={!!(draft||edit)} value={batch||""} onChange={e=>setBatch(+e.target.value)}/></label></div>
+      <em id="st-batch">Lote del 1 al 999, sin decimales. La región es opcional.</em>
+      {!edit&&<label className="st-auth"><input type="checkbox" required aria-describedby="st-permission" checked={approved} onChange={e=>approve(e.target.checked)}/>Autorización registrada</label>}
      </fieldset>
-     <em>Usa códigos sin nombres. Vincula el permiso de grabación y revisión antes de activar la cámara.</em>
+     {!edit&&<em id="st-permission">Confirma que la persona autorizó la grabación y la revisión. El entrenamiento requiere un permiso adicional.</em>}
     </section>
    </div>
    <section className="st-library">
-    <div className="st-head"><div><h3>Mis tomas · {ready.length}</h3><p>Últimos 100 registros · Sin uso automático para entrenamiento</p></div>
+    <div className="st-head"><div><h3>Mis tomas · {ready.length}</h3><p>Últimos 100 registros privados de esta cuenta. Otras cuentas no ven tus tomas.</p></div>
     <button disabled={busy||offline||recording} onClick={()=>void task(refresh,"No se pudo actualizar la lista.")}><RefreshCw size={15}/>Actualizar</button></div>
     {!rows.length&&!busy&&<div className="st-empty"><Film size={20}/>Aún no hay tomas guardadas.</div>}
     {rows.map(r=><div data-testid="studio-row" className="st-row" key={r.id}>

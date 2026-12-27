@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import {build} from "esbuild";
 import {chromium} from "playwright-core";
 import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+import {dirname} from "node:path";
+const resolve=createRequire(import.meta.url).resolve;
+// Resolve one React instance for the component and its UI dependencies.
+const alias=Object.fromEntries(["react","react-dom"].map(name=>[name,dirname(resolve(name))]));
 
 const mock=`
 export const useOffline=()=>false;
@@ -27,6 +32,7 @@ export function createClient(){
  };
 }`;
 const result=await build({
+ alias,external:["@mediapipe/tasks-vision","onnxruntime-web/wasm"],
  stdin:{contents:'import {createRoot} from "react-dom/client";import Lab from "./src/features/model-lab/Lab";createRoot(document.getElementById("root")).render(<Lab studioEnabled={location.pathname==="/studio"}/>);',resolveDir:process.cwd(),loader:"tsx"},
  write:false,bundle:true,outfile:"app.js",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},
  plugins:[{name:"synthetic",setup(ctx){
@@ -52,6 +58,26 @@ try{
   const btn=name=>page.getByRole("button",{name,exact:true});
   await mount("limited");
   assert.equal(await btn("Catálogo").count(),0);
+  await btn("Plan LSB").click();
+  const boxes=page.locator(".intent input");assert.equal(await boxes.count(),20);
+  for(let i=0;i<5;i++)await boxes.nth(i).uncheck();
+  const batch=btn("Guardar lote en el plan");assert(await batch.isDisabled());
+  await boxes.nth(0).check(); await boxes.nth(1).check();
+  const people=page.getByLabel("Participantes previstos"), reps=page.getByLabel("Repeticiones por intención y persona");
+  for(const [field,max,correct] of [[people,500,3],[reps,100,4]]){
+   for(const value of ["","0","1.5",String(max+1)]){await field.fill(value);assert(await batch.isDisabled())}
+   for(const value of ["1",String(max),String(correct)]){await field.fill(value);assert(await batch.isEnabled())}
+  }
+  assert.equal(await page.locator(".target strong").innerText(),"24");
+  await batch.click();await btn("Editar próximo lote").click();
+  assert(await boxes.nth(0).isDisabled());assert(await boxes.nth(1).isDisabled());
+  assert(await batch.isDisabled());
+  for(const value of ["{"," ".repeat(32001)]){
+    await page.locator("input[type=file]").setInputFiles({name:"error.json",mimeType:"application/json",buffer:Buffer.from(value)});
+    await page.getByText(/Se conservó el plan actual/).waitFor();
+    assert(await boxes.nth(0).isDisabled())
+  }
+  console.log(width,"Plan, lotes, límites, bloqueo de duplicados y archivo inválido OK");
   await mount("studio");
   await btn("Catálogo").click();
   await page.getByText("75.0 %",{exact:true}).waitFor();

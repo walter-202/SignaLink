@@ -148,8 +148,8 @@ export function ConversationPanel({ onRespond, onUseSigns, reviewOnly }: Convers
           </p>
           <div className="review-actions">
             <Button variant="secondary" size="small" onClick={cancelCapture} disabled={isSaving}><X size={14} aria-hidden="true" /> Descartar</Button>
-            <span className="help-text">Confirma el texto con la persona antes de guardarlo.</span>
-            <Button variant="primary" size="small" onClick={() => void confirmCapture()} disabled={isSaving}><ShieldCheck size={14} aria-hidden="true" /> {isSaving ? "Guardando…" : "Confirmar mensaje"}</Button>
+            <span className="help-text">{captureText.trim()?"Confirma el texto con la persona antes de guardarlo.":"Escribe el mensaje o descarta la propuesta."}</span>
+            <Button variant="primary" size="small" onClick={() => void confirmCapture()} disabled={isSaving || !captureText.trim()}><ShieldCheck size={14} aria-hidden="true" /> {isSaving ? "Guardando…" : "Confirmar mensaje"}</Button>
           </div>
         </div>
       ) : null}

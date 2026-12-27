@@ -1,4 +1,5 @@
-// Local QA. Run from apps/web after copy:onnxruntime-wasm. All Supabase reads are simulated.
+// Local QA. Run from apps/web after copy:onnxruntime-wasm. Registry RPC runs in PGlite. Other Supabase data and auth are simulated.
+import {setupRegistry} from "./registry-permissions.mjs";
 import {build} from "esbuild";
 import {chromium} from "playwright-core";
 import {createHash} from "node:crypto";
@@ -43,7 +44,7 @@ const source=["train","validation"].map((split,i)=>({...samples[i],split,partici
 samples.push(...source);
 const state=window.qa={mode:"",requests:0};
 const raw=window.models;
-const jobs=[0,1,2].map(i=>({id:"j"+i,revision:i+5,version:i?2:1,synthetic:true,parent_id:i?"j0":null,
+const jobs=[0,1,2].map(i=>({id:"01000000-0000-4000-8000-00000000000"+i,revision:i+5,version:i?2:1,synthetic:true,parent_id:i?"01000000-0000-4000-8000-000000000000":null,
  model_sha256:raw[i].sha,metrics:{architecture:"temporal-conv-16/v1",labels:i?[...labels].reverse():basic,
  ...(i?{parent_revision:5,parent_sha256:raw[0].sha}:{})}}));
 function rows(version){
@@ -56,7 +57,7 @@ function rows(version){
 }
 export function createClient(){
  return {
-  auth:{async getUser(){return {data:{user:{id:state.mode==="other"?"other":"test"}}}}},
+  auth:{async getUser(){return {data:{user:{id:state.mode==="other"?"01000000-0000-4000-8000-000000000009":"01000000-0000-4000-8000-000000000008"}}}}},
   from(table){
    const where={};
    return {
@@ -64,7 +65,7 @@ export function createClient(){
     order(){return table==="studio_versions"?Promise.resolve({data:[{version:3}]}):this},
     async limit(){return {data:[...jobs].reverse()}},
     async maybeSingle(){
-     if(state.mode==="withdrawn"&&where.id==="j2"||state.mode==="noBase"&&where.id==="j0")return {data:null};
+     if(state.mode==="withdrawn"&&where.id==="01000000-0000-4000-8000-000000000002"||state.mode==="noBase"&&where.id==="01000000-0000-4000-8000-000000000000")return {data:null};
      if(state.mode==="stale"&&state.requests>=2)return {data:null};
      return {data:jobs.find(j=>j.id===where.id)};
     },
@@ -73,12 +74,13 @@ export function createClient(){
    }
   },
   async rpc(name,p){
+   if(name==="studio_registry_qa")return window.registryCall(p);
    if(name==="studio_training_summary")return {data:{version:p.p_version,synthetic:true,
     samples:rows(p.p_version).map(({features,...r})=>r)}};
    if(name==="studio_sample_page")return {data:rows(3).slice(p.p_offset,p.p_offset+p.p_limit)};
    if(name==="studio_nn_download"){
     state.requests++;
-    return {data:state.mode==="bytes"?"YWJj":raw[Number(p.p_id.slice(1))].encoded};
+    return {data:state.mode==="bytes"?"YWJj":raw[Number(p.p_id.slice(-1))].encoded};
    }
    throw Error(name);
   }
@@ -99,10 +101,45 @@ const bundle=await build({
   ctx.onLoad({filter:/.*/,namespace:"qa"},()=>({resolveDir:process.cwd(),contents:mock}));
  }}]
 });
+const db=await setupRegistry();
+const owner="01000000-0000-4000-8000-000000000008",other="01000000-0000-4000-8000-000000000009";
+async function seed(){
+ await db.exec("reset role");
+ const labels=[..."ABCDEFGHIJKL","LL",..."MNÑOPQRSTUVWXYZ123456789","10","HOLA","BUENOS DIAS","GRACIAS","POR FAVOR"];
+ const all=[...labels,"YO","TURNO"];
+ for(const id of [owner,other]){
+  await db.query("insert into studio_members values ($1,true,true)",[id]);
+  await db.query("insert into staff_access values ($1,true)",[id]);
+  for(const version of [1,2,3]){
+   const samples=version===3?all.flatMap(gloss=>[0,1,2].map(i=>({participant:"P-99"+i,gloss,split:"test"}))):[{split:"train"}];
+   const payload={version,schema:"signalink-lsb-138/v2",trainingAllowed:false,synthetic:true,samples};
+   await db.query("insert into studio_versions values ($1,$2,null,$3,$4,true)",[id,version,samples.length,payload]);
+  }
+ }
+ for(const [i,m] of models.entries()){
+  const job="01000000-0000-4000-8000-00000000000"+i;
+  await db.query("insert into studio_nn_jobs(id,owner_id,version,revision,synthetic,epochs,status,metrics,model_sha256) values ($1,$2,$3,$4,true,1,'succeeded',$5,$6)",
+    [job,owner,i?2:1,i+5,{architecture:"temporal-conv-16/v1",labels:i?[...all].reverse():labels},m.sha]);
+  await db.query("insert into studio_nn_models values($1,decode($2,'base64'))",[job,m.encoded]);
+ }
+}
+await seed();
+async function registryCall(p){
+ try{
+  const uid=p.p_account===owner?owner:other;
+  return await db.transaction(async tx=>{
+   await tx.exec("set local role authenticated; set local test.uid='"+uid+"'");
+   const r=await tx.query("select studio_registry_qa($1,$2,$3,$4) as result",[p.p_account,p.p_seal,p.p_expected,p.p_change]);
+   return {data:r.rows[0].result};
+  });
+ }catch(e){if(e.message!=="Registry conflict")console.error(e.message);return {error:{message:e.message}}}
+}
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
  for(const width of [1440,390]){
   const context=await browser.newContext({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390});
+  await db.exec("truncate studio_training_registry"); // private in-memory database only
+  await context.exposeFunction("registryCall",registryCall);
   const page=await context.newPage();
   const errors=[];
   page.setDefaultTimeout(12000);
@@ -147,8 +184,8 @@ try{
   await button("Banco LSB").click();
   const pick=(tab,which,id)=>tab.getByLabel(which,{exact:true}).selectOption(id);
   await button("Fijar banco").click();
-  await pick(page,"Base","j0");
-  await pick(page,"Candidata","j1");
+  await pick(page,"Base","01000000-0000-4000-8000-000000000000");
+  await pick(page,"Candidata","01000000-0000-4000-8000-000000000001");
   const seal=await save("Guardar manifiesto");
   assert.deepEqual(Object.keys(seal).sort(),["schema","sha256","synthetic","total","version"]);
   assert.equal(seal.total,132);
@@ -180,10 +217,10 @@ try{
    await page.getByLabel("Agrupar resultados").selectOption("Departamento");
    await result.screenshot({path:"Banco-Regiones-"+width+".png"});
   }
-  await page.getByLabel("Candidata",{exact:true}).selectOption("j0");
+  await page.getByLabel("Candidata",{exact:true}).selectOption("01000000-0000-4000-8000-000000000000");
   assert.ok(await compare.isDisabled());
   assert.equal(await result.count(),0);
-  await page.getByLabel("Candidata",{exact:true}).selectOption("j1");
+  await page.getByLabel("Candidata",{exact:true}).selectOption("01000000-0000-4000-8000-000000000001");
   await load({...seal,sha256:"a".repeat(64)});
   await page.getByText(/no coincide con el manifiesto/).waitFor();
   assert.ok(await compare.isDisabled());
@@ -209,7 +246,7 @@ try{
   await mode("");
   await load(seal);
   await button("Guardar manifiesto").waitFor();
-  await pick(page,"Candidata","j2");
+  await pick(page,"Candidata","01000000-0000-4000-8000-000000000002");
   const promote=button("Promover r7 en QA");
   const confirm=button("Confirmar promoción");
   await compare.click();
@@ -239,6 +276,8 @@ try{
   await page.getByText(/Revisión retirada o incompatible/).waitFor();
   assert.equal(await page.evaluate(async s=>(await window.checks.loadLedger(s)).events.length,seal),0);
   await mode("");
+  await button("Actualizar banco").click();
+  await registry.waitFor();
   await compare.click();
   await promote.waitFor();
   const second=await page.context().newPage();
@@ -246,12 +285,12 @@ try{
   const click2=name=>second.getByRole("button",{name,exact:true}).click();
   await mount(second);
   await click2("Banco LSB");await click2("Fijar banco");
-  await pick(second,"Base","j0");await pick(second,"Candidata","j2");
+  await pick(second,"Base","01000000-0000-4000-8000-000000000000");await pick(second,"Candidata","01000000-0000-4000-8000-000000000002");
   await click2("Comparar modelos");await click2("Promover r7 en QA");
   await promote.click();await confirm.click();
-  await registry.getByText("Referencia local · r7").waitFor();
+  await registry.getByText("Referencia central · r7").waitFor();
   await click2("Confirmar promoción");
-  await second.getByText(/Otra pestaña actualizó/).waitFor();
+  await second.getByText(/Otra pestaña o dispositivo actualizó/).waitFor();
   await second.close();
   await mode("other");
   assert.equal(await page.evaluate(async s=>(await window.checks.loadLedger(s)).events.length,seal),0);
@@ -259,19 +298,39 @@ try{
   await mount(page);
   await button("Banco LSB").click();
   await load(seal);
-  await registry.getByText("Referencia local · r7").waitFor();
-  assert.equal(await page.getByLabel("Base",{exact:true}).inputValue(),"j2");
+  await registry.getByText("Referencia central · r7").waitFor();
+  assert.equal(await page.getByLabel("Base",{exact:true}).inputValue(),"01000000-0000-4000-8000-000000000002");
+  async function stage(name,caption){
+   await button(name).click();await button("Confirmar etapa").click();
+   await registry.getByRole("heading",{name:"Distribución de prueba · "+caption}).waitFor();
+  }
+  await stage("Ampliar al 50 %","50 %");
+  await stage("Pausar distribución","Pausada");
+  assert.equal(await button("Probar en este dispositivo").count(),0);
+  await stage("Reanudar al 10 %","10 %");
+  await stage("Ampliar al 50 %","50 %");
+  await stage("Ampliar al 100 %","100 %");
+  await page.getByLabel("Nivel de prueba").selectOption("jobs");
+  await registry.getByText(/Cobertura parcial/).waitFor();
+  const count=await page.evaluate(()=>window.qa.requests);
+  await button("Probar en este dispositivo").click();
+  await registry.getByText(/Prueba completada · 1 · Básico/).waitFor();
+  assert.equal(await page.evaluate(()=>window.qa.requests),count+1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  if(process.env.SIGNALINK_CAPTURE==="1")await registry.screenshot({path:"Distribucion-"+width+".png"});
   await mode("noBase");
   await button("Volver a r5").click();await button("Confirmar reversión").click();
   await page.getByText(/revisión anterior se retiró/).waitFor();
-  assert.equal(await page.evaluate(async s=>(await window.checks.loadLedger(s)).events.length,seal),1);
+  assert.equal(await page.evaluate(async s=>(await window.checks.loadLedger(s)).events.length,seal),6);
+  await mode("");await button("Actualizar banco").click();await registry.waitFor();
   await mode("withdrawn");
   await button("Volver a r5").click();await button("Confirmar reversión").click();
-  await registry.getByText("Referencia local · r5").waitFor();
-  assert.equal(await page.getByLabel("Base",{exact:true}).inputValue(),"j0");
-  await registry.locator("summary").filter({hasText:"Historial local"}).click();
+  await registry.getByText("Referencia central · r5").waitFor();
+  assert.equal(await page.getByLabel("Base",{exact:true}).inputValue(),"01000000-0000-4000-8000-000000000000");
+  await registry.locator("summary").filter({hasText:"Historial central"}).click();
   const history=await save("Descargar historial");
-  assert.deepEqual(history.events.map(e=>[e.kind,e.from.revision,e.to.revision]),[["promote",5,7],["rollback",7,5]]);
+  assert.deepEqual(history.events.filter(e=>e.kind!=='stage').map(e=>[e.kind,e.from.revision,e.to.revision]),[["promote",5,7],["rollback",7,5]]);
+  assert.deepEqual(history.events.map(e=>e.share),[10,50,0,10,50,100,0]);
   assert.ok(!JSON.stringify(history).includes("P-99"));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   if(process.env.SIGNALINK_CAPTURE==="1"){
@@ -283,4 +342,4 @@ try{
   console.log({width,seal:seal.sha256,counts:report.total,negativeChecks:7});
   await context.close();
  }
-}finally{await browser.close()}
+}finally{await browser.close();await db.close()}

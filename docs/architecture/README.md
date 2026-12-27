@@ -2,6 +2,12 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Manual de usuario](../manual-usuario.md)** · **[Guion de pruebas por rol](../qa/recorrido-roles.md)**
+
+**[Anexo Y · Recorridos y permisos](../manual-usuario.md#acceso)** · [Diagrama](figures/Y-recorridos.svg)
+
+**[Anexo X · Distribución y dispositivos](entrenador.md#distribucion)** · [Diagrama](figures/X-distribucion.svg)
+
 **[Anexo W · Promoción y reversión](entrenador.md#registro)** · [Diagrama](figures/W-registro.svg)
 
 **[Anexo V · Banco de evaluación LSB](entrenador.md#banco)** · [Diagrama](figures/V-banco.svg)

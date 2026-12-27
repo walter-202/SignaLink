@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { useAttentionStore } from "@/features/attention/application/attention-store";
+import { hasPendingAttentionWork, useAttentionStore } from "@/features/attention/application/attention-store";
 import { createClient } from "@/lib/supabase/client";
 
 const navigation = [
@@ -66,7 +66,16 @@ export default function AppShell({ children, showLab = false }: { children: Reac
     }
   }
 
+  function canLeaveStudio() {
+    return !document.querySelector('[data-unsaved-take="true"]') ||
+      window.confirm("Hay una toma o edición sin guardar. ¿Salir y perder estos cambios?");
+  }
+
   async function handleSignOut() {
+    if (!canLeaveStudio()) return;
+    const state = useAttentionStore.getState();
+    if ((state.isSaving || hasPendingAttentionWork(state)) &&
+        !window.confirm("Hay cambios pendientes en Atención. ¿Cerrar sesión aunque puedan perderse?")) return;
     try {
       const { error } = await createClient().auth.signOut();
       if (error) {
@@ -76,6 +85,9 @@ export default function AppShell({ children, showLab = false }: { children: Reac
       useAttentionStore.setState(useAttentionStore.getInitialState(), true);
       try {
         sessionStorage.removeItem("signalink.active-reference");
+        for (const key of Object.keys(sessionStorage)) {
+          if (key.startsWith("signalink.clarifications.")) sessionStorage.removeItem(key);
+        }
       } catch {
         // Session storage is optional.
       }
@@ -166,7 +178,13 @@ export default function AppShell({ children, showLab = false }: { children: Reac
                   aria-label={label}
                   aria-current={current ? "page" : undefined}
                   title={collapsed ? label : undefined}
-                  onClick={() => setMobileOpen(false)}
+                  onClick={(event) => {
+                    if (!current && !canLeaveStudio()) {
+                      event.preventDefault();
+                      return;
+                    }
+                    setMobileOpen(false);
+                  }}
                 >
                   <span className="navigation-icon"><Icon size={20} aria-hidden="true" /></span>
                   <span className="navigation-copy">
@@ -203,7 +221,8 @@ export default function AppShell({ children, showLab = false }: { children: Reac
         <ul className="dialog-list">
           <li>Revisa y confirma cualquier interpretación antes de añadirla a la conversación.</li>
           <li>La vista previa del avatar es demostrativa y no valida señas en LSB.</li>
-          <li>Los mensajes y observaciones se guardan en Supabase; la cámara no almacena sus imágenes ni audio.</li>
+          <li>En Atención se guardan los mensajes y observaciones en Supabase. La cámara no guarda imágenes ni audio.</li>
+          {showLab&&<li>En Estudio, Guardar en QA sube el vídeo sin audio y sus etiquetas a Supabase. Comprueba el consentimiento antes de grabar.</li>}
         </ul>
       </Dialog>
 

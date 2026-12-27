@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="DejaVu Sans, sans-serif" role="img">
+<title>Recorrido de las personas en SignaLink</title><desc>La atención y el estudio tienen finalidades separadas. El consentimiento de grabación se pide en el estudio.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#456176"/></marker></defs>
+<rect x="0" y="0" width="1200" height="820" rx="0" fill="#fcfdfd" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1200" height="8" rx="0" fill="#08766f" stroke="none" stroke-width="1.5"/>
+<text x="45" y="49" font-size="15" font-weight="700" fill="#08766f" text-anchor="start">SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA</text>
+<text x="1153" y="49" font-size="16" font-weight="700" fill="#456176" text-anchor="end">ANEXO  Y</text>
+<text x="43" y="101" font-size="37" font-weight="700" fill="#142f47" text-anchor="start">Recorrido de las personas en SignaLink</text>
+<text x="45" y="138" font-size="19" font-weight="400" fill="#456176" text-anchor="start">La atención y el estudio tienen finalidades separadas. El consentimiento de grabación se pide en el estudio.</text>
+<text x="45" y="178" font-size="15" font-weight="700" fill="#456176" text-anchor="start">01   /   PERSONA ATENDIDA Y PERSONAL ACTIVO   ·   ATENCIÓN</text>
+<rect x="46" y="191" width="252" height="84" rx="10" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
+<text x="172" y="215" font-size="17" font-weight="700" fill="#315eaa" text-anchor="middle">Elegir canal</text>
+<text x="172" y="238" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Texto, señas o apoyo</text>
+<text x="172" y="258" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">sin cuenta ciudadana</text>
+<rect x="329" y="191" width="252" height="84" rx="10" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
+<text x="455" y="215" font-size="17" font-weight="700" fill="#a55712" text-anchor="middle">Revisar juntos</text>
+<text x="455" y="238" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Corregir el borrador</text>
+<text x="455" y="258" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">o pedir aclaración</text>
+<path d="M302,233 L325,233" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="612" y="191" width="252" height="84" rx="10" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
+<text x="738" y="215" font-size="17" font-weight="700" fill="#08766f" text-anchor="middle">Confirmar</text>
+<text x="738" y="238" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Guardar el mensaje</text>
+<text x="738" y="258" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">y responder</text>
+<path d="M585,233 L608,233" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="895" y="191" width="252" height="84" rx="10" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
+<text x="1021" y="215" font-size="17" font-weight="700" fill="#7444a0" text-anchor="middle">Cerrar el caso</text>
+<text x="1021" y="238" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Añadir observaciones</text>
+<text x="1021" y="258" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">y consultar Historial</text>
+<path d="M868,233 L891,233" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="45" y="313" font-size="15" font-weight="700" fill="#456176" text-anchor="start">02   /   ADMINISTRACIÓN DEL LABORATORIO   ·   ACCESO ADICIONAL POR LISTA</text>
+<rect x="46" y="326" width="252" height="84" rx="10" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
+<text x="172" y="350" font-size="17" font-weight="700" fill="#315eaa" text-anchor="middle">Comparar recursos</text>
+<text x="172" y="373" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Distinguir LSB de</text>
+<text x="172" y="393" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">otros vocabularios</text>
+<rect x="329" y="326" width="252" height="84" rx="10" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
+<text x="455" y="350" font-size="17" font-weight="700" fill="#08766f" text-anchor="middle">Planificar</text>
+<text x="455" y="373" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Señas, participantes</text>
+<text x="455" y="393" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">y repeticiones</text>
+<path d="M302,368 L325,368" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="612" y="326" width="252" height="84" rx="10" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
+<text x="738" y="350" font-size="17" font-weight="700" fill="#7444a0" text-anchor="middle">Organizar lotes</text>
+<text x="738" y="373" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Guardar el plan</text>
+<text x="738" y="393" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">sin grabaciones</text>
+<path d="M585,368 L608,368" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="895" y="326" width="252" height="84" rx="10" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
+<text x="1021" y="350" font-size="17" font-weight="700" fill="#a55712" text-anchor="middle">Comprobar acceso</text>
+<text x="1021" y="373" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Sin membresía termina</text>
+<text x="1021" y="393" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">aquí el recorrido</text>
+<path d="M868,368 L891,368" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="45" y="448" font-size="15" font-weight="700" fill="#456176" text-anchor="start">03   /   MIEMBRO DEL ESTUDIO   ·   CON PERMISO DE GRABACIÓN</text>
+<rect x="46" y="461" width="252" height="84" rx="10" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
+<text x="172" y="485" font-size="17" font-weight="700" fill="#315eaa" text-anchor="middle">Preparar</text>
+<text x="172" y="508" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Seña, códigos, región,</text>
+<text x="172" y="528" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">lote y autorización</text>
+<rect x="329" y="461" width="252" height="84" rx="10" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
+<text x="455" y="485" font-size="17" font-weight="700" fill="#08766f" text-anchor="middle">Grabar sin audio</text>
+<text x="455" y="508" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Revisar el vídeo</text>
+<text x="455" y="528" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">y guardar en QA</text>
+<path d="M302,503 L325,503" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="612" y="461" width="252" height="84" rx="10" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
+<text x="738" y="485" font-size="17" font-weight="700" fill="#a55712" text-anchor="middle">Comprobar calidad</text>
+<text x="738" y="508" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Manos, encuadre</text>
+<text x="738" y="528" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">y fotogramas</text>
+<path d="M585,503 L608,503" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="895" y="461" width="252" height="84" rx="10" fill="#ffebef" stroke="#a63d50" stroke-width="1.5"/>
+<text x="1021" y="485" font-size="17" font-weight="700" fill="#a63d50" text-anchor="middle">Resolver</text>
+<text x="1021" y="508" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Repetir o solicitar</text>
+<text x="1021" y="528" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">permiso de revisión</text>
+<path d="M868,503 L891,503" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="45" y="583" font-size="15" font-weight="700" fill="#456176" text-anchor="start">04   /   REVISOR DE SUS PROPIAS TOMAS   ·   SIN TRANSFERIR VÍDEOS ENTRE CUENTAS</text>
+<rect x="46" y="596" width="252" height="84" rx="10" fill="#fff1df" stroke="#a55712" stroke-width="1.5"/>
+<text x="172" y="620" font-size="17" font-weight="700" fill="#a55712" text-anchor="middle">Decidir</text>
+<text x="172" y="643" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Aprobar, repetir</text>
+<text x="172" y="663" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">o rechazar</text>
+<rect x="329" y="596" width="252" height="84" rx="10" fill="#f2eafa" stroke="#7444a0" stroke-width="1.5"/>
+<text x="455" y="620" font-size="17" font-weight="700" fill="#7444a0" text-anchor="middle">Crear versión</text>
+<text x="455" y="643" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Separar personas</text>
+<text x="455" y="663" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">entre particiones</text>
+<path d="M302,638 L325,638" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="612" y="596" width="252" height="84" rx="10" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>
+<text x="738" y="620" font-size="17" font-weight="700" fill="#315eaa" text-anchor="middle">Entrenar y evaluar</text>
+<text x="738" y="643" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Conservar básicos</text>
+<text x="738" y="663" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">y comprobar pérdidas</text>
+<path d="M585,638 L608,638" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="895" y="596" width="252" height="84" rx="10" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
+<text x="1021" y="620" font-size="17" font-weight="700" fill="#08766f" text-anchor="middle">Ensayar en QA</text>
+<text x="1021" y="643" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">Promover, ampliar,</text>
+<text x="1021" y="663" font-size="15" font-weight="400" fill="#142f47" text-anchor="middle">pausar o revertir</text>
+<path d="M868,638 L891,638" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="42" y="733" width="1116" height="61" rx="12" fill="#152f46" stroke="none" stroke-width="1.5"/>
+<text x="63" y="770" font-size="15" font-weight="700" fill="#8fe4cf" text-anchor="start">PARA REVISAR</text>
+<text x="230" y="771" font-size="17" font-weight="400" fill="white" text-anchor="start">Las conversaciones de Atención no alimentan el entrenamiento. El laboratorio no sustituye al intérprete.</text>
+</svg>

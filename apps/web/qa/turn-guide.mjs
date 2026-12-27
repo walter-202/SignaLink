@@ -3,6 +3,11 @@ import { build } from "esbuild";
 import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {dirname} from "node:path";
+const resolve=createRequire(import.meta.url).resolve;
+// Resolve one React instance for the component and its UI dependencies.
+const alias=Object.fromEntries(["react","react-dom"].map(name=>[name,dirname(resolve(name))]));
 
 const adapter = `
 const start="2026-01-01T10:00:00Z";
@@ -43,12 +48,14 @@ import {useAttentionStore} from "./src/features/attention/application/attention-
 import {CameraProvider} from "./src/features/camera";
 import {SpeechRecognitionProvider} from "./src/features/communication";
 import {SignRecognitionProvider} from "./src/features/sign-recognition";
+window.reviewEmptyProposal=()=>useAttentionStore.setState({captureStatus:"reviewing",captureText:""});
 useAttentionStore.setState({isReady:true});
 createRoot(document.getElementById("root")).render(<CameraProvider><SpeechRecognitionProvider>
  <SignRecognitionProvider><AttentionWorkspace/></SignRecognitionProvider>
 </SpeechRecognitionProvider></CameraProvider>);
 `;
 const b=await build({
+ alias,external:["@mediapipe/tasks-vision","onnxruntime-web/wasm"],
  stdin:{contents:code,loader:"tsx",resolveDir:process.cwd()},bundle:true,write:false,outfile:"flow.js",jsx:"automatic",
  define:{"process.env.NODE_ENV":'"production"',"process.env":"{}"},
  plugins:[{name:"local-qa",setup(ctx){
@@ -82,6 +89,21 @@ try{
    if(process.env.SIGNALINK_CAPTURE)await page.screenshot({path:"Turno-"+width+"-"+step+".png",fullPage:true});
   };
   await click("Iniciar atención");
+  await button("Guiar solicitud de turno").waitFor();
+  await page.evaluate(()=>window.reviewEmptyProposal());
+  const confirm=button("Confirmar mensaje");
+  await confirm.waitFor();
+  assert(await confirm.isDisabled());
+  const proposal=page.getByLabel("Editar propuesta");
+  await proposal.fill("    ");assert(await confirm.isDisabled());
+  await proposal.fill("x".repeat(501));assert.equal((await proposal.inputValue()).length,500);
+  assert(await confirm.isEnabled());
+  await click("Descartar");
+  assert.equal(await page.evaluate(()=>window.qa.messages.length),0);
+  const draftResponse=page.getByLabel("Respuesta para la conversación");
+  await draftResponse.fill("y".repeat(501));assert.equal((await draftResponse.inputValue()).length,500);
+  assert(await button("Guiar solicitud de turno").isDisabled());await draftResponse.fill("");
+  console.log(width,"Propuesta vacía, 500/501, descarte y guía bloqueada con borrador OK");
   await click("Guiar solicitud de turno");
   await see("Hola, ¿qué necesitas?");
   await click("Quiero solicitar un intérprete de LSB.");

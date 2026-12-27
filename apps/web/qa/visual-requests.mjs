@@ -79,7 +79,7 @@ const bundle=await build({
  import {learningRun} from "./src/features/model-lab/training-learning";
  import {requests,basicCheck} from "./src/features/model-lab/training-requests";
  window.helpers={learningRun,requests,basicCheck};
- createRoot(document.getElementById("root")).render(<Lab studioEnabled/>);`},
+ createRoot(document.getElementById("root")).render(<Lab studioEnabled canReview/>);`},
  bundle:true,write:false,outfile:"app.js",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},
  plugins:[{name:"isolated",setup(ctx){
   ctx.onResolve({filter:/^@\/lib\/supabase\/client$|^@\/components\/Pwa$|^\.\/quality$/},args=>({path:args.path,namespace:"qa"}));

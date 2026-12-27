@@ -12,7 +12,7 @@ export function footprint(p:PerformanceSample){
  return p.modelBytes+p.wasmBytes!+p.bankBytes+p.ioBytes;
 }
 
-// A promotion changes the comparison baseline in this browser only.
+// A promotion changes the comparison baseline for the reviewer's authorized devices.
 // It never grants camera execution, including for non-synthetic jobs.
 export function assess(report:Report){
  const [base,candidate]=report.models;
@@ -50,47 +50,53 @@ function ref(job:Model):Ref{
 export function matches(job:Model,target:Ref){
  return job.id===target.id&&job.revision===target.revision&&job.version===target.version&&job.model_sha256===target.sha256;
 }
-type Event={kind:"promote"|"rollback";at:string;from:Ref;to:Ref;lineage:string;
- evidence?:{policy:typeof policy;performance:PerformanceSample;before:number;after:number;total:number}};
-export type Ledger={key:string;stack:Ref[];events:Event[]};
-const store="banks";
+type Event={kind:"promote"|"rollback"|"stage";share:number;from:Ref;to:Ref;lineage?:string;at?:string;
+ evidence?:{policy:string;lost:number;minRecall:number;performance:PerformanceSample;before:number;after:number;total:number}};
+export type Ledger={key:string;stack:Ref[];events:Event[];share:number};
 async function scope(seal:Seal){
  const auth=await createClient().auth.getUser();
  if(auth.error||!auth.data?.user?.id)throw Error("No se pudo verificar la cuenta.");
- return fingerprint(["qa-registry/1",auth.data.user.id,seal.synthetic,seal.sha256]);
+ const account=auth.data.user.id;
+ return {account,key:await fingerprint(["qa-registry/1",account,seal.synthetic,seal.sha256])};
 }
-function transact(key:string,change?:(current:Ledger)=>Ledger):Promise<Ledger>{
- return new Promise((resolve,reject)=>{
-  const request=indexedDB.open("signalink-lsb-lab",1);
-  request.onupgradeneeded=()=>request.result.createObjectStore(store);
-  request.onerror=()=>reject(Error("No se pudo abrir el registro local."));
-  request.onsuccess=()=>{
-   const db=request.result;
-   const tx=db.transaction(store,change?"readwrite":"readonly");
+
+// No local write fallback. A lost response may already have committed in Postgres.
+async function registry(seal:Seal,snapshot?:Ledger,change?:Event):Promise<Ledger>{
+ const {key,account}=await scope(seal);
+ if(snapshot&&key!==snapshot.key)throw Error("La sesión cambió. Abre de nuevo el banco.");
+ const {data,error}=await createClient().rpc("studio_registry_qa",{
+  p_account:account,p_seal:seal,p_expected:snapshot?.events.length??null,p_change:change??null
+ });
+ if(error?.message?.includes("Registry conflict"))throw Error("Otra pestaña o dispositivo actualizó el registro. Actualiza el banco.");
+ if(error||!data||!Array.isArray(data.stack)||!Array.isArray(data.events)||![0,10,50,100].includes(data.share)
+    ||(change&&data.events.length!==snapshot!.events.length+1))
+  throw Error("No se pudo confirmar el registro central. Actualiza el banco y comprueba el historial.");
+ if((await scope(seal)).key!==key)throw Error("La sesión cambió. Abre de nuevo el banco.");
+ return {key,stack:data.stack,events:data.events,share:data.share};
+}
+export const loadLedger=(seal:Seal)=>registry(seal);
+
+// Old QA events are available for export only. Never import an offline promotion.
+export async function legacyEvents(seal:Seal){
+ const {key}=await scope(seal);
+ if(!globalThis.indexedDB||!indexedDB.databases||
+   !(await indexedDB.databases()).some(db=>db.name==="signalink-lsb-lab"))return [];
+ return new Promise<unknown[]>((resolve,reject)=>{
+  const r=indexedDB.open("signalink-lsb-lab");
+  r.onerror=()=>reject(Error());
+  r.onsuccess=()=>{
+   const db=r.result;
+   if(!db.objectStoreNames.contains("banks")){db.close();resolve([]);return}
+   const row=db.transaction("banks").objectStore("banks").get(key);
    db.close();
-   const bucket=tx.objectStore(store),read=bucket.get(key);
-   let result:Ledger;
-   tx.onabort=()=>reject(Error("El registro local no pudo guardar el cambio."));
-   tx.oncomplete=()=>resolve(result);
-   read.onsuccess=()=>{
-    try{
-     const value:Ledger=read.result??{key,stack:[],events:[]};
-     if(value.key!==key||!Array.isArray(value.stack)||!Array.isArray(value.events))
-      throw Error("Registro local incompatible.");
-     result=change?change(value):value;
-     if(change)bucket.put(result,key);
-    }catch(error){reject(error);tx.abort()}
-   };
+   row.onerror=()=>reject(Error());
+   row.onsuccess=()=>resolve(row.result?.events??[]);
   };
  });
 }
-export async function loadLedger(seal:Seal){
- return transact(await scope(seal));
-}
-
-type Action={kind:"promote";report:Report;base:Model;candidate:Model}|{kind:"rollback"};
+type Action={kind:"promote";report:Report;base:Model;candidate:Model}|{kind:"rollback"}|{kind:"stage";share:number};
 export async function applyChange(data:Dataset,seal:Seal,snapshot:Ledger,action:Action,signal:AbortSignal){
- const key=await scope(seal);
+ const {key}=await scope(seal);
  if(snapshot.key!==key)throw Error("La sesión cambió. Abre de nuevo el banco.");
  const head=snapshot.stack.at(-1);
  let event:Event;
@@ -102,8 +108,13 @@ export async function applyChange(data:Dataset,seal:Seal,snapshot:Ledger,action:
      (head&&!matches(base,head)))throw Error("La comparación ya no es válida para esta base.");
   const lineage=await checkOrigin(data,seal,[base,candidate],signal);
   if(lineage!==report.lineage)throw Error("El origen cambió. Repite la evaluación.");
-  event={kind:"promote",at:new Date().toISOString(),from:ref(base),to:ref(candidate),lineage,
-    evidence:{policy,performance:report.performance[1],before:report.total.before,after:report.total.after,total:report.total.n}};
+  event={kind:"promote",share:10,from:ref(base),to:ref(candidate),lineage,
+    evidence:{policy:policy.id,lost:report.total.lost,
+     minRecall:Math.min(...report.groups.Seña.filter(g=>candidate.metrics.labels.includes(g.name)).map(g=>g.after/g.n)),
+     performance:report.performance[1],before:report.total.before,after:report.total.after,total:report.total.n}};
+ }else if(action.kind==="stage"){
+  if(!head)throw Error("Primero promueve una revisión.");
+  event={kind:"stage",share:action.share,from:head,to:head};
  }else{
   const target=snapshot.stack.at(-2);
   if(!head||!target)throw Error("No hay una base anterior.");
@@ -113,16 +124,8 @@ export async function applyChange(data:Dataset,seal:Seal,snapshot:Ledger,action:
   if(error||!job||!matches(job,target))throw Error("La revisión anterior se retiró o cambió.");
   // A retired current job must not prevent rollback to a still-authorized predecessor.
   const lineage=await checkOrigin(data,seal,[job],signal);
-  event={kind:"rollback",at:new Date().toISOString(),from:head,to:target,lineage};
+  event={kind:"rollback",share:0,from:head,to:target,lineage};
  }
- if(await scope(seal)!==key)throw Error("La sesión cambió.");
  signal.throwIfAborted();
- return transact(key,current=>{
-  signal.throwIfAborted();
-  if(current.events.length!==snapshot.events.length)
-   throw Error("Otra pestaña actualizó el registro. Vuelve a abrir el banco.");
-  const stack=event.kind==="rollback"?current.stack.slice(0,-1):
-    [...(current.stack.length?current.stack:[event.from]),event.to];
-  return {key,stack,events:[...current.events,event]};
- });
+ return registry(seal,snapshot,event);
 }

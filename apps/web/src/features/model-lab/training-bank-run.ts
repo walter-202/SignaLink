@@ -150,3 +150,15 @@ export async function compareBank(data:Dataset,seal:Seal,parent:Model,candidate:
    performance:[before.perf,after.perf],
    ...summarize(bank,before.answers,after.answers,parent.metrics.labels,candidate.metrics.labels)};
 }
+
+// A device evaluates only the assigned model, never all alternative weights.
+export async function probeDelivery(data:Dataset,seal:Seal,model:Model,signal:AbortSignal,verify:()=>Promise<void>){
+ const {bank,samples,seal:actual}=await reserve(data,signal);
+ assertSeal(seal,actual);
+ const lineage=await audit(data,bank,[model],signal);
+ signal.throwIfAborted();
+ await verify();
+ const {perf}=await infer(model,samples,signal);
+ if(lineage!==await audit(data,bank,[model],signal))throw Error("El origen cambió durante la prueba.");
+ return perf;
+}

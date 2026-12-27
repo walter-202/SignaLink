@@ -16,6 +16,8 @@ export default async function ModelLabPage(){
   const staff=await client.from("staff_access").select("user_id")
     .eq("user_id",uid).eq("is_active",true).maybeSingle();
   if(staff.error||!staff.data) notFound();
-  const membership=await client.from("studio_members").select("user_id").eq("user_id",uid).maybeSingle();
-  return <Lab studioEnabled={!membership.error && !!membership.data}/>;
+  const membership=await client.from("studio_members").select("user_id,can_review").eq("user_id",uid).maybeSingle();
+  return <Lab studioEnabled={!membership.error && !!membership.data}
+    canReview={!membership.error && membership.data?.can_review===true}
+    membershipUnavailable={!!membership.error}/>;
 }

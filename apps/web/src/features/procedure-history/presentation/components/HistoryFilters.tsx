@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { CalendarDays, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Select, type SelectOption } from "@/components/ui/Select";
@@ -26,6 +27,14 @@ const dateOptions: SelectOption[] = [
 ];
 
 export function HistoryFilters({ filters, onChange, onClear }: HistoryFiltersProps) {
+  const search = useRef<HTMLInputElement>(null);
+  const [clipped, setClipped] = useState(false);
+  function updateQuery(value: string) {
+    // Match the RPC's Unicode code point limit, including pasted characters.
+    const characters = Array.from(value);
+    setClipped(characters.length > 500);
+    onChange({ ...filters, query: characters.slice(0, 500).join("") });
+  }
   return (
     <section className="history-filters" aria-label="Filtros del historial">
       <label className="search-field">
@@ -33,8 +42,12 @@ export function HistoryFilters({ filters, onChange, onClear }: HistoryFiltersPro
         <span className="sr-only">Buscar por referencia, trámite o conversación</span>
         <input
           type="search"
+          ref={search}
+          enterKeyHint="search"
+          autoComplete="off"
+          aria-describedby="history-search-hint"
           value={filters.query}
-          onChange={(event) => onChange({ ...filters, query: event.currentTarget.value })}
+          onChange={(event) => updateQuery(event.currentTarget.value)}
           placeholder="Buscar por ID, trámite o palabras clave…"
         />
       </label>
@@ -58,9 +71,13 @@ export function HistoryFilters({ filters, onChange, onClear }: HistoryFiltersPro
           onValueChange={(dateRange) => onChange({ ...filters, dateRange: dateRange as HistoryDateRange })}
         />
       </div>
-      <Button className="clear-filters-button" size="icon" variant="ghost" onClick={onClear} aria-label="Limpiar filtros" title="Limpiar filtros">
+      <Button className="clear-filters-button" size="icon" variant="ghost" onClick={() => { setClipped(false); onClear(); search.current?.focus(); }} aria-label="Limpiar filtros" title="Limpiar filtros">
         <RotateCcw size={16} aria-hidden="true" />
       </Button>
+      <span id="history-search-hint" role="status" className={clipped && filters.query ? "help-text" : "sr-only"}
+        style={{ gridColumn: "1 / -1" }}>
+        {clipped && filters.query ? "Solo se buscarán los primeros 500 caracteres." : "Máximo 500 caracteres."}
+      </span>
     </section>
   );
 }

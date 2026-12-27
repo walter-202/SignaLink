@@ -1,0 +1,212 @@
+# SignaLink · Manual de usuario
+
+**La Voz de tus Manos · Edición QA**
+
+SignaLink ayuda a conversar durante un trámite. La persona atendida puede leer, escribir, usar señas o pedir apoyo. El personal revisa las propuestas con ella y deja constancia de lo acordado. El reconocimiento de señas aisladas y el avatar son experimentales. Para una decisión importante, comprueba el significado con la persona y recurre a un intérprete de Lengua de Señas Boliviana (LSB) cuando haga falta.
+
+| Quiero… | Por dónde empiezo |
+| --- | --- |
+| Pedir un turno o responder una pregunta | [Guía para la persona atendida](#turno) |
+| Instalar la aplicación o entrar con mi cuenta | [Acceso](#acceso) |
+| Atender con texto, cámara o dictado | [Atención](#atencion) |
+| Consultar una conversación o retomar un caso | [Historial](#historial) |
+| Revisar vocabulario y planificar grabaciones | [Laboratorio](#laboratorio) |
+| Grabar una seña con permiso | [Estudio](#estudio) |
+| Revisar tomas y formar un conjunto de datos | [Revisión y versiones](#revision) |
+| Elegir qué reforzar, entrenar y evaluar | [Entrenamiento](#entrenamiento) |
+| Probar una revisión en otro equipo y volver atrás | [Registro y distribución](#distribucion) |
+
+![Recorridos por rol en SignaLink](architecture/figures/Y-recorridos.svg)
+
+<a id="turno"></a>
+## 1. Para la persona atendida
+
+Puedes usar la pantalla que te ofrece el personal. No necesitas una cuenta. Si prefieres escribir, pide que dejen la cámara apagada.
+
+1. Pide al personal que abra **Guiar solicitud de turno**. Elige una frase o escribe tu solicitud, por ejemplo «Quiero un turno para renovar mi documento». Puedes escribir hasta 500 caracteres. Evita poner datos de tu documento.
+2. Pulsa **Revisar solicitud**. Si algo está mal, elige **Corregir**. Cuando el texto diga lo que quieres pedir, pulsa **Confirmar solicitud** y devuelve la pantalla al personal.
+3. Si eliges **Usar señas**, revisa las palabras que propone la cámara antes de guardarlas. Puedes **Volver al teclado**. La referencia v4 todavía requiere escribir palabras como «turno».
+4. Lee la respuesta en letra grande. Pulsa **Responder** si quieres contestar, **Explícamelo de otra forma** si algo no quedó claro o **Solicitar intérprete** para pedir ayuda al personal.
+5. Pulsa **Sí, entendí** solo cuando tengas claro qué hacer. Si cambias de opinión, elige **Volver a revisar** antes de cerrar.
+
+**Importante.** Esta guía comunica la solicitud. El personal debe gestionar por separado la reserva de un turno o el contacto con un intérprete. Antes de irte, comprueba con el personal si existe una reserva y cuál es el siguiente paso.
+
+<a id="acceso"></a>
+## 2. Entrar, instalar y reconocer tus permisos
+
+Abre el enlace HTTPS de tu institución. En la pantalla de acceso (`/login`), escribe **Correo electrónico** y **Contraseña** y pulsa **Iniciar sesión**. Solicita la cuenta o el restablecimiento de acceso al responsable de tu institución. No hay registro público.
+
+- Si aparece **Instalar SignaLink**, pulsa el botón y confirma en el navegador. En iPhone o iPad, abre el sitio en Safari y elige **Compartir → Agregar a pantalla de inicio → Agregar**. También puedes trabajar desde el navegador.
+- Si la cuenta está pendiente de autorización, pide que habiliten tu acceso de personal. Usa **Cerrar sesión para usar otra cuenta** si te equivocaste de cuenta.
+- En celular, pulsa **Abrir navegación** para cambiar de sección. En **Configuración**, activa **Contraste alto** si lo necesitas. La preferencia dura la sesión.
+- La instalación no garantiza trabajo sin conexión. Para consultar registros y confirmar cambios necesitas internet. Si se corta la conexión, conserva la pantalla abierta y verifica lo guardado al reconectar.
+
+| Acceso | Qué puedes hacer |
+| --- | --- |
+| Personal habilitado | Gestionar tus atenciones y consultar el historial de tu cuenta. |
+| Personal habilitado para Laboratorio | Comparar referencias y preparar un plan de recolección. |
+| Miembro del Estudio con acceso al Laboratorio | Consultar el catálogo, gestionar tus tomas y analizar la calidad de captura. |
+| Miembro con permiso adicional de revisión | Decidir sobre tus tomas, crear versiones, entrenar y comparar revisiones de tu cuenta. |
+
+Los permisos los asigna la institución. Si falta una sección, indica al responsable qué tarea necesitas realizar. Las grabaciones de otra cuenta no se transfieren automáticamente a tu bandeja. Coordina los permisos antes de organizar una jornada de grabación. Nunca compartas contraseñas.
+
+### Qué información queda guardada
+
+| Acción | Qué ocurre |
+| --- | --- |
+| Usar la cámara en Atención | El navegador procesa el video localmente. El texto de una propuesta entra en el historial al confirmarlo. |
+| Escribir en la guía de turno | La solicitud escrita y la confirmación de comprensión son temporales. La respuesta que envía el personal sí queda registrada. |
+| Dictar | El servicio del navegador puede procesar el audio. Usa el teclado si no puedes autorizar ese tratamiento. |
+| Guardar observaciones | Quedan asociadas a la atención en la cuenta de personal. Evita mostrarlas al compartir la pantalla. |
+| Pulsar **Guardar en QA** en Estudio | Se sube un video sin audio al espacio privado de grabaciones con sus códigos y etiquetas. |
+
+<a id="atencion"></a>
+## 3. Atender y cerrar un trámite
+
+### Abrir la conversación
+
+1. En **Atención** (`/atender`), comprueba la referencia y el estado. Si ya hay un caso en curso, verifica que corresponda a la persona presente. Para un nuevo caso, usa **Iniciar atención** o **Iniciar nueva atención**.
+2. En **Trámite**, elige Registro ciudadano, Certificado de nacimiento, Renovación de documento, Solicitud de información u Orientación general.
+3. Pregunta cómo prefiere comunicarse la persona. Si necesita un turno, guarda las notas pendientes, resuelve cualquier borrador y abre la [guía de turno](#turno). Para otras consultas, sigue en atención libre.
+
+En la guía, una sugerencia del sistema se puede **Usar como borrador**. Comprueba las condiciones reales del trámite y escribe una indicación breve. Si la persona pide ayuda, gestiona el apoyo por el canal de tu institución. Para abandonar la guía sin cerrar el caso, usa **Salir de la guía → Volver a atención libre**. Se pierden la solicitud escrita y la confirmación local. Se conservan los mensajes guardados y el borrador de respuesta. Salir de la guía no implica comprensión.
+
+### Recibir una propuesta por cámara
+
+1. Pregunta si la persona desea usar la cámara. Pulsa **Usar señas** o **Activar cámara** y acepta el permiso del navegador. Busca buena luz y encuadra el torso y ambas manos.
+2. En **Ajustes de captura**, comprueba **Detectar landmarks en el navegador**. Los *landmarks* son puntos de referencia del cuerpo y las manos. Espera a que la detección y el modelo estén listos.
+3. En **Nivel y sección**, elige el vocabulario que necesitas. Revisa el modelo recomendado y las palabras que falten. Las secciones se acumulan de la siguiente forma.
+
+| Nivel | Vocabulario requerido |
+| --- | --- |
+| 1 · Básico | 42 glosas de alfabeto, números, saludos y cortesía. El espacio es un control adicional. |
+| 2 · Presentación personal | El básico más nombre, trabajo y residencia. |
+| 3 · Profesiones | Los niveles 1 y 2 más seis profesiones. |
+| 3 · Ciudades | Los niveles 1 y 2 más La Paz, Sucre y Cochabamba. |
+| General | Todas las secciones anteriores. |
+
+4. Pulsa **Iniciar**. Pide una seña a la vez. Al terminar pulsa **Detener** o **Detener y revisar**. Si cambias de ventana durante la captura, repite la última seña.
+5. En **Editar propuesta**, corrige el texto con la persona. El límite es de 500 caracteres. Una puntuación alta puede acompañar una interpretación errónea. Si hay dudas, **Descartar** permite repetir. Si el texto es correcto, pulsa **Confirmar mensaje** y comprueba que aparezca en la conversación.
+6. Pulsa **Detener cámara** cuando ya no la necesites. Para cambiar de modelo o motor, termina la captura y resuelve la propuesta pendiente.
+
+**Si la cámara falla**, revisa el permiso del sitio y pulsa **Reintentar**. Si falla el modelo, abre **Ajustes de captura → Reintentar carga**. Si el motor experimental presenta problemas, vuelve a **Compatible** cuando esté disponible. Ofrece escritura o asistencia humana si la captura sigue sin funcionar.
+
+### Responder, tomar notas y finalizar
+
+- En **Responder**, escribe hasta 500 caracteres. También puedes elegir **Frases frecuentes** o pulsar **Dictar** y luego **Detener**. Revisa especialmente fechas, horarios y requisitos. Pulsa **Enviar** o usa **Ctrl + Enter**. Verifica que la respuesta aparezca una sola vez.
+- En **Catálogo LSB**, busca una expresión exacta, por ejemplo «Hola». Comprueba la ficha y el estado de la animación antes de reproducirla. Si falta el clip o no coincide con lo que quieres decir, muestra el texto. El avatar no traduce frases libres.
+- Escribe un máximo de 300 caracteres en **Observaciones internas**. Sal del campo y espera a ver **Guardado**. Ante un conflicto, conserva el texto necesario de forma segura antes de usar **Descartar cambio local**. Comprueba la versión guardada y vuelve a aplicar la corrección.
+- Detén el dictado y la captura, confirma o descarta propuestas y envía o borra borradores. Pulsa **Finalizar atención**, verifica el resumen y elige **Sí, finalizar**. Si algo falta, elige **Seguir atendiendo**. Espera la confirmación del cierre antes de iniciar otro caso.
+
+<a id="historial"></a>
+## 4. Buscar y retomar una atención
+
+En **Historial** (`/historial`), escribe una referencia, el tipo de trámite o palabras de la conversación. Se usan los primeros 500 caracteres de la búsqueda. Si pegas más, verás un aviso. Combina **Estado** y **Fecha**. Si no encuentras un caso antiguo, selecciona **Todas las fechas**. **Limpiar filtros** restablece los últimos 30 días.
+
+Pulsa **Ver detalle** en la fila y comprueba la referencia y abre **Ver conversación**. Una atención en curso permite **Continuar atención**. Para una finalizada, elige **Reabrir atención**, revisa la referencia y confirma. Una cancelada queda para consulta. Si tienes trabajo pendiente en otra atención, vuelve a ella y resuélvelo primero.
+
+Si el contenido cambió mientras navegabas, revisa la primera página y pulsa **Actualizar historial**. Ante un error usa **Reintentar carga**. Antes de dejar un equipo compartido, comprueba que los cambios estén guardados y pulsa **Cerrar sesión**. Si aparece el aviso de trabajo pendiente, cancela la salida y revisa la toma, las notas o el borrador. Al salir se pierden los cambios sin guardar.
+
+<a id="laboratorio"></a>
+## 5. Planificar el vocabulario
+
+En **Laboratorio** (`/laboratorio`), distingue la *intención* que alguien quiere comunicar de la *glosa*, la etiqueta que una persona revisora asigna a una seña. Una intención puede necesitar varias señas o admitir variantes.
+
+- **Comparar** muestra fichas de recursos para Bolivia y otras lenguas de señas. Filtra por lengua y abre la ficha. Cuando haya vocabulario disponible, busca una etiqueta. Seleccionar una referencia extranjera solo cambia la ficha.
+- En **Plan LSB**, marca intenciones nuevas, indica de 1 a 500 participantes y de 1 a 100 repeticiones por intención y persona. Por ejemplo, dos intenciones con cinco personas y tres repeticiones dan 30 clips previstos. Pulsa **Guardar lote en el plan**, revisa **Lotes** y usa **Exportar JSON** antes de cerrar. **Importar** sustituye el plan local tras confirmar.
+- En **Catálogo**, busca un término y revisa qué puede reconocer la cámara y qué puede mostrar el avatar. Selecciona una versión para consultar la evidencia. Un guion indica datos insuficientes. En **Editar ficha de planificación** revisa prioridad, movimiento, manos, componente facial y región. **Exportar plan** guarda las fichas editadas por separado del plan de lotes. Para preparar una toma, elige la situación que corresponda.
+
+Si ves **Probar avatar 3D** en el acceso, puedes abrir el visor técnico (`/avatar-lab`) sin iniciar sesión. Revisa la vista, el clip y el fotograma. Para inspeccionar un archivo local, usa un modelo GLB de hasta 25 MB. Esta demostración no da acceso a las conversaciones.
+
+<a id="estudio"></a>
+## 6. Grabar con consentimiento
+
+Antes de abrir **Estudio**, verifica que exista un permiso registrado para grabar y revisar el video. El permiso para entrenar se comprueba por separado. Usa códigos estables y guarda la correspondencia con la identidad fuera de SignaLink, según el procedimiento de tu institución.
+
+| Campo | Cómo completarlo |
+| --- | --- |
+| Intención | Elige la situación en español. Si vienes de una solicitud de refuerzo, comprueba la intención ya asignada. |
+| Participante | Usa `P-` y de 3 a 8 dígitos, por ejemplo `P-001`. Conserva el código de la misma persona en todos los lotes. |
+| Consentimiento | Usa `C-` y de 3 a 8 dígitos, por ejemplo `C-001`. Debe corresponder al permiso de esa persona. |
+| Región | Elige el departamento o **Sin especificar** si no lo conoces. |
+| Lote | Escribe un número entero entre 1 y 999. |
+| Autorización registrada | Marca la casilla tras comprobar el permiso. Si cambias un código, vuelve a verificarlo. |
+
+1. Pulsa **Activar cámara**. Asegúrate de que se vean cara, torso y ambas manos. Pulsa **Grabar** y luego **Detener**. Procura una toma de 1 a 15 segundos y hasta 8 MB.
+2. Revisa la vista previa. Si faltan manos o la intención es incorrecta, usa **Descartar** y repite. Antes de guardar, la toma solo está en memoria.
+3. Pulsa **Guardar en QA**. Espera el mensaje de confirmación y comprueba **Mis tomas**. Si se pierde la conexión, no cierres la pantalla. Al recuperarla, actualiza la lista y comprueba si ya se guardó antes de repetir.
+4. Para corregir intención o región, usa **Editar etiqueta → Guardar cambios**. Los códigos y el lote quedan bloqueados en la edición. Si hay un error de identidad o permiso, detén el uso de esa toma y consulta al responsable.
+
+**Antes de corregir o eliminar**, identifica las versiones afectadas. El cambio puede retirar conjuntos y modelos derivados. **Eliminar toma → Sí, eliminar** requiere confirmación. Si se retira una versión, deja de usar las copias exportadas y elimínalas según el protocolo institucional.
+
+<a id="revision"></a>
+## 7. Decidir qué tomas pueden usarse
+
+1. Abre **Calidad** si solo analizas la captura o **Revisión** si tienes permiso para decidir. Selecciona una toma de tu cuenta y comprueba el video. **Priorizar esta página**, si está disponible, ordena las tomas que podrían necesitar más atención. El orden depende de los resultados previos de validación.
+2. Pulsa **Analizar con MediaPipe**. Se requieren al menos cinco fotogramas, una mano completa en al menos el 70 % y nariz y hombros visibles en al menos el 70 %. La calidad técnica por sí sola no valida el significado.
+3. Con permiso de revisión, comprueba significado, manos, orientación, movimiento y expresión facial. Para **Aprobar**, escribe una **Glosa LSB** de hasta 64 caracteres, verifica el permiso de entrenamiento y marca la casilla correspondiente. Si la evidencia es insuficiente, selecciona **Motivo** y usa **Solicitar otra toma** o **Rechazar**. Comprueba la decisión guardada.
+4. En **Datasets**, revisa cuántas tomas son aptas. Pulsa **Crear versión** si la selección cambió. Se admiten hasta 10 000 tomas. Comprueba la nueva versión antes de **Descargar JSON**. El archivo contiene etiquetas y datos de movimiento. Trátalo como información protegida.
+5. Comprueba la separación por persona. La meta es 80 % para aprender, 10 % para ajustar y 10 % para la prueba final. Con pocas personas pueden faltar grupos. Mantén a cada participante en su grupo original.
+
+<a id="entrenamiento"></a>
+## 8. Entrenar, comprobar y decidir
+
+En **Entrenamiento**, elige un **Dataset** vigente. El número de versión (`v`) identifica los datos. El número de revisión (`r`) identifica un entrenamiento. Una simulación con datos sintéticos sirve para comprobar los pasos del sistema. Sus resultados no estiman la precisión con personas reales.
+
+### Preparar la siguiente ronda
+
+| Pestaña | Acción y comprobación |
+| --- | --- |
+| Cobertura | Busca la seña, filtra por departamento y elige una meta de 5, 10, 20 o 50 tomas. Revisa tanto personas como tomas. |
+| Participantes | Comprueba que cada código aparezca en un único grupo. Si ves **Revisar cruce**, corrige la asignación antes de entrenar. |
+| Variantes | Abre una seña con departamento conocido. Guarda una etiqueta revisada de hasta 32 caracteres. Para retirarla, borra el contenido y guarda. El departamento por sí solo no demuestra una variante. |
+| Modelos | Usa **Comparar modelos** para contrastar clasificadores de referencia en el navegador. La exactitud cuenta aciertos. El F1 macro da el mismo peso a cada seña. |
+| Aprendizaje | Elige una versión anterior o **Sin base**, fija la meta por seña y pulsa **Calcular prioridades**. Revisa primero los aciertos básicos perdidos. |
+
+Para pedir refuerzo, selecciona **Seña por reforzar** y **Situación para grabar**. Pulsa **Preparar en el estudio** cuando haya una situación vinculada y datos reales autorizados. Busca participantes nuevos. Conserva las personas reservadas para validación o prueba en sus grupos.
+
+### Entrenar una red neuronal
+
+1. Abre **Red neuronal**. Necesitas al menos dos señas y personas distintas en entrenamiento, validación y prueba para cada seña.
+2. En **Objetivo de entrenamiento**, elige **Experimento del laboratorio** para probar una parte del vocabulario o **Turno con vocabulario básico** para revisar además las 42 glosas básicas y los objetivos TURNO, AYUDA, SÍ y NO. Completa los faltantes indicados.
+3. En **Pesos iniciales**, selecciona **Desde cero** o una revisión compatible de una versión anterior. Para continuar un modelo, conserva sus señas y la separación de participantes.
+4. Si reutilizas pesos, elige **Todas** o **Memoria representativa** en **Tomas anteriores**. La segunda opción permite un presupuesto de 1 a 64 tomas por seña. Con evidencia compatible, el sistema reparte el presupuesto según la dificultad. Se incluyen las tomas nuevas.
+5. Define entre 1 y 30 **Épocas**. Cada época es una pasada por los ejemplos elegidos. Si estás viendo el historial antiguo, pulsa **Volver a los últimos trabajos**. Pulsa **Poner en cola** una vez. El cálculo ocurre fuera del navegador. Usa **Actualizar trabajos** para consultar el estado o **Cancelar trabajo** si corresponde.
+6. En **Historial**, abre la revisión. Examina pérdidas, aciertos por seña, tiempo y recursos. Si el trabajo queda en cola, consulta al equipo técnico antes de enviar otro. Si terminó correctamente, conserva juntos **Descargar ONNX** y **Etiquetas y métricas JSON**. La huella SHA-256 identifica los pesos verificados.
+
+### Comprobar el resultado
+
+- En **Banco LSB**, pulsa **Fijar banco** y **Guardar manifiesto**. Para repetir la evaluación, selecciona el mismo conjunto y usa **Abrir manifiesto**. Elige **Base** y **Candidata** con pesos distintos. Pulsa **Comparar modelos**, revisa los resultados por nivel, departamento, participante y seña, y usa **Descargar comparación**. Si sube el total pero se pierde un acierto en HOLA, revisa esa pérdida antes de avanzar.
+- En **Rendimiento**, sigue **Cómo preparar el ensayo** con el equipo técnico. Selecciona juntos el manifiesto JSON del ensayo y cinco archivos ONNX. Pulsa **Evaluar en este equipo** y **Descargar informe**. El manifiesto del banco tiene otra finalidad. Compara tiempos en equipos equivalentes y revisa las pérdidas por seña.
+- En **Diálogos**, elige la pregunta anterior y escribe un mensaje ficticio de hasta 120 caracteres. Comprueba si mantiene el tema o pide aclaración. En **Revisión de aclaraciones**, selecciona la intención y aprueba o excluye el caso sintético. Puedes **Reabrir caso** y **Descargar aprobados**. Estas decisiones duran en la pestaña y no entrenan automáticamente el modelo.
+
+Si una versión se retira o la comprobación de los archivos falla, usa **Actualizar panel**, confirma que sigues en la cuenta correcta y repite con una versión vigente. Para pedir soporte, indica pantalla, acción, versión, revisión y mensaje de error. Omite nombres, contraseñas, grabaciones y conversaciones.
+
+<a id="distribucion"></a>
+## 9. Probar un modelo en tus dispositivos
+
+Necesitas permiso de revisión y conexión. Abre **Laboratorio → Entrenamiento → Banco LSB**. En este panel, promover significa elegir con qué versión se compararán los próximos modelos de esa cuenta y ese banco. La aplicación de Atención sigue usando su referencia habitual.
+
+### Promover con evidencia
+
+1. **Fija el banco y compara** dos revisiones. Si ya hay una referencia central, úsala como Base. Comprueba que te encuentras en la cohorte correcta. Las pruebas rotuladas como Simulación emplean datos ficticios.
+2. **Lee los motivos de bloqueo**. La candidata tiene que ampliar el vocabulario sin perder un solo acierto previo. Si al sumar seis aciertos nuevos falla un HOLA que funcionaba, corrige el problema antes de repetir. Revisa también **Ver criterios y límites de medición**.
+3. **Promover en QA → Confirmar promoción** inicia la prueba al 10 %. El servidor guarda el cambio para esa cuenta. Si alguien se adelantó, pulsa **Actualizar banco** y comprueba el historial antes de volver a intentar. Puedes descargar el historial local de la versión anterior si sigue en ese navegador.
+
+### Comprobar un segundo equipo
+
+1. Entra con tu misma cuenta, selecciona el mismo dataset y pulsa **Fijar banco**. Verifica el número de revisión y la huella. La promoción no da acceso a las tomas de otra cuenta.
+2. Elige **Nivel de prueba**. Básico exige 42 señas. Presentación incorpora otras seis. Profesiones y Ciudades son dos ramas que parten de Presentación. Si faltan señas, abre **Ver señas faltantes** y comprueba qué nivel completo está disponible.
+3. Lee el perfil asignado y pulsa **Probar en este dispositivo**. Si aparece Básico al pedir Profesiones, la prueba solo acredita la cobertura indicada. El tiempo p95 es el límite dentro del cual terminaron al menos 95 de cada 100 inferencias. La memoria indicada cubre el evaluador y el modelo, no todo el teléfono.
+4. Si el navegador queda fuera de la etapa, espera la siguiente ampliación. Si falta capacidad, prueba una revisión más ligera. Bajar el nivel de vocabulario no hace más pequeño el archivo.
+
+### Ampliar, detener y volver
+
+| Necesidad | Acción y resultado |
+|---|---|
+| Ensayar con más equipos | Revisa primero los resultados. Pulsa **Ampliar al 50 %** y **Confirmar etapa**. Repite para el 100 %. La proporción es aproximada, especialmente si usas pocos navegadores. |
+| Interrumpir pruebas nuevas | **Pausar distribución → Confirmar etapa** conserva la referencia. **Reanudar al 10 %** permite empezar de nuevo. |
+| Recuperar la versión previa | Usa **Volver a** y **Confirmar reversión**. La distribución queda pausada. Si se retiró el destino, el panel conserva la referencia actual. |
+| Comprobar qué ocurrió | Abre **Historial central → Descargar historial**. Ante un corte de red, vuelve a abrir el banco antes de repetir un cambio. Si el registro no está disponible puedes comparar, pero debes esperar para promover. |
+
+![Del registro central a la prueba de un equipo](architecture/figures/X-distribucion.svg)
