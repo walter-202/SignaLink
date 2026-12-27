@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
 import {readVersion} from "./version-reader";
+import {resample} from "./training-inference";
 import "./distillation.css";
 
 const titles={
@@ -28,19 +29,6 @@ function signature(d:Data){
 async function current(report:Report){
  const {data,error}=await createClient().rpc("studio_training_summary",{p_version:report.version});
  if(error||data?.version!==report.version||data.synthetic!==report.synthetic||await signature(data)!==report.source_sha256)throw Error();
-}
-function resample(out:Float32Array,offset:number,r:{features:number[][];timeMs?:number[]|null;timing?:boolean}){
- const x=r.features;
- if(!Array.isArray(x)||x.length<5||x.length>100||x.some(v=>!Array.isArray(v)||v.length!==138||
-   v.some(n=>!Number.isFinite(n)||Math.abs(n)>1e6))||(r.timeMs==null&&r.timing))throw Error();
- const t=r.timeMs??x.map((_,i)=>i);
- if(!Array.isArray(t)||t.length!==x.length||t.some((n,i)=>!Number.isInteger(n)||n<0||n>17000||(i&&n<=t[i-1])))throw Error();
- for(let j=0,k=1;j<30;j++){
-  const at=t[0]+j*(t[t.length-1]-t[0])/29;
-  while(k<t.length-1&&t[k]<at)k++;
-  const w=(at-t[k-1])/(t[k]-t[k-1]);
-  for(let i=0;i<138;i++)out[offset++]=x[k-1][i]*(1-w)+x[k][i]*w;
- }
 }
 async function prepare(data:Data,files:File[],signal:AbortSignal){
  const manifest=files.find(f=>f.name==="comparison.json");

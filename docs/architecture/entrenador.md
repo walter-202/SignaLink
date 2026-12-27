@@ -4,6 +4,41 @@
 
 ![Recorrido completo desde el panel hasta el archivo ONNX](figures/C-entrenador.svg)
 
+<a id="banco"></a>
+## Banco de evaluación LSB
+
+![Banco de evaluación, revisión del origen y comparación por toma](figures/V-banco.svg)
+
+En **Laboratorio → Entrenamiento → Banco LSB** selecciona el dataset que contiene las grabaciones reservadas. La selección del banco es independiente de las versiones que entrenaron a los modelos. El estudio sigue siendo el origen de las tomas con permiso de uso, revisión lingüística y grupos separados.
+
+### Conservar una referencia repetible
+
+1. **Fijar banco** incluye todas las tomas del grupo de prueba de la versión elegida. Se admiten de 1 a 2048 tomas por evaluación y hasta 10 000 registros en el dataset. Una sola toma permite probar la integración, pero es insuficiente para concluir que una seña se reconoce bien.
+2. **Guardar manifiesto** descarga un JSON con esquema, versión, condición sintética, cantidad y huella SHA-256. La huella cubre el orden estable por identificador de toma, los metadatos de prueba normalizados y los valores de entrada remuestreados a 30 × 138. El manifiesto no contiene grabaciones, vectores, códigos individuales ni claves. La huella identifica el contenido, sin autenticar por sí sola quién hizo la prueba.
+3. En otra sesión usa el mismo dataset y **Abrir manifiesto**. Si cambian las entradas o falta el permiso de acceso, la verificación falla. No se crea una copia permanente de las grabaciones. La reserva se puede repetir mientras la versión exista y siga autorizada. Conserva el manifiesto con el registro de la evaluación.
+4. Elige **Base** y **Candidata** entre los trabajos neuronales terminados de la misma cohorte sintética o real. Solo se ofrecen las últimas cien revisiones compatibles. El [evaluador](../../apps/web/src/features/model-lab/training-bank-run.ts) comprueba también los modelos de origen, incluso fuera de esa lista. Si una toma o participante reservado aparece en entrenamiento o validación de alguna revisión, se interrumpe la comparación. Mantén códigos estables por participante entre versiones, ya que un cambio de identidad no puede detectarse solo con metadatos.
+5. **Comparar modelos** descarga dos ONNX, valida sus huellas y los ejecuta en un [worker](../../apps/web/public/evaluation-worker-v1.mjs) con un hilo WASM y una sesión a la vez. Ambos reciben el mismo búfer, de hasta 32,4 MiB para 2048 tomas. La lectura por páginas puede traer también filas de otros grupos. Solo las de prueba llegan a la inferencia. Se comprueban otra vez versiones, trabajos y origen antes de mostrar resultados. Es una verificación de cliente, sin transacción entre esas lecturas.
+6. **Descargar comparación** exporta las revisiones con sus huellas y orden de salidas, la identidad del banco y resultados agrupados. Los códigos de participante se sustituyen por alias propios del banco. Protege el informe, ya que grupos pequeños podrían permitir reconocer personas.
+
+### Interpretación y decisión
+
+La [comparación](../../apps/web/src/features/model-lab/training-bank.ts) usa la glosa con mayor puntuación en cada toma aislada y no presupone que los índices coincidan. Se muestran exactitud por toma y media sin ponderar de los aciertos relativos por glosa. Se distinguen etiquetas comunes, nuevas, retiradas y sin cobertura en ambos modelos. Toda toma antes correcta que se pierde cuenta, incluso si otra del mismo grupo se recupera. Las 42 glosas básicas se comprueban aparte del control de espacio.
+
+El desglose por nivel usa el vocabulario curricular de SignaLink, no una dificultad lingüística validada. Las etiquetas fuera del currículo quedan como ampliaciones sin nivel. Departamento y participante permiten detectar concentración del banco. Antes de considerar un reemplazo revisa las pérdidas básicas, los grupos poco representados y las variantes regionales con personas sordas y especialistas. La prueba no valida la segmentación en vivo ni los umbrales de Atención. Tampoco publica modelos. Para evitar ajustar el modelo al examen, usa validación en los ciclos de mejora y conserva una evaluación final independiente con participantes nuevos.
+
+### Prueba local reproducible
+
+Desde `apps/web`, con las dependencias del proyecto, Chromium, esbuild y playwright-core disponibles
+
+```bash
+pnpm copy:onnxruntime-wasm
+SIGNALINK_CAPTURE=1 node qa/evaluation-bank.mjs
+node qa/neural-panel.mjs
+node qa/visual-requests.mjs
+```
+
+El [ensayo de QA](../../apps/web/qa/evaluation-bank.mjs) ejecuta dos grafos ONNX deterministas, con 42 y 44 salidas y órdenes distintos, en Chromium de escritorio y móvil emulado. Supabase y los vectores son simulados. Las 132 tomas de prueba cubren 44 glosas de tres participantes ficticios, uno por departamento. La base acierta 126 y la candidata 131. En las 126 tomas comunes cae de 126 a 125 por una pérdida introducida en HOLA. Las seis nuevas se aciertan. Este ejemplo muestra por qué la cifra global puede ocultar un retroceso. Las cifras no son estimaciones de rendimiento con personas reales.
+
 <a id="refuerzo"></a>
 ## Refuerzo visual de señas LSB
 

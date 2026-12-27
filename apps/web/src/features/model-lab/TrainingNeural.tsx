@@ -5,6 +5,7 @@ import {createClient} from "@/lib/supabase/client";
 import type {OpenRequest} from "./training-requests";
 import TrainingRequests,{BasicReport} from "./TrainingRequests";
 import {planPilot, pilotOutputs} from "./training-priorities";
+import {verifiedModel} from "./training-inference";
 import "./training-neural.css";
 
 type Dataset = {version:number; synthetic:boolean; samples:{gloss:string;participant:string;split:string}[]};
@@ -65,17 +66,6 @@ function save(blob:Blob,name:string) {
 
 function filename(job:Job) {
  return "SignaLink-"+(job.synthetic?"QA-":"")+"v"+job.version+"-r"+job.revision;
-}
-
-async function verifiedModel(job:Job) {
- const result=await createClient().rpc("studio_nn_download",{p_id:job.id});
- if(result.error||!result.data||typeof result.data!=="string"||result.data.length>6000000)throw Error();
- const bytes=Uint8Array.from(atob(result.data),c=>c.charCodeAt(0));
- if(bytes.length<1||bytes.length>4194304)throw Error();
- const digest=await crypto.subtle.digest("SHA-256",bytes);
- const hex=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
- if(hex!==job.model_sha256)throw Error();
- return new Blob([bytes],{type:"application/octet-stream"});
 }
 
 function metadata(job:Job){

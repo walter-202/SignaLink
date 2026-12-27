@@ -1,0 +1,30 @@
+.slab .tr .bk{border:1px solid var(--line);border-radius:16px;background:white;padding:clamp(13px,2vw,24px);line-height:1.5;overflow-wrap:anywhere}
+.slab .bk p,.slab .bk span{color:#435d70}
+.slab .bk .bk-chip{display:inline-flex;align-items:center;gap:6px;border-radius:16px;padding:5px 12px;background:#e4f6f0;color:#005f5c;font-weight:600}
+.slab .bk-seal,.slab .bk-actions,.slab .bk-pair{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.slab .bk-seal{justify-content:space-between;background:#f1f6fa;border-radius:12px;padding:14px;margin:16px 0}
+.slab .bk-seal span,.slab .bk-row>div:first-child span{display:block;font-size:13px}
+.slab .tr .bk input[hidden]{display:none}
+.slab .bk-controls,.slab .bk-metrics,.slab .bk-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:14px;align-items:end}
+.slab .bk-controls label{font-weight:600}
+.slab .tr .bk select,.slab .tr .bk button{min-height:44px}
+.slab .bk-controls select{display:block;width:100%;margin-top:4px}
+.slab .bk-metrics{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;margin-top:22px}
+.slab .bk-metrics>div{background:#edf4f9;padding:14px;border-radius:12px;color:#41586c;font-size:13px}
+.slab .bk-metrics strong{display:block;color:#113951;font-size:21px;line-height:1.25;margin:4px 0}
+.slab .bk-metrics>div:nth-child(2),.slab .bk-verdict{background:#e5f5ef;color:#095952}
+.slab .bk-verdict{border-radius:10px;padding:12px 16px;margin:15px 0}
+.slab .bk-verdict[data-alert=true]{color:#743d0a;background:#fff3dc}
+.slab .bk-row{border-bottom:1px solid var(--line);padding:12px 0;align-items:center}
+.slab .bk-delta{color:#13665d;font-weight:600}
+.slab .bk-delta[data-drop=true]{color:#a03331}
+.slab .bk :focus-visible{outline:3px solid #356caf;outline-offset:2px}
+@media(max-width:720px){
+ .slab .bk-controls,.slab .bk-row{grid-template-columns:minmax(0,1fr);gap:6px}
+ .slab .bk-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .slab .bk-metrics>div:last-child{grid-column:1/-1}
+ .slab .bk-metrics>div{padding:10px}
+ .slab .bk-metrics strong{font-size:18px}
+ .slab .tr .bk select{font-size:16px}
+}
+.slab .bk-coverage{display:flex;flex-wrap:wrap;gap:6px 20px;margin:10px 0 18px;color:#26465c}

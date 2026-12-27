@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRSTU'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRSTUV'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -412,3 +412,13 @@ triplet(-20,'U-refuerzo','¿Qué seña necesita otra grabación?',
  ('C   /   NUEVA VERSIÓN   ·   PASOS POSTERIORES A LA APROBACIÓN',[
  ('Dataset acumulado','Conservar la base|y sumar aprobaciones',1),('Medir cambios','Comparar las mismas|tomas de validación',0),('Avisar si hay caída','Incluso si el total|de aciertos se iguala',4),('Decisión humana','Sin publicación|automática',2)])],
  'QA aislada con vectores y vídeo sintéticos. Las 42 glosas básicas se cuentan aparte del control de espacio.')
+
+triplet(-21,'V-banco','¿La nueva versión conserva lo básico?',
+ 'Banco LSB · Dos modelos ONNX y las mismas tomas de prueba. Sin cámara ni entrenamiento en el navegador.',[
+ ('A   /   FIJAR LA RESERVA   ·   DATASET VIGENTE CON PERMISO DE USO',[
+ ('Separar personas','Solo tomas de prueba|sin duplicados',1),('Preparar entrada','30 fotogramas|138 valores por paso',0),('Fijar huella','Orden, metadatos|y vectores de entrada',3),('Guardar manifiesto','Versión y SHA-256|sin vídeos ni códigos',2)]),
+ ('B   /   COMPARAR   ·   EL MISMO BANCO PARA AMBAS REVISIONES',[
+ ('Verificar origen','Revisar cada modelo|y sus antecesores',1),('Evitar cruces','Excluir filtraciones|de personas o tomas',4),('Ejecutar ONNX','Un hilo de WASM|un modelo por vez',0),('Comparar por toma','Cruzar por glosa|y verificar vigencia',3)]),
+ ('C   /   CASO SINTÉTICO   ·   132 TOMAS DE 3 PARTICIPANTES FICTICIOS',[
+ ('Resultado total','126 → 131 aciertos|sobre 132 tomas',1),('Vocabulario nuevo','6 aciertos añadidos|en dos glosas nuevas',0),('Glosas comunes','126 → 125 aciertos|se perdió un HOLA',4),('Revisión humana','Nivel, departamento,|persona y seña',2)])],
+ 'El promedio subió pero se perdió un acierto básico. Esta prueba técnica no mide precisión real en LSB.')
