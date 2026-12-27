@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQR'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRS'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -382,3 +382,13 @@ triplet(-17,'R-dialogos','¿Cuándo ayuda la pregunta anterior?',
  ('C   /   EVALUACIÓN   ·   AMBOS MENSAJES DEBEN ACERTARSE',[
  ('Mismas 27 charlas','18 completas en r1|22 completas en r2',0),('Temas conocidos','15 de 18 con tema|0 de 18 sin tema',1),('Rechazo correcto','Bajó de 11 a 10|sobre 12 desafíos',4),('Cambio de tema','4 errores en 10 casos|Solo para laboratorio',4)])],
  'Las conversaciones son plantillas. Las métricas no miden comprensión de LSB ni precisión en ventanilla.')
+
+triplet(-18,'S-contexto','¿Cuándo conservar el tema anterior?',
+ 'Diálogos R3 en el laboratorio. La pregunta anterior se elige a mano. El mensaje se procesa en el navegador.',[
+ ('A   /   TRES RESPUESTAS A LA MISMA PREGUNTA',[
+ ('Pregunta de turno','¿Para qué necesitas|el turno?',1),('«Documento»','El tema distingue|turno de requisitos',0),('«Costo»','La solicitud tiene|sentido por sí sola',3),('«Turno o ayuda»','Hay dos opciones.|Pedir aclaración',2)]),
+ ('B   /   DE LA FRASE A LA SUGERENCIA',[
+ ('Vocabulario','Comprobar términos|y posibles sentidos',1),('Tema de entrada','Conservar el tema|o volver al inicio',0),('Red recurrente','8 intenciones|16 unidades',3),('Exigir acuerdo','Puntuación ≥ 0,95|y margen ≥ 0,20',2)]),
+ ('C   /   RESERVA   ·   24 MENSAJES SINTÉTICOS SIN COINCIDENCIA EXACTA',[
+ ('Cambios de tema','Aciertos de 8|1 en R2 y 2 en R3',1),('Continuaciones','4 de 8 aciertos|en ambas revisiones',0),('Casos ambiguos','8 de 8 aclarados|en ambas revisiones',3),('Límite de R3','Pidió aclaración en|10 de 16 casos claros',4)])],
+ 'Si la red y las reglas discrepan, se pide aclaración. Este ensayo en español no valida comprensión de LSB.')

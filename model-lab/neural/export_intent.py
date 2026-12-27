@@ -10,7 +10,7 @@ from train_intent import STEPS, WIDTH, batch, forward, unpack, predict, accept, 
 from intent_fixture import fixture, CHALLENGES
 
 
-def export_checked(model, directory):
+def export_checked(model, directory, routed=None):
     weights = unpack(model)
     tensors = [numpy_helper.from_array(x.astype("float32"), name)
                for x, name in zip(weights, ["emb", "rec", "head", "bias"])]
@@ -37,11 +37,18 @@ def export_checked(model, directory):
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 1
     session = ort.InferenceSession(raw, sess_options=opts, providers=["CPUExecutionProvider"])
-    x, _ = batch(fixture(model["revision"]), model["vocab"], model["labels"], "test")
+    if routed is not None:
+        x = np.asarray(routed, dtype="int64")
+    else:
+        x, _ = batch(fixture(model["revision"]), model["vocab"], model["labels"], "test")
     actual = session.run(None, {"ids": x.astype("int64")})[0]
     ref = forward(weights, x)[1]
     np.testing.assert_allclose(actual, ref, atol=1e-5, rtol=0)
     np.testing.assert_array_equal(actual.argmax(1), ref.argmax(1))
+    if routed is not None:
+        (directory / "r3.onnx").write_bytes(raw)
+        print(len(x), "routed inputs,", len(raw), "bytes, max error", abs(actual-ref).max())
+        return
     checks = [(r["context"], r["text"]) for r in fixture(2) if r["split"] == "test"]
     checks += [("@INICIO", s) for s in CHALLENGES["test"]]
     checks += [(ctx, text) for ctx, text, _ in topic_switches()]
@@ -57,4 +64,20 @@ def export_checked(model, directory):
 
 if __name__ == "__main__":
     out = Path(sys.argv[1])
-    export_checked(json.loads((out/"r2.json").read_text(encoding="utf8")), out)
+    if sys.argv[2:] == ["--context"]:
+        from train_context import route, trim_courtesy, decide
+        from train_intent import tokens, encode
+        model = json.loads((out/"r3.json").read_text(encoding="utf8"))
+        cases = json.loads((out/"context-parity.json").read_text(encoding="utf8"))
+        inputs = []
+        for case in cases:
+            text, ctx = case["text"], case["context"]
+            decision = decide(model, text, ctx)
+            if not all(case[key] == value for key, value in decision.items()):
+                raise ValueError("Casos y modelo incompatibles")
+            if decision["score"] is not None:
+                topic = route(model["policy"], text, ctx)[0]
+                inputs.append(encode(model["vocab"], tokens(trim_courtesy(text), topic)))
+        export_checked(model, out, inputs)
+    else:
+        export_checked(json.loads((out/"r2.json").read_text(encoding="utf8")), out)

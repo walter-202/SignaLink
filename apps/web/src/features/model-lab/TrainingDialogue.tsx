@@ -1,18 +1,24 @@
 import {useState} from "react";
-import {classify, threshold, topics, type Topic} from "./training-intent";
-import report from "./training-intent-report.json";
+import {classify, classifyContext, threshold, topics, type Topic} from "./training-intent";
+import report from "./training-context-report.json";
 import "./training-dialogue.css";
+
+const actions: Record<string,string> = {
+  retain:"Conservar el tema", reset:"Usar solo el mensaje", direct:"Inicio", clarify:"Contexto insuficiente"
+};
+const samples = ["Documento","Costo","Turno o ayuda"];
+const percent=(x:number)=>(100*x).toLocaleString("es-BO",{maximumFractionDigits:1})+" %";
+const {reserveSwitch, reserveContinuation, reserveAmbiguous, known, legacySwitch, legacyAmbiguous}=report.groups;
 
 export default function TrainingDialogue(){
  const [topic,choose]=useState<Topic>("@TURNO");
- const [text,write]=useState("Documento");
- const result=classify(text,topic);
- const {before,after,overall,context,memory}=report;
+ const [text,write]=useState("Costo");
+ const result=classifyContext(text,topic);
+ const original=classify(text,topic);
  return <section className="dialogue-lab" aria-label="Ensayo de intenciones">
-  <small>RED RECURRENTE · REVISIÓN 2 · 8 INTENCIONES</small>
-  <h2>Una respuesta, dos significados</h2>
-  <p>Cambia la pregunta y conserva «Documento». El contexto se indica a mano en este ensayo local.
-   Usa ejemplos ficticios. La cámara y la atención real siguen igual.</p>
+  <small>LABORATORIO · REVISIÓN 3 · 8 INTENCIONES</small>
+  <h2>¿Cambió el tema de la conversación?</h2>
+  <p>Prueba con ejemplos ficticios. La pregunta se elige manualmente y el análisis se ejecuta en este dispositivo.</p>
   <div className="dialogue-demo">
    <div>
     <label>Pregunta anterior
@@ -23,31 +29,39 @@ export default function TrainingDialogue(){
     <label>Mensaje confirmado de prueba
      <input autoComplete="off" maxLength={120} value={text} onChange={e=>write(e.target.value)}/>
     </label>
+    <div className="dialogue-examples" role="group" aria-label="Ejemplos">
+     {samples.map(t=><button key={t} aria-pressed={t===text} onClick={()=>write(t)}>{t}</button>)}
+    </div>
    </div>
    <div className="dialogue-result" aria-live="polite" data-rejected={!result.label}>
-    <small>Resultado local</small><strong>{result.title}</strong>
-    {result.score!==null&&<span>Puntuación · {(result.score*100).toFixed(1)} %</span>}
-    <p>{result.why} El tema anterior puede sesgar la respuesta.</p>
+    <small>R3 · {actions[result.action]}</small>
+    <strong>{result.title}</strong>
+    <p>{result.why}</p>
+    {result.score!==null&&result.gap!==null&&<span>Puntuación {percent(result.score)} · Margen {percent(result.gap)}</span>}
+    <div className="dialogue-before">R2 · {original.title}</div>
    </div>
   </div>
-  <h3>Comparación sobre las mismas {before.conversations} conversaciones</h3>
+  <h3>24 pruebas sintéticas sin coincidencias con el entrenamiento</h3>
   <div className="dialogue-stats">
-   <div>Base · 6 intenciones<strong>{before.complete} de {before.conversations}</strong>Conversaciones completas</div>
-   <div>Incremental · 8 intenciones<strong>{after.complete} de {after.conversations}</strong>Conversaciones completas</div>
-   <div>Pruebas de rechazo<strong>{before.refused} → {after.refused} de {after.challenges}</strong>Aclaraciones correctas</div>
+   {([["Cambios de tema",reserveSwitch],["Continuaciones",reserveContinuation],["Mensajes ambiguos",reserveAmbiguous]] as const)
+    .map(([name,group])=>{
+     const {r2,r3}=group;
+     const ambiguous=group===reserveAmbiguous;
+     return <div key={name}>{name}
+      <strong>{ambiguous?r3.refused:r3.correct} de {r3.total}</strong>
+      {ambiguous?"Aclaraciones correctas":"Aciertos"} · R2 obtuvo {ambiguous?r2.refused:r2.correct}
+      <span>{r3.errors} errores · {r3.refused} aclaraciones</span>
+     </div>;
+    })}
   </div>
-  {report.regressions.includes("rejection")&&<p className="dialogue-warning">
-   <b>Empeoró el rechazo de mensajes ambiguos.</b> La revisión aceptó {after.challenges-after.refused} de {after.challenges} casos que requerían aclaración. Se mantiene fuera de atención.
-  </p>}
+  <p className="dialogue-warning"><b>Solo para evaluación.</b> En {reserveSwitch.r3.refused+reserveContinuation.r3.refused} de 16 mensajes con una intención definida, la red y sus reglas pidieron aclaración. Esta prueba en español no valida la comprensión de LSB.</p>
   <details><summary>Ver métricas y límites del ensayo</summary>
-   <p>Con las ocho intenciones acertó ambos mensajes en {overall.complete} de {overall.conversations} conversaciones.
-    Acertó {overall.correct} de {overall.turns} mensajes y se abstuvo en {overall.turns-overall.answered}.</p>
-   <p>En {context.total} respuestas sobre documentos, acertó {context.linked} con el tema indicado y {context.alone} sin él.</p>
-   <p>Cambios de tema · {report.switches.total} casos adicionales. Dio {report.switches.wrong} respuestas erróneas y se abstuvo en {report.switches.rejected}. Puede dar demasiado peso a la pregunta anterior.</p>
-   <p>Reutilizó {memory.retained} de {memory.available} ejemplos anteriores y añadió {memory.added} nuevos.
-    Se conservó el conjunto de evaluación. Umbral de validación · {threshold*100} %. Margen mínimo · 20 puntos.</p>
-   <p>Los datos son plantillas en español. La puntuación no es una probabilidad calibrada de acierto
-    ni mide comprensión de LSB. Prueba «No quiero turno» o «Turno o ayuda».</p>
+   <p>En los diez cambios de tema ya conocidos, los aciertos pasaron de {legacySwitch.r2.correct} a {legacySwitch.r3.correct}. En los doce mensajes ambiguos iniciales las aclaraciones correctas pasaron de {legacyAmbiguous.r2.refused} a {legacyAmbiguous.r3.refused}.</p>
+   <p>Conversaciones con dos mensajes correctos · {known.r2.complete} → {known.r3.complete} de {known.r3.conversations}. Tras normalizar el texto, {known.overlap} de {known.r3.total} entradas coincidieron con ejemplos de entrenamiento. Estos casos quedan fuera de las 24 pruebas de reserva.</p>
+   <p>Se conserva una pregunta anterior si distingue significados de una misma palabra.
+    Se pide aclaración ante mensajes desconocidos, contradictorios o con varias solicitudes.</p>
+   <p>Umbral de puntuación · {percent(threshold)}. Margen mínimo entre las dos mejores opciones · 20 puntos.
+    La puntuación puede ser alta incluso cuando la interpretación es incorrecta.</p>
   </details>
  </section>;
 }

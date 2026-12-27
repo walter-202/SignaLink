@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexo S · Cambios de tema](entrenador.md#contexto)** · [Diagrama](figures/S-contexto.svg)
+
 **[Anexo R · Red temporal de diálogos](entrenador.md#dialogos)** · [Diagrama](figures/R-dialogos.svg)
 
 **[Anexo Q · Intenciones y contexto](#intenciones)** · [Diagrama](figures/Q-intenciones.svg)

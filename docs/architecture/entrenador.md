@@ -4,12 +4,55 @@
 
 ![Recorrido completo desde el panel hasta el archivo ONNX](figures/C-entrenador.svg)
 
+<a id="contexto"></a>
+## Diálogos R3 · Cambio de tema e incertidumbre
+
+![Cuándo conservar el tema y cuándo aclarar](figures/S-contexto.svg)
+
+En **Laboratorio → Entrenamiento → Diálogos**, selecciona una pregunta de turno y prueba «Costo». R2 propone un turno para un documento. R3 descarta la pregunta anterior y sugiere consultar el costo. Con «Documento» vuelve a ser relevante distinguir turno de requisitos. Con «Turno o ayuda» se pide aclaración. La pregunta previa se elige a mano. La prueba usa texto sintético en español, sin reconocimiento de señas ni cambios en la atención o en la cámara.
+
+### Cómo se decide
+
+1. El [entrenador](../../model-lab/neural/train_context.py) reutiliza los pesos de R2. Incorpora 36 versiones con tema neutro a los 144 ejemplos de entrenamiento. Con las etiquetas de esa partición construye un índice de significados por palabra y tema. Las listas de términos neutros y modificadores se escribieron para este vocabulario limitado.
+2. El [clasificador](../../apps/web/src/features/model-lab/training-intent.ts) busca una sola palabra principal compatible con los modificadores. Si solo tiene un significado, procesa la frase como inicio. Si hay varios, requiere un tema que resuelva la ambigüedad. Si falta información, pide aclaración antes de ejecutar la red.
+3. Se retiran fórmulas de cortesía en los extremos, como «por favor» y «gracias». La red de ocho intenciones debe coincidir con la etiqueta que permiten las reglas, puntuar al menos 0,95 y superar a la segunda opción por al menos 0,20. En otro caso se pide aclaración. La puntuación puede redondearse a 100 % y no representa una probabilidad calibrada.
+
+### Qué cambió en los 24 mensajes de reserva
+
+| Situación | R2 | R3 |
+|---|---|---|
+| 8 cambios de tema | 1 acierto, 1 error, 6 aclaraciones | 2 aciertos, 0 errores, 6 aclaraciones |
+| 8 continuaciones | 4 aciertos, 4 aclaraciones | 4 aciertos, 4 aclaraciones |
+| 8 ambiguos | 8 aclaraciones correctas | 8 aclaraciones correctas |
+
+R3 resolvió 6 de 16 mensajes claros. Todavía pidió aclaración en 10. Los [casos de reserva](../../model-lab/neural/topic_cases.py) no repiten entradas de entrenamiento tras elegir el tema y recortar la cortesía. Aun así, comparten vocabulario y plantillas. Para medir utilidad en atención se necesitan casos independientes y consentidos, revisión con personas sordas y especialistas en LSB, y medición de errores y aclaraciones por situación.
+
+El [informe](../../apps/web/src/features/model-lab/training-context-report.json) separa 168 decisiones en 72 mensajes conocidos, 10 cambios y 12 ambigüedades anteriores, 50 casos exploratorios y los 24 de reserva. Tras normalizar, 24 de los 72 conocidos y los 10 cambios anteriores coinciden con entradas de entrenamiento. Los 36 diálogos conocidos resueltos por R3 frente a los 28 de R2 no prueban generalización. En cada grupo, `errors` cuenta sugerencias incorrectas y `refused` cuenta aclaraciones, deseables en casos ambiguos.
+
+### Reproducir R3
+
+Usa las dependencias de R2 descritas abajo, define `CHROMIUM` y ejecuta desde la raíz del repositorio.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+OUT="$(mktemp -d)"
+python3 model-lab/neural/train_context.py apps/web/src/features/model-lab/training-intent-r2.json "$OUT"
+python3 model-lab/neural/test_context.py
+python3 model-lab/neural/export_intent.py "$OUT" --context
+cmp "$OUT/r3.json" apps/web/src/features/model-lab/training-intent-r3.json
+cmp "$OUT/context-report.json" apps/web/src/features/model-lab/training-context-report.json
+cd apps/web
+SIGNALINK_CONTEXT_PARITY="$OUT/context-parity.json" SIGNALINK_CAPTURE=1 node qa/neural-panel.mjs
+```
+
+El ONNX recibe 12 identificadores por mensaje y devuelve ocho logits. Se verificaron las 114 entradas que alcanzaron la red. Las reglas de contexto, la normalización y el rechazo quedan fuera del ONNX. El panel usa directamente los pesos JSON y el navegador contrasta las 168 decisiones con Python. El ensayo web usa persistencia simulada y tamaños de escritorio y móvil emulado.
+
 <a id="dialogos"></a>
-## Diálogos · Prototipo temporal de intenciones
+## Diálogos · Ensayo anterior de R1 y R2
 
 ![Entrada, entrenamiento incremental y errores al cambiar de tema](figures/R-dialogos.svg)
 
-En **Laboratorio → Entrenamiento → Diálogos**, deja «Documento» en el campo de prueba y cambia la pregunta de turno a requisitos. El [panel](../../apps/web/src/features/model-lab/TrainingDialogue.tsx) carga bajo demanda la revisión sintética r2 y su informe. El [clasificador local](../../apps/web/src/features/model-lab/training-intent.ts) usa los pesos JSON en el navegador. El mensaje de prueba permanece en el componente y no se envía al entrenador. No hay captura, publicación de modelos, uso de turnos reales ni nueva operación de Supabase. La pestaña sigue disponible aunque no haya una versión visual cargada.
+En **Laboratorio → Entrenamiento → Diálogos**, deja «Documento» en el campo de prueba y cambia la pregunta de turno a requisitos. El [panel](../../apps/web/src/features/model-lab/TrainingDialogue.tsx) ahora compara la revisión sintética R2 con R3. El [clasificador local](../../apps/web/src/features/model-lab/training-intent.ts) usa los pesos JSON en el navegador. El mensaje de prueba permanece en el componente y no se envía al entrenador. No hay captura, publicación de modelos, uso de turnos reales ni nueva operación de Supabase. La pestaña sigue disponible aunque no haya una versión visual cargada.
 
 ### Qué aprende y qué se le proporciona
 

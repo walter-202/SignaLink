@@ -87,7 +87,7 @@ export function createClient(){
  };
 }`;
 await build({
- stdin:{contents:'import {classify} from "./src/features/model-lab/training-intent";window.checkIntent=classify;import {createRoot} from "react-dom/client";import Training from "./src/features/model-lab/Training";createRoot(document.getElementById("root")).render(<Training/>);',resolveDir:process.cwd(),loader:"tsx"},
+ stdin:{contents:'import {classify,classifyContext} from "./src/features/model-lab/training-intent";window.checkIntent=classify;window.checkContext=classifyContext;import {createRoot} from "react-dom/client";import Training from "./src/features/model-lab/Training";createRoot(document.getElementById("root")).render(<Training/>);',resolveDir:process.cwd(),loader:"tsx"},
  bundle:true,outfile:join(temp,"app.js"),jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},
  plugins:[{name:"synthetic-qa",setup(ctx){
    ctx.onResolve({filter:/^@\/lib\/supabase\/client$/},()=>({path:"client",namespace:"qa"}));
@@ -123,23 +123,43 @@ try{
     });
     console.log(width,"intent parity",cases.length);
   }
+  if(process.env.SIGNALINK_CONTEXT_PARITY){
+    const cases=JSON.parse(readFileSync(process.env.SIGNALINK_CONTEXT_PARITY,"utf8"));
+    assert.equal(cases.length,168);
+    const outputs=await page.evaluate(rows=>rows.map(r=>window.checkContext(r.text,r.context)),cases);
+    outputs.forEach((out,i)=>{
+      assert.equal(out.label,cases[i].label);
+      assert.equal(out.action,cases[i].action);
+      for(const k of ["score","gap"]){
+        if(cases[i][k]===null)assert.equal(out[k],null);
+        else assert(out[k]!==null && Math.abs(out[k]-cases[i][k])<1e-6);
+      }
+    });
+    console.log(width,"context parity",cases.length);
+  }
   await btn("Diálogos").click();
-  await page.getByText("Turno para un documento",{exact:true}).waitFor();
-  await page.getByText(/Empeoró el rechazo/).waitFor();
   const topic=page.getByLabel("Pregunta anterior");
   const message=page.getByLabel("Mensaje confirmado de prueba");
-  assert.equal(await message.inputValue(),"Documento");
+  const result=page.locator(".dialogue-result strong");
+  await page.getByText("R3 · Usar solo el mensaje").waitFor();
+  assert.equal(await result.innerText(),"Consultar el costo");
+  assert.equal(await message.inputValue(),"Costo");
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  if(process.env.SIGNALINK_CAPTURE==="1")await page.screenshot({path:"Dialogos-"+width+".png",fullPage:true});
+  if(process.env.SIGNALINK_CAPTURE==="1")await page.screenshot({path:"Contexto-R3-"+width+".png",fullPage:true});
+  await btn("Documento").click();
+  assert.equal(await result.innerText(),"Turno para un documento");
   await topic.selectOption("@REQUISITOS");
-  await page.getByText("Requisitos de un documento",{exact:true}).waitFor();
-  assert.equal(await message.inputValue(),"Documento");
-  for(const input of ["No quiero turno","Turno o ayuda","XYZ",""]){
+  assert.equal(await result.innerText(),"Requisitos de un documento");
+  await page.getByText("R3 · Conservar el tema").waitFor();
+  await topic.selectOption("@AYUDA");
+  assert.equal(await result.innerText(),"Pedir aclaración");
+  await btn("Turno o ayuda").click();
+  for(const input of ["No quiero turno","Turno o ayuda","XYZ","", "Precio turno", "Por favor"]){
     await message.fill(input);
-    await page.getByText("Pedir aclaración",{exact:true}).waitFor();
+    assert.equal(await result.innerText(),"Pedir aclaración");
   }
   await page.getByText("Ver métricas y límites del ensayo").click();
-  await page.getByText(/En 18 respuestas sobre documentos/).waitFor();
+  await page.getByText(/Conversaciones con dos mensajes correctos/).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await btn("Red neuronal").click();
 

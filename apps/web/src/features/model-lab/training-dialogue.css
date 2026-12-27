@@ -20,3 +20,10 @@
  .slab .dialogue-stats>div{padding:12px 14px}
  .slab .dialogue-result strong{font-size:19px}
 }
+
+.slab .dialogue-examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.slab .dialogue-examples button[aria-pressed=true]{background:#e0f4ee;color:#005751;border-color:#00756c}
+.slab .dialogue-result span,.slab .dialogue-stats span{display:block;font-size:13px;color:#425b6d;margin-top:6px}
+.slab .dialogue-before{border-top:1px solid currentColor;margin-top:14px;padding-top:10px;font-size:14px}
+.slab .dialogue-result[data-rejected=true] small{color:#804111}
+.slab .dialogue-lab :is(input,button,select,summary):focus-visible{outline:3px solid #2369af;outline-offset:2px}
