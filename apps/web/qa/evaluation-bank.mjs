@@ -5,9 +5,9 @@ import {createHash} from "node:crypto";
 import {readFileSync,writeFileSync} from "node:fs";
 import assert from "node:assert/strict";
 
-// Two deterministic ONNX graphs, opset 13. ReduceMean over time then MatMul.
+// Three deterministic ONNX graphs, opset 13. ReduceMean over time then MatMul.
 // Encoding this tiny fixture directly keeps PyTorch and ONNX tooling out of web QA.
-function graph(columns,second){
+function graph(columns,second,corrected=false){
  const cat=(...args)=>Buffer.concat(args);
  const vint=n=>Buffer.from(n<128?[n]:[128+(n%128),...vint(Math.floor(n/128))]);
  const num=(k,n)=>cat(vint(k*8),vint(n));
@@ -15,7 +15,7 @@ function graph(columns,second){
  const info=(name,shape)=>cat(buf(1,name),buf(2,buf(1,cat(num(1,1),
   buf(2,cat(...shape.map(n=>buf(1,num(1,n)))))))));
  const weights=Buffer.alloc(138*columns*4);
- for(let i=0;i<columns;i++)weights.writeFloatLE(1,4*(i*columns+(second?columns-1-i:i)));
+ for(let i=0;i<columns;i++)weights.writeFloatLE(corrected&&i<42?3:1,4*(i*columns+(second?columns-1-i:i)));
  const W=cat(num(1,138),num(1,columns),num(2,1),buf(8,"W"),buf(9,weights));
  const reduce=cat(buf(1,"input"),buf(2,"mean"),buf(4,"ReduceMean"),
   buf(5,cat(buf(1,"axes"),num(8,1),num(20,7))),
@@ -24,7 +24,7 @@ function graph(columns,second){
  return cat(num(1,9),buf(7,cat(buf(1,reduce),buf(1,project),buf(2,"synthetic"),
   buf(5,W),buf(11,info("input",[1,30,138])),buf(12,info("logits",[1,columns])))),buf(8,num(2,13)));
 }
-const models=[graph(42,false),graph(44,true)].map(bytes=>({
+const models=[graph(42,false),graph(44,true),graph(44,true,true)].map(bytes=>({
  sha:createHash("sha256").update(bytes).digest("hex"),encoded:bytes.toString("base64")
 }));
 const mock=`
@@ -43,7 +43,7 @@ const source=["train","validation"].map((split,i)=>({...samples[i],split,partici
 samples.push(...source);
 const state=window.qa={mode:"",requests:0};
 const raw=window.models;
-const jobs=[0,1].map(i=>({id:"j"+i,revision:i+5,version:i+1,synthetic:true,parent_id:i?"j0":null,
+const jobs=[0,1,2].map(i=>({id:"j"+i,revision:i+5,version:i?2:1,synthetic:true,parent_id:i?"j0":null,
  model_sha256:raw[i].sha,metrics:{architecture:"temporal-conv-16/v1",labels:i?[...labels].reverse():basic,
  ...(i?{parent_revision:5,parent_sha256:raw[0].sha}:{})}}));
 function rows(version){
@@ -56,6 +56,7 @@ function rows(version){
 }
 export function createClient(){
  return {
+  auth:{async getUser(){return {data:{user:{id:state.mode==="other"?"other":"test"}}}}},
   from(table){
    const where={};
    return {
@@ -63,6 +64,7 @@ export function createClient(){
     order(){return table==="studio_versions"?Promise.resolve({data:[{version:3}]}):this},
     async limit(){return {data:[...jobs].reverse()}},
     async maybeSingle(){
+     if(state.mode==="withdrawn"&&where.id==="j2"||state.mode==="noBase"&&where.id==="j0")return {data:null};
      if(state.mode==="stale"&&state.requests>=2)return {data:null};
      return {data:jobs.find(j=>j.id===where.id)};
     },
@@ -76,7 +78,7 @@ export function createClient(){
    if(name==="studio_sample_page")return {data:rows(3).slice(p.p_offset,p.p_offset+p.p_limit)};
    if(name==="studio_nn_download"){
     state.requests++;
-    return {data:state.mode==="bytes"?"YWJj":raw[p.p_id==="j0"?0:1].encoded};
+    return {data:state.mode==="bytes"?"YWJj":raw[Number(p.p_id.slice(1))].encoded};
    }
    throw Error(name);
   }
@@ -88,7 +90,8 @@ const bundle=await build({
  import {createRoot} from "react-dom/client";
  import Training from "./src/features/model-lab/Training";
  import {inspect,summarize,independent} from "./src/features/model-lab/training-bank";
- window.checks={inspect,summarize,independent};
+ import {assess,loadLedger} from "./src/features/model-lab/training-registry";
+ window.checks={inspect,summarize,independent,assess,loadLedger};
  createRoot(document.getElementById("root")).render(<Training/>);`},
  bundle:true,write:false,outfile:"app.js",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},
  plugins:[{name:"qa",setup(ctx){
@@ -99,23 +102,27 @@ const bundle=await build({
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
  for(const width of [1440,390]){
-  const page=await browser.newPage({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390});
+  const context=await browser.newContext({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390});
+  const page=await context.newPage();
   const errors=[];
   page.setDefaultTimeout(12000);
   page.on("pageerror",e=>{errors.push(e.message);console.error(e.message)});
   page.on("console",e=>{if(e.type()==="error")console.error(e.text().slice(0,170))});
-  await page.route("**/*",route=>{
+  await page.context().route("**/*",route=>{
    const url=new URL(route.request().url());
    if(url.origin!=="http://localhost")return route.abort();
    if(url.pathname==="/")return route.fulfill({contentType:"text/html; charset=utf-8",body:
    '<meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;padding:clamp(8px,2vw,24px);font:14px Arial;color:#14314a;--line:#d6e4e8;--ink:#14314a}main{max-width:1150px;margin:auto}button,select{font:inherit}</style><main class="slab" id="root"></main>'});
-   if(!["/evaluation-worker-v1.mjs",...["ort.wasm.min.mjs","ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm"].map(f=>"/onnxruntime/wasm/"+f)].includes(url.pathname))return route.abort();
+   if(!["/evaluation-worker-v2.mjs","/evaluation-runtime-v1.mjs",...["ort.wasm.min.mjs","ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm"].map(f=>"/onnxruntime/wasm/"+f)].includes(url.pathname))return route.abort();
    return route.fulfill({path:"public"+url.pathname,contentType:url.pathname.endsWith(".wasm")?"application/wasm":"text/javascript"});
   });
+  async function mount(page){
   await page.goto("http://localhost/");
   await page.evaluate(m=>window.models=m,models);
   await page.addStyleTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".css")).text});
   await page.addScriptTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".js")).text});
+  }
+  await mount(page);
   const button=name=>page.getByRole("button",{name,exact:true});
   const save=async name=>{
    const [f]=await Promise.all([page.waitForEvent("download"),button(name).click()]);
@@ -138,7 +145,10 @@ try{
   });
   assert.deepEqual(edge,[3,1,1,1,["HOLA"],41]);
   await button("Banco LSB").click();
+  const pick=(tab,which,id)=>tab.getByLabel(which,{exact:true}).selectOption(id);
   await button("Fijar banco").click();
+  await pick(page,"Base","j0");
+  await pick(page,"Candidata","j1");
   const seal=await save("Guardar manifiesto");
   assert.deepEqual(Object.keys(seal).sort(),["schema","sha256","synthetic","total","version"]);
   assert.equal(seal.total,132);
@@ -146,6 +156,12 @@ try{
   await result.or(page.locator(".bk>p[role=status]").filter({hasText:/No se|retirada|incompatible/})).first().waitFor();
   if(!await result.count())throw Error(await page.locator(".bk").innerText());
   const report=await save("Descargar comparación");
+  const registry=page.getByTestId("registry");
+  assert.ok(await button("Promover r6 en QA").isDisabled());
+  assert.match(await registry.innerText(),/pérdidas básicas en HOLA/);
+  if(process.env.SIGNALINK_CAPTURE==="1")await registry.screenshot({path:"Registro-bloqueo-"+width+".png"});
+  console.log(width,report.performance);
+  assert.ok(report.performance.every(p=>p.count===132&&p.wasmBytes>0&&p.modelBytes>0&&p.p95Ms>=p.p50Ms));
   assert.deepEqual(report.drops,["HOLA"]);
   assert.deepEqual(report.coverage.map(g=>[g.name,g.before,g.after,g.n]),[["Comunes",126,125,126],["Nuevas",0,6,6]]);
   if(process.env.SIGNALINK_CAPTURE==="1"&&width===1440){
@@ -188,10 +204,83 @@ try{
    await button("Fijar banco").waitFor();
    assert.equal(await result.count(),0);
    if(["person","hash","drift"].includes(value))assert.equal(await page.evaluate(()=>window.qa.requests),0);
-   else assert.equal(await page.evaluate(()=>window.qa.requests),2);
+   else assert.equal(await page.evaluate(()=>window.qa.requests),value==="bytes"?1:2);
   }
+  await mode("");
+  await load(seal);
+  await button("Guardar manifiesto").waitFor();
+  await pick(page,"Candidata","j2");
+  const promote=button("Promover r7 en QA");
+  const confirm=button("Confirmar promoción");
+  await compare.click();
+  await promote.waitFor();
+  const passed=await save("Descargar comparación");
+  assert.equal(passed.total.after,132);
+  assert.equal(passed.total.lost,0);
+  assert.deepEqual(await page.evaluate(r=>{
+    const reject=patch=>{
+     const sample=structuredClone(r);
+     patch(sample);
+     return window.checks.assess(sample).reasons.length>0;
+    };
+    return [reject(()=>{}),reject(r=>r.performance[1].p95Ms=34),
+     reject(r=>r.performance[1].wasmBytes=null),
+     reject(r=>r.performance[1].wasmBytes=65*1024*1024),
+     reject(r=>r.groups.Seña[0].people=1),reject(r=>r.absent.push("HOLA")),
+     reject(r=>r.total.lost=1),reject(r=>r.total.after=r.total.before)];
+   },passed),[false,true,true,true,true,true,true,true]);
+  if(process.env.SIGNALINK_CAPTURE==="1"){
+   await registry.screenshot({path:"Registro-apta-"+width+".png"});
+   writeFileSync("Registro-mediciones-"+width+".json",JSON.stringify({blocked:report.performance,passed:passed.performance},null,2));
+  }
+  await promote.click();
+  await mode("withdrawn");
+  await confirm.click();
+  await page.getByText(/Revisión retirada o incompatible/).waitFor();
+  assert.equal(await page.evaluate(async s=>(await window.checks.loadLedger(s)).events.length,seal),0);
+  await mode("");
+  await compare.click();
+  await promote.waitFor();
+  const second=await page.context().newPage();
+  second.setDefaultTimeout(12000);
+  const click2=name=>second.getByRole("button",{name,exact:true}).click();
+  await mount(second);
+  await click2("Banco LSB");await click2("Fijar banco");
+  await pick(second,"Base","j0");await pick(second,"Candidata","j2");
+  await click2("Comparar modelos");await click2("Promover r7 en QA");
+  await promote.click();await confirm.click();
+  await registry.getByText("Referencia local · r7").waitFor();
+  await click2("Confirmar promoción");
+  await second.getByText(/Otra pestaña actualizó/).waitFor();
+  await second.close();
+  await mode("other");
+  assert.equal(await page.evaluate(async s=>(await window.checks.loadLedger(s)).events.length,seal),0);
+  await mode("");
+  await mount(page);
+  await button("Banco LSB").click();
+  await load(seal);
+  await registry.getByText("Referencia local · r7").waitFor();
+  assert.equal(await page.getByLabel("Base",{exact:true}).inputValue(),"j2");
+  await mode("noBase");
+  await button("Volver a r5").click();await button("Confirmar reversión").click();
+  await page.getByText(/revisión anterior se retiró/).waitFor();
+  assert.equal(await page.evaluate(async s=>(await window.checks.loadLedger(s)).events.length,seal),1);
+  await mode("withdrawn");
+  await button("Volver a r5").click();await button("Confirmar reversión").click();
+  await registry.getByText("Referencia local · r5").waitFor();
+  assert.equal(await page.getByLabel("Base",{exact:true}).inputValue(),"j0");
+  await registry.locator("summary").filter({hasText:"Historial local"}).click();
+  const history=await save("Descargar historial");
+  assert.deepEqual(history.events.map(e=>[e.kind,e.from.revision,e.to.revision]),[["promote",5,7],["rollback",7,5]]);
+  assert.ok(!JSON.stringify(history).includes("P-99"));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  if(process.env.SIGNALINK_CAPTURE==="1"){
+   await page.screenshot({path:"Registro-historial-"+width+".png",fullPage:true});
+   writeFileSync("Registro-historial-"+width+".json",JSON.stringify(history,null,2));
+  }
+  console.log(width,"OK · bloqueo, límites, vigencia, sesión, conflicto entre pestañas, persistencia y reversión");
   assert.deepEqual(errors,[]);
   console.log({width,seal:seal.sha256,counts:report.total,negativeChecks:7});
-  await page.close();
+  await context.close();
  }
 }finally{await browser.close()}

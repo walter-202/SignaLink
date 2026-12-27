@@ -3,6 +3,8 @@ import {useEffect,useRef,useState} from "react";
 import {ArrowRight,Download,ShieldCheck} from "lucide-react";
 import {available,compareBank,reserve} from "./training-bank-run";
 import {assertSeal,basic,type Dataset,type Model,type Seal} from "./training-bank";
+import TrainingRegistry from "./TrainingRegistry";
+import {applyChange,loadLedger,matches,type Ledger} from "./training-registry";
 import "./training-bank.css";
 
 type Report=Awaited<ReturnType<typeof compareBank>>;
@@ -61,6 +63,7 @@ function Results({report:r}:{report:Report}){
 
 export default function TrainingBank({data}:{data:Dataset}){
  const [jobs,setJobs]=useState<Model[]>([]),[base,setBase]=useState(""),[candidate,setCandidate]=useState("");
+ const [ledger,updateLedger]=useState<Ledger>();
  const [seal,setSeal]=useState<Seal>(),[report,setReport]=useState<Report>();
  const [message,notify]=useState(""),[busy,setBusy]=useState(false),[loaded,ready]=useState(false);
  const active=useRef<AbortController|null>(null),picker=useRef<HTMLInputElement>(null);
@@ -74,16 +77,26 @@ export default function TrainingBank({data}:{data:Dataset}){
  },[data.synthetic]);
  const a=jobs.find(j=>j.id===base),b=jobs.find(j=>j.id===candidate);
  const same=!!a&&!!b&&a.model_sha256===b.model_sha256;
- async function run(kind:"seal"|"compare",file?:File){
+ function selectReference(state:Ledger){
+  updateLedger(state);
+  const ref=state.stack.at(-1);
+  if(ref){
+   const selected=jobs.find(j=>matches(j,ref));
+   setBase(selected?.id??"");
+   setCandidate(jobs.find(j=>j.revision>ref.revision&&j.model_sha256!==ref.sha256)?.id??"");
+  }
+ }
+ async function run(kind:"seal"|"compare"|"promote"|"rollback",file?:File){
   if(active.current)return;
   const ctrl=new AbortController();
   active.current=ctrl;
   const timer=setTimeout(()=>ctrl.abort(),180000);
-  setReport(undefined);setBusy(true);
-  notify(kind==="seal"?"Verificando las tomas de prueba…":"Verificando el banco y ejecutando ambos modelos…");
+  if(kind==="seal"||kind==="compare")setReport(undefined);
+  setBusy(true);
+  notify(kind==="seal"?"Verificando las tomas de prueba…":kind==="compare"?"Verificando el banco y ejecutando ambos modelos…":"Verificando la vigencia de las revisiones…");
   try{
    if(kind==="seal"){
-    setSeal(undefined);
+    setSeal(undefined);updateLedger(undefined);
     const {seal:current}=await reserve(data,ctrl.signal);
     if(file){
      if(file.size>4096)throw Error("Manifiesto inválido.");
@@ -91,7 +104,18 @@ export default function TrainingBank({data}:{data:Dataset}){
     }
     ctrl.signal.throwIfAborted();
     setSeal(current);
-   }else if(a&&b&&seal){
+    const state=await loadLedger(current).catch(()=>undefined);
+    ctrl.signal.throwIfAborted();
+    if(state)selectReference(state);
+   }else if((kind==="promote"||kind==="rollback")&&ledger&&seal){
+    const change=kind==="rollback"?{kind} as const:a&&b&&report?{kind,base:a,candidate:b,report} as const:null;
+    if(!change)throw Error("Repite la comparación.");
+    const state=await applyChange(data,seal,ledger,change,ctrl.signal);
+    ctrl.signal.throwIfAborted();
+    selectReference(state);setReport(undefined);
+    notify(kind==="promote"?"Referencia local actualizada.":"Se restauró la referencia anterior.");
+    return;
+   }else if(kind==="compare"&&a&&b&&seal){
     const result=await compareBank(data,seal,a,b,ctrl.signal);
     ctrl.signal.throwIfAborted();
     setReport(result);
@@ -100,6 +124,7 @@ export default function TrainingBank({data}:{data:Dataset}){
   }catch(error){
    if(active.current===ctrl){
     if(kind==="compare")setSeal(undefined);
+    if(kind==="promote"||kind==="rollback")setReport(undefined);
     notify(ctrl.signal.aborted?"Comparación interrumpida.":error instanceof Error&&error.message&&!/JSON|unexpected/i.test(error.message)
       ?error.message:"No se pudo verificar el banco. Comprueba el archivo y la conexión.");
    }
@@ -117,10 +142,10 @@ export default function TrainingBank({data}:{data:Dataset}){
     <><b>Fija la reserva de este dataset</b><span>Guarda su manifiesto para repetir la prueba mientras la versión siga vigente.</span></>}</div>
    <div className="bk-actions">
     {seal?<button disabled={busy} onClick={()=>download("SignaLink-banco-v"+data.version,seal)}>Guardar manifiesto</button>:
-     <button disabled={busy} className="primary" onClick={()=>run("seal")}>Fijar banco</button>}
+     <button disabled={busy||!loaded} className="primary" onClick={()=>run("seal")}>Fijar banco</button>}
     <input ref={picker} type="file" accept=".json" hidden aria-label="Manifiesto del banco"
      onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void run("seal",file)}}/>
-    <button disabled={busy} onClick={()=>picker.current?.click()}>Abrir manifiesto</button>
+    <button disabled={busy||!loaded} onClick={()=>picker.current?.click()}>Abrir manifiesto</button>
    </div>
   </div>
   <div className="bk-controls">
@@ -138,5 +163,7 @@ export default function TrainingBank({data}:{data:Dataset}){
   {message&&<p role="status">{message}</p>}
   {busy&&<button onClick={()=>active.current?.abort()}>Cancelar evaluación</button>}
   {report&&<Results report={report}/>}
+  {seal&&ledger&&<TrainingRegistry key={[base,candidate,ledger.events.length,!!report].join("-")} ledger={ledger} base={a} seal={seal} report={report} busy={busy} change={kind=>void run(kind)} save={download}/>}
+  {seal&&!ledger&&!busy&&<p role="alert">Registro local no disponible. Verifica la sesión y el almacenamiento del navegador antes de promover.</p>}
  </section>;
 }

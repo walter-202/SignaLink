@@ -94,25 +94,44 @@ async function audit(data:Dataset,bank:Meta[],models:Model[],signal:AbortSignal)
  return fingerprint([[...sources],[...checked.values()].map(describe)]);
 }
 
-async function infer(models:Model[],samples:Float32Array,signal:AbortSignal){
- const files=await Promise.all(models.map(async j=>{
-  try{return {labels:j.metrics.labels,bytes:new Uint8Array(await (await verifiedModel(j)).arrayBuffer())}}
-  catch{throw Error("Falló la descarga o la verificación SHA-256 de un modelo.")}
- }));
+export type PerformanceSample={
+ modelBytes:number;wasmBytes:number|null;bankBytes:number;ioBytes:number;
+ startupMs:number;count:number;p50Ms:number;p95Ms:number;
+};
+
+async function infer(job:Model,samples:Float32Array,signal:AbortSignal){
+ let bytes:Uint8Array<ArrayBuffer>;
+ try{bytes=new Uint8Array(await (await verifiedModel(job)).arrayBuffer())}
+ catch{throw Error("Falló la descarga o la verificación SHA-256 de un modelo.")}
  signal.throwIfAborted();
- const worker=new Worker("/evaluation-worker-v1.mjs",{type:"module"});
+ const worker=new Worker("/evaluation-worker-v2.mjs",{type:"module"});
+ const n=samples.length/4140;
  try{
-  return await new Promise<string[][]>((resolve,reject)=>{
+  return await new Promise<{samples:Float32Array<ArrayBuffer>;answers:string[];perf:PerformanceSample}>((resolve,reject)=>{
    const fail=()=>reject(Error("No se pudo ejecutar ONNX en este navegador."));
    signal.addEventListener("abort",fail,{once:true});
    worker.onerror=fail;
    worker.onmessage=({data})=>{
-    if(!Array.isArray(data?.predictions)||data.predictions.length!==2)return fail();
-    resolve(data.predictions);
+    if(!Array.isArray(data?.answers)||data.answers.length!==n||data.perf?.count!==n||
+       !(data.samples instanceof Float32Array)||data.samples.length!==n*4140)return fail();
+    resolve(data);
    };
-   worker.postMessage({samples,models:files},[samples.buffer,...files.map(f=>f.bytes.buffer)]);
+   worker.postMessage({samples,model:{labels:job.metrics.labels,bytes}},[samples.buffer,bytes.buffer]);
   });
  }finally{worker.terminate()}
+}
+
+export async function checkOrigin(data:Dataset,seal:Seal,models:Model[],signal:AbortSignal){
+ const {bank,seal:current}=await reserve(data,signal);
+ assertSeal(seal,current);
+ const lineage=await audit(data,bank,models,signal);
+ for(const model of models){
+  signal.throwIfAborted();
+  await verifiedModel(model);
+ }
+ const latest=await audit(data,bank,models,signal);
+ if(lineage!==latest)throw Error("Cambió el origen del modelo.");
+ return lineage;
 }
 
 export async function compareBank(data:Dataset,seal:Seal,parent:Model,candidate:Model,signal:AbortSignal){
@@ -122,9 +141,12 @@ export async function compareBank(data:Dataset,seal:Seal,parent:Model,candidate:
  const {bank,samples,seal:actual}=await reserve(data,signal);
  assertSeal(seal,actual);
  const lineage=await audit(data,bank,models,signal);
- const [before,after]=await infer(models,samples,signal);
+ const before=await infer(parent,samples,signal);
+ signal.throwIfAborted();
+ const after=await infer(candidate,before.samples,signal);
  if(lineage!==await audit(data,bank,models,signal))throw Error("El origen de los modelos cambió.");
  signal.throwIfAborted();
  return {seal:actual,models:models.map(describe),lineage,
-   ...summarize(bank,before,after,parent.metrics.labels,candidate.metrics.labels)};
+   performance:[before.perf,after.perf],
+   ...summarize(bank,before.answers,after.answers,parent.metrics.labels,candidate.metrics.labels)};
 }

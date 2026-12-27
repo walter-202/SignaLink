@@ -1,0 +1,17 @@
+.slab .rg{margin-top:18px;padding:18px;border:1px solid #c8d9e0;border-radius:14px;background:#fbfdff;overflow-wrap:anywhere}
+.slab .rg small{letter-spacing:.055em;color:#00645f;font-weight:700}
+.slab .tr .rg h3{font-size:19px;margin:3px 0}
+.slab .rg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.slab .rg-grid>div{padding:14px 16px;border-radius:10px;background:#edf4f8}
+.slab .rg-grid>div>div{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;color:#3f596c;margin-top:6px}
+.slab .rg-grid strong{color:#123b50}
+.slab .rg-result,.slab .rg-confirm{background:#fff0df;color:#753b08;padding:14px;border-radius:10px;margin-top:12px}
+.slab .rg-result[data-ok=true]{background:#dff5eb;color:#075746}
+.slab .rg li{margin:6px 0}
+.slab .rg ul,.slab .rg ol{margin:6px 0;padding-left:20px}
+.slab .rg summary{padding:12px 0;font-weight:650;cursor:pointer;color:#00645f}
+.slab .rg-actions{display:flex;gap:8px;flex-wrap:wrap}
+.slab .rg-actions button:disabled{opacity:.6;cursor:not-allowed}
+.slab .rg-confirm{background:#ecf4fa}
+.slab .rg-confirm p{margin-top:0}
+@media(max-width:680px){.slab .rg{padding:12px}.slab .rg-grid{grid-template-columns:minmax(0,1fr)}.slab .rg-grid>div{padding:12px}.slab .rg-actions button{width:100%}}

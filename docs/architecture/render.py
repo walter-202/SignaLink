@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRSTUV'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRSTUVW'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -422,3 +422,14 @@ triplet(-21,'V-banco','¿La nueva versión conserva lo básico?',
  ('C   /   CASO SINTÉTICO   ·   132 TOMAS DE 3 PARTICIPANTES FICTICIOS',[
  ('Resultado total','126 → 131 aciertos|sobre 132 tomas',1),('Vocabulario nuevo','6 aciertos añadidos|en dos glosas nuevas',0),('Glosas comunes','126 → 125 aciertos|se perdió un HOLA',4),('Revisión humana','Nivel, departamento,|persona y seña',2)])],
  'El promedio subió pero se perdió un acierto básico. Esta prueba técnica no mide precisión real en LSB.')
+
+
+triplet(-22,'W-registro','¿Cuándo promover o revertir un modelo?',
+ 'Laboratorio LSB · El registro fija una referencia de comparación por cuenta y banco en este navegador.',[
+ ('A   /   MEDIR   ·   MISMAS TOMAS Y DISTINTOS PROCESOS DE EVALUACIÓN',[
+ ('Fijar banco','Versión y SHA-256|sin mezclar cohortes',1),('Aislar modelos','Un worker por ONNX|un hilo WASM',0),('Medir latencia','5 de calentamiento|p95 ≤ 33 ms',3),('Medir memoria','WASM y búferes|hasta 64 MiB',2)]),
+ ('B   /   DECIDIR   ·   SOLO PASA SI CUMPLE TODOS LOS CRITERIOS',[
+ ('Proteger lo básico','42 glosas presentes|cero aciertos perdidos',1),('Ampliar cobertura','Más glosas y aciertos|sin bajar la media',0),('Exigir evidencia','≥ 3 personas y 80 %|por glosa candidata',3),('Bloquear pérdidas','Si falla un HOLA|se mantiene la base',4)]),
+ ('C   /   CONFIRMAR   ·   EJEMPLO SINTÉTICO DE 132 TOMAS',[
+ ('Revisar la mejora','r5 → r7|126 → 132 aciertos',1),('Verificar vigencia','Cuenta, banco, origen|y pesos del modelo',0),('Promover en QA','r7 queda como base|en este navegador',2),('Volver a r5','Verificar destino|y registrar el cambio',3)])],
+ 'La promoción requiere confirmación humana. Atención y la cámara siguen con su configuración actual.')

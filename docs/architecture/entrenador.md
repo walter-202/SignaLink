@@ -4,6 +4,35 @@
 
 ![Recorrido completo desde el panel hasta el archivo ONNX](figures/C-entrenador.svg)
 
+<a id="registro"></a>
+## Registro de modelos del laboratorio
+
+![Medición, criterios de promoción y reversión en QA](figures/W-registro.svg)
+
+En **Laboratorio → Entrenamiento → Banco LSB**, fija o abre el [banco de evaluación](#banco), compara dos revisiones y revisa **Registro de modelos**. Al promover una candidata, la próxima comparación de ese banco parte de ella. Es una decisión humana de QA. La cámara, las reglas de selección por nivel y los modelos publicados de Atención siguen intactos.
+
+### Qué se exige para ampliar el vocabulario
+
+La [política lsb-qa/v1](../../apps/web/src/features/model-lab/training-registry.ts) aplica los siguientes criterios en conjunto.
+
+- La revisión debe ser posterior y tener pesos distintos. Si ya hay una referencia local, debe ser la base de la comparación. La candidata conserva todas las salidas previas y añade al menos una.
+- El banco y la candidata cubren las 42 glosas básicas. Una sola toma antes correcta que ahora falla bloquea la promoción en cualquier nivel. El número de aciertos debe subir y la media por glosa debe mantenerse o mejorar.
+- Cada glosa de la candidata necesita al menos tres participantes y un 80 % de aciertos. Con tres tomas por glosa tienen que acertarse las tres. Es un umbral inicial para el laboratorio. Antes de pasar a uso real hace falta evaluar la diversidad de participantes, las variantes regionales y la calidad lingüística con la comunidad sorda.
+- Se requieren al menos 30 inferencias, una por toma, un percentil 95 de hasta 33 ms y una memoria medible de hasta 64 MiB. Una lectura incompleta impide promover. Los dos presupuestos son provisionales.
+
+### Qué mide el navegador
+
+Cada revisión se ejecuta por separado en un worker de un hilo. El búfer de tomas pasa de uno al siguiente. Se mide aparte el inicio de la sesión ONNX y se descartan cinco inferencias de calentamiento. Los tiempos incluyen la copia de la entrada, la ejecución y la elección de la glosa con mayor puntuación. No incluyen la descarga, la captura ni MediaPipe.
+
+La [instrumentación WASM](../../apps/web/public/evaluation-runtime-v1.mjs) consulta la capacidad de la memoria lineal al terminar. Se suman los bytes del ONNX, el banco y los tensores externos de entrada y salida. La suma excluye el resto del proceso, la interfaz y los picos transitorios. Al actualizar ONNX Runtime repite la prueba del banco para comprobar la lectura del búfer. Valida con equipos físicos y la cámara activa antes de fijar presupuestos de producto.
+
+### Promover y volver atrás
+
+1. Guarda la comparación y comprueba las pérdidas por participante, departamento y nivel. En **Promover en QA** confirma el cambio. El panel verifica otra vez la cuenta, la huella del banco, la procedencia y los pesos. Solo sirve la comparación en memoria.
+2. La referencia y los eventos quedan en IndexedDB por cuenta, banco y condición sintética o real. Si otra pestaña se adelanta, vuelve a abrir el banco. La escritura es atómica dentro del navegador. Las consultas remotas son lecturas separadas. Si falla el almacenamiento local, aún se puede comparar.
+3. Usa **Volver a** y confirma la reversión. Se comprueba que el destino anterior sigue disponible y autorizado. Si cambió o se retiró se conserva el estado. Se puede volver aunque la referencia actual haya sido retirada.
+4. En **Historial local** descarga el JSON con las revisiones, huellas y evidencia de promoción. Borrar el almacenamiento del sitio elimina el historial local. No se sincroniza entre dispositivos ni funciona como registro de auditoría centralizado.
+
 <a id="banco"></a>
 ## Banco de evaluación LSB
 
@@ -17,7 +46,7 @@ En **Laboratorio → Entrenamiento → Banco LSB** selecciona el dataset que con
 2. **Guardar manifiesto** descarga un JSON con esquema, versión, condición sintética, cantidad y huella SHA-256. La huella cubre el orden estable por identificador de toma, los metadatos de prueba normalizados y los valores de entrada remuestreados a 30 × 138. El manifiesto no contiene grabaciones, vectores, códigos individuales ni claves. La huella identifica el contenido, sin autenticar por sí sola quién hizo la prueba.
 3. En otra sesión usa el mismo dataset y **Abrir manifiesto**. Si cambian las entradas o falta el permiso de acceso, la verificación falla. No se crea una copia permanente de las grabaciones. La reserva se puede repetir mientras la versión exista y siga autorizada. Conserva el manifiesto con el registro de la evaluación.
 4. Elige **Base** y **Candidata** entre los trabajos neuronales terminados de la misma cohorte sintética o real. Solo se ofrecen las últimas cien revisiones compatibles. El [evaluador](../../apps/web/src/features/model-lab/training-bank-run.ts) comprueba también los modelos de origen, incluso fuera de esa lista. Si una toma o participante reservado aparece en entrenamiento o validación de alguna revisión, se interrumpe la comparación. Mantén códigos estables por participante entre versiones, ya que un cambio de identidad no puede detectarse solo con metadatos.
-5. **Comparar modelos** descarga dos ONNX, valida sus huellas y los ejecuta en un [worker](../../apps/web/public/evaluation-worker-v1.mjs) con un hilo WASM y una sesión a la vez. Ambos reciben el mismo búfer, de hasta 32,4 MiB para 2048 tomas. La lectura por páginas puede traer también filas de otros grupos. Solo las de prueba llegan a la inferencia. Se comprueban otra vez versiones, trabajos y origen antes de mostrar resultados. Es una verificación de cliente, sin transacción entre esas lecturas.
+5. **Comparar modelos** descarga dos ONNX, valida sus huellas y los ejecuta cada uno en su propio [worker](../../apps/web/public/evaluation-worker-v2.mjs) con un hilo WASM y una sesión a la vez. Ambos reciben el mismo búfer, de hasta 32,4 MiB para 2048 tomas. La lectura por páginas puede traer también filas de otros grupos. Solo las de prueba llegan a la inferencia. Se comprueban otra vez versiones, trabajos y origen antes de mostrar resultados. Es una verificación de cliente, sin transacción entre esas lecturas.
 6. **Descargar comparación** exporta las revisiones con sus huellas y orden de salidas, la identidad del banco y resultados agrupados. Los códigos de participante se sustituyen por alias propios del banco. Protege el informe, ya que grupos pequeños podrían permitir reconocer personas.
 
 ### Interpretación y decisión
@@ -37,7 +66,7 @@ node qa/neural-panel.mjs
 node qa/visual-requests.mjs
 ```
 
-El [ensayo de QA](../../apps/web/qa/evaluation-bank.mjs) ejecuta dos grafos ONNX deterministas, con 42 y 44 salidas y órdenes distintos, en Chromium de escritorio y móvil emulado. Supabase y los vectores son simulados. Las 132 tomas de prueba cubren 44 glosas de tres participantes ficticios, uno por departamento. La base acierta 126 y la candidata 131. En las 126 tomas comunes cae de 126 a 125 por una pérdida introducida en HOLA. Las seis nuevas se aciertan. Este ejemplo muestra por qué la cifra global puede ocultar un retroceso. Las cifras no son estimaciones de rendimiento con personas reales.
+El [ensayo de QA](../../apps/web/qa/evaluation-bank.mjs) ejecuta tres grafos ONNX deterministas, con 42 y 44 salidas y órdenes distintos, en Chromium de escritorio y móvil emulado. Supabase y los vectores son simulados. Las 132 tomas de prueba cubren 44 glosas de tres participantes ficticios, uno por departamento. La base r5 acierta 126 y la candidata r6 acierta 131. En las 126 tomas comunes cae de 126 a 125 por una pérdida introducida en HOLA. Las seis nuevas se aciertan. El registro bloquea r6. La revisión r7 logra 132 aciertos y permite ensayar la promoción y la reversión a r5. Se comprueban también los límites, el cambio de cuenta, la retirada de revisiones, la persistencia y el conflicto entre dos pestañas. Las cifras no son estimaciones de rendimiento con personas reales.
 
 <a id="refuerzo"></a>
 ## Refuerzo visual de señas LSB

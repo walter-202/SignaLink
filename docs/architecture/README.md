@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexo W · Promoción y reversión](entrenador.md#registro)** · [Diagrama](figures/W-registro.svg)
+
 **[Anexo V · Banco de evaluación LSB](entrenador.md#banco)** · [Diagrama](figures/V-banco.svg)
 
 **[Anexo U · Refuerzo de señas visuales](entrenador.md#refuerzo)** · [Diagrama](figures/U-refuerzo.svg)
