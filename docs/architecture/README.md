@@ -4,7 +4,7 @@
 
 **[Manual de usuario](../manual-usuario.md)** · **[Guion de pruebas por rol](../qa/recorrido-roles.md)**
 
-**[Anexo AB · De una toma al retiro del dataset](../qa/recorrido-roles.md#trazabilidad)** · [Diagrama](figures/AB-trazabilidad.svg) · [Prueba reproducible](../../apps/web/qa/recording-lifecycle.mjs)
+**[Anexo AB · De una toma al ONNX y su retiro](../qa/recorrido-roles.md#trazabilidad)** · [Diagrama](figures/AB-trazabilidad.svg) · [Prueba reproducible](../../apps/web/qa/recording-lifecycle.mjs)
 
 **[Anexo AA · Ventanilla y servidor privado](adr/ADR-003-ventanilla.md)** · [Diagrama](figures/AA-ventanilla.svg) · [Operación del servicio](../../services/inference/README.md)
 

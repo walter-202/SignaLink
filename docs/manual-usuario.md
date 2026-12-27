@@ -241,6 +241,8 @@ Para pedir refuerzo, selecciona **Seña por reforzar** y **Situación para graba
 5. Define entre 1 y 30 **Épocas**. Cada época es una pasada por los ejemplos elegidos. Si estás viendo el historial antiguo, pulsa **Volver a los últimos trabajos**. Pulsa **Poner en cola** una vez. El cálculo ocurre fuera del navegador. Usa **Actualizar trabajos** para consultar el estado o **Cancelar trabajo** si corresponde.
 6. En **Historial**, abre la revisión. Examina pérdidas, aciertos por seña, tiempo y recursos. Si el trabajo queda en cola, consulta al equipo técnico antes de enviar otro. Si terminó correctamente, conserva juntos **Descargar ONNX** y **Etiquetas y métricas JSON**. La huella SHA-256 identifica los pesos verificados.
 
+Cuando **Historial** muestre «Completado», comprueba la arquitectura. «Red auxiliar de QA» identifica un ensayo técnico de dos colores. No lo uses para interpretar señas. Abre **Ver SHA-256** y compara la huella con el campo sha256 del JSON. Si la descarga queda bloqueada, actualiza el historial y verifica la vigencia del consentimiento. No reutilices una copia de una versión retirada.
+
 ### Comprobar el resultado
 
 - En **Banco LSB**, pulsa **Fijar banco** y **Guardar manifiesto**. Para repetir la evaluación, selecciona el mismo conjunto y usa **Abrir manifiesto**. Elige **Base** y **Candidata** con pesos distintos. Pulsa **Comparar modelos**, revisa los resultados por nivel, departamento, participante y seña, y usa **Descargar comparación**. Si sube el total pero se pierde un acierto en HOLA, revisa esa pérdida antes de avanzar.

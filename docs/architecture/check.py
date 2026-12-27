@@ -32,7 +32,7 @@ def group(path):
     if name.startswith(("qa/turn-guide.", "qa/login-fields.", "qa/history-fields.", "qa/workspace-exit.", "qa/studio-access.", "qa/attention-catalog.", "public/avatars/", "src/features/avatar/", "src/features/attention/",
                         "src/features/procedure-history/", "src/features/lsb-catalog/")):
         return "04-atencion"
-    if name.startswith(("qa/recording-lifecycle.", "qa/collaboration-", "qa/evidence-", "qa/capture-steps.")):
+    if name.startswith(("qa/recording-lifecycle.", "qa/recording-worker.", "qa/collaboration-", "qa/evidence-", "qa/capture-steps.")):
         return "05-estudio"
     if name.startswith("src/features/model-lab/"):
         if Path(name).name.lower().startswith(("training", "distillation", "catalog", "vocab", "version-reader")):

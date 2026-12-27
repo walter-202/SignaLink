@@ -159,6 +159,17 @@ try{
   await page.addStyleTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".css")).text});
   await page.addScriptTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".js")).text});
   }
+  const flow=[];
+  const checkpoint=async (id,loc)=>{
+   if(!process.env.SIGNALINK_EVIDENCE_DIR)return;
+   await loc.first().evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+   await page.waitForTimeout(150);
+   const focus=await loc.first().boundingBox();
+   assert(focus&&focus.y<844&&focus.y+focus.height>0);
+   const name=id+"-"+width+".jpg";
+   await loc.page().screenshot({path:process.env.SIGNALINK_EVIDENCE_DIR+"/"+name,quality:72,animations:"disabled"});
+   flow.push({id,name,focus,role:"A"});
+  };
   await mount(page);
   const button=name=>page.getByRole("button",{name,exact:true});
   const save=async name=>{
@@ -186,6 +197,7 @@ try{
   await button("Fijar banco").click();
   await pick(page,"Base","01000000-0000-4000-8000-000000000000");
   await pick(page,"Candidata","01000000-0000-4000-8000-000000000001");
+  await checkpoint("D01",compare);
   const seal=await save("Guardar manifiesto");
   assert.deepEqual(Object.keys(seal).sort(),["schema","sha256","synthetic","total","version"]);
   assert.equal(seal.total,132);
@@ -194,6 +206,7 @@ try{
   if(!await result.count())throw Error(await page.locator(".bk").innerText());
   const report=await save("Descargar comparación");
   const registry=page.getByTestId("registry");
+  await checkpoint("D02",button("Promover r6 en QA"));
   assert.ok(await button("Promover r6 en QA").isDisabled());
   assert.match(await registry.innerText(),/pérdidas básicas en HOLA/);
   if(process.env.SIGNALINK_CAPTURE==="1")await registry.screenshot({path:"Registro-bloqueo-"+width+".png"});
@@ -270,6 +283,7 @@ try{
    await registry.screenshot({path:"Registro-apta-"+width+".png"});
    writeFileSync("Registro-mediciones-"+width+".json",JSON.stringify({blocked:report.performance,passed:passed.performance},null,2));
   }
+  await checkpoint('D03',promote);
   await promote.click();
   await mode("withdrawn");
   await confirm.click();
@@ -289,8 +303,10 @@ try{
   await click2("Comparar modelos");await click2("Promover r7 en QA");
   await promote.click();await confirm.click();
   await registry.getByText("Referencia central · r7").waitFor();
+  await checkpoint("D04",registry.getByText("Referencia central · r7"));
   await click2("Confirmar promoción");
   await second.getByText(/Otra pestaña o dispositivo actualizó/).waitFor();
+  await checkpoint("D05",second.getByText(/Otra pestaña o dispositivo actualizó/));
   await second.close();
   await mode("other");
   assert.equal(await page.evaluate(async s=>(await window.checks.loadLedger(s)).events.length,seal),0);
@@ -300,9 +316,12 @@ try{
   await load(seal);
   await registry.getByText("Referencia central · r7").waitFor();
   assert.equal(await page.getByLabel("Base",{exact:true}).inputValue(),"01000000-0000-4000-8000-000000000002");
+  let phase=5;
   async function stage(name,caption){
    await button(name).click();await button("Confirmar etapa").click();
-   await registry.getByRole("heading",{name:"Distribución de prueba · "+caption}).waitFor();
+   const heading=registry.getByRole("heading",{name:"Distribución de prueba · "+caption});
+   await heading.waitFor();
+   await checkpoint("D"+String(++phase).padStart(2,"0"),heading);
   }
   await stage("Ampliar al 50 %","50 %");
   await stage("Pausar distribución","Pausada");
@@ -318,6 +337,7 @@ try{
   assert.equal(await page.evaluate(()=>window.qa.requests),count+1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   if(process.env.SIGNALINK_CAPTURE==="1")await registry.screenshot({path:"Distribucion-"+width+".png"});
+  await checkpoint("D11",registry.getByText(/Prueba completada · 1 · Básico/));
   await mode("noBase");
   await button("Volver a r5").click();await button("Confirmar reversión").click();
   await page.getByText(/revisión anterior se retiró/).waitFor();
@@ -328,6 +348,7 @@ try{
   await registry.getByText("Referencia central · r5").waitFor();
   assert.equal(await page.getByLabel("Base",{exact:true}).inputValue(),"01000000-0000-4000-8000-000000000000");
   await registry.locator("summary").filter({hasText:"Historial central"}).click();
+  await checkpoint("D12",registry.getByText("Referencia central · r5"));
   const history=await save("Descargar historial");
   assert.deepEqual(history.events.filter(e=>e.kind!=='stage').map(e=>[e.kind,e.from.revision,e.to.revision]),[["promote",5,7],["rollback",7,5]]);
   assert.deepEqual(history.events.map(e=>e.share),[10,50,0,10,50,100,0]);
@@ -337,6 +358,7 @@ try{
    await page.screenshot({path:"Registro-historial-"+width+".png",fullPage:true});
    writeFileSync("Registro-historial-"+width+".json",JSON.stringify(history,null,2));
   }
+  if(process.env.SIGNALINK_EVIDENCE_DIR)writeFileSync(process.env.SIGNALINK_EVIDENCE_DIR+"/bank-"+width+".json",JSON.stringify({flow,history,report,passed}));
   console.log(width,"OK · bloqueo, límites, vigencia, sesión, conflicto entre pestañas, persistencia y reversión");
   assert.deepEqual(errors,[]);
   console.log({width,seal:seal.sha256,counts:report.total,negativeChecks:7});

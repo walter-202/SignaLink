@@ -244,9 +244,15 @@ Ejecuta `qa/recording-lifecycle.mjs` desde la aplicación con las dependencias d
 | 11–15 | La cuenta B necesita una asignación vigente. Se reproduce el vídeo hasta el final antes de aprobar. El acceso termina con la decisión. | Bandeja, reproducción, glosa artificial y confirmación consultada por A. |
 | 16–19 | Crear y descargar la primera versión con esquema v2. Verificar seis huellas distintas, 138 valores finitos por cuadro y dos etiquetas por cada grupo de participantes. | Dataset, cobertura y participantes. |
 | 20–22 | Calcular tres clasificadores de referencia en el navegador. El piloto permanece bloqueado. Solo el experimento parcial entra en la cola de QA. | Resultados, control de vocabulario, solicitud y trabajo en cola. |
-| 23–24 | Retirar un permiso y comprobar que desaparecen descarga y lectura por lotes. Consultar el estado retirado del trabajo dependiente. | Confirmación y dataset retirado. |
+| N01–N03 | Reclamar el trabajo, ajustar con dos muestras y medir las otras particiones por separado. Comparar las salidas de la red y ONNX Runtime Web antes de finalizar el trabajo. | Historial en curso, métricas y evolución por época. |
+| N04–N05 | Verificar que B no puede descargar los pesos. Descargar ONNX y JSON como A. Contrastar bytes, huella, orden de clases y las seis salidas de la segunda ejecución en WASM. | Confirmación de SHA-256 y orden de glosas. |
+| 23–24 | Retirar un permiso. Verificar que se deniegan nuevas lecturas del dataset y del modelo y que ya no queda el binario en la tabla local. Consultar el estado retirado del trabajo dependiente. | Confirmación y dataset retirado. |
 
-Cada ancho comienza con una base nueva. Se capturan los pasos de la primera muestra y se repite el circuito con las otras cinco. Los informes `trace-1440.json` y `trace-390.json` permiten seguir las seis huellas de cada ejecución. Los resultados de color no se extrapolan a LSB. La prueba no ejecuta PyTorch, no exporta nuevos pesos ONNX y no cambia el modelo de Atención. Para evaluar el uso real falta repetir con MediaPipe sin sustitución, consentimiento verificable, evaluación lingüística y el trabajador neuronal conectado al entorno autorizado.
+Cada ancho comienza con una base nueva. Se capturan los pasos de la primera muestra y se repite el circuito con las otras cinco. Los informes `trace-1440.json` y `trace-390.json` permiten seguir las seis huellas de cada ejecución. Los resultados de color no se extrapolan a LSB. Por defecto el proceso Node de QA entrena una red auxiliar con ocho unidades tanh y un centro calculado solo sobre entrenamiento. La red exportada recibe [1, 30, 138] y devuelve dos logits. El ensayo exige una diferencia máxima de 0,001 y la misma decisión entre JavaScript y ONNX. Los colores separables pueden producir aciertos con confianza cercana al azar. El resultado no autoriza su uso en Atención.
+
+Para probar el entrenador PyTorch en un equipo con los requisitos de model-lab/neural, usa un directorio de evidencia nuevo y ejecuta `SIGNALINK_QA_TRAINER=torch SIGNALINK_CAPTURE=1 node qa/recording-lifecycle.mjs`. Esa opción invoca worker.py con --simulation y el JSON temporal recién exportado. El trabajador calcula la paridad con ONNX Runtime CPU. El navegador vuelve a verificar las descargas. No se llama a un proyecto remoto.
+
+**Distribución separada.** Las dos etiquetas de color no completan las 42 básicas. El ensayo `qa/evaluation-bank.mjs` usa otros tres grafos sintéticos con 132 ejemplos artificiales y el registro SQL local. Con SIGNALINK_EVIDENCE_DIR genera D01–D12 y los registros bank-1440.json y bank-390.json. El caso r6 pierde HOLA. La r7 permite ensayar 10 %, 50 %, pausa, reanudación, 50 %, 100 % y reversión. Ninguna etapa activa la cámara. Para evaluar el uso real falta repetir con MediaPipe sin sustitución, consentimiento verificable, evaluación lingüística y el trabajador neuronal conectado al entorno autorizado.
 
 ### Repetir los ensayos y generar la evidencia
 
@@ -255,12 +261,12 @@ Usar Node.js 24, las dependencias de la aplicación, `esbuild`, `@electric-sql/p
 ```bash
 export SIGNALINK_EVIDENCE_DIR="$(mktemp -d)"
 node qa/collaboration-db.mjs
+pnpm copy:onnxruntime-wasm
 SIGNALINK_CAPTURE=1 node qa/recording-lifecycle.mjs
 SIGNALINK_CAPTURE=1 node qa/collaboration-flow.mjs
 node qa/evidence-turn-guide.mjs
 node qa/evidence-history-fields.mjs
 node qa/evidence-studio-access.mjs
-pnpm copy:onnxruntime-wasm
 node qa/evidence-models.mjs
 ```
 

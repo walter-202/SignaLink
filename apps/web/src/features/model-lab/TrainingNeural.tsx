@@ -17,6 +17,7 @@ type Comparison = {
 };
 type Priority = {label:string;n:number;errors:number;uncertainty:number;priority:number;confused_with:string|null};
 type Metrics = {
+ architecture?:string;
  active?:{policy:string;classes:Priority[];truncated?:boolean;total?:number};
  replay?:{policy?:string;truncated?:boolean;total?:number;allocation?:{label:string;available:number;retained:number}[];
    limit:number;available:number;retained:number;added:number;used:number;selection_sha256:string};
@@ -393,7 +394,7 @@ export default function TrainingNeural({open,data,goal,pilotOnly,requirePilot}:P
 
  return <section className="nn">
   <div className="tr-line">
-   <div><small>PyTorch · Dataset v{data.version}</small><h2>Entrenamiento neuronal</h2></div>
+   <div><small>Dataset v{data.version}</small><h2>Entrenamiento neuronal</h2></div>
    <button disabled={disabled} onClick={()=>refresh()}><RefreshCw size={15}/> Actualizar trabajos</button>
   </div>
   {data.synthetic&&<p className="nn-sim">Simulación de QA · Datos sintéticos. Los resultados no miden la precisión de LSB real.</p>}
@@ -474,6 +475,9 @@ export default function TrainingNeural({open,data,goal,pilotOnly,requirePilot}:P
    {job.status==="failed"&&<p role="alert">Falló el trabajo. {job.error||"Revisa los datos y el proceso de entrenamiento."}</p>}
    {job.status==="withdrawn"&&<p>Este resultado fue retirado. La descarga ya no está disponible.</p>}
    {job.status==="succeeded"&&job.metrics&&job.model_sha256&&<>
+    <p>Arquitectura · {job.metrics.architecture==="qa-mean-tanh-8/v1"
+     ?"Red auxiliar de QA · JavaScript · Solo para pruebas"
+     :job.metrics.architecture===architecture?"PyTorch · Convolución temporal":job.metrics.architecture||"Sin identificar"}</p>
     <OutputCoverage labels={job.metrics.labels}/>
     <ActivePlan open={open} data={data} job={job} m={job.metrics} disabled={disabled}/>
     <ReplaySummary m={job.metrics}/>

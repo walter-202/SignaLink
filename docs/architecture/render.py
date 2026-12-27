@@ -490,12 +490,12 @@ triplet(-26,'AA-ventanilla','Una atención, dos personas y un canal acordado',
  ('Revisor habilitado','Probar servidor|sin adjuntar datos',3),('Next.js','Comprobar permisos|y generar 30 × 138',1),('Servicio privado','ONNX en memoria|una ventana a la vez',2),('Panel de QA','Modelo, clases|y tiempos en CPU',0)])],
  'Si el servicio está ocupado, la atención sigue por su canal. La prueba no acredita precisión en LSB.')
 
-triplet(-27,'AB-trazabilidad','De la grabación al retiro del dataset',
+triplet(-27,'AB-trazabilidad','De la grabación al ONNX y su retiro',
  'Dos cuentas locales y seis vídeos de prueba. La identidad de cada toma se verifica durante la exportación.',[
  ('A   /   CAPTURA   ·   FUENTE DE COLOR Y PUNTOS SIMULADOS',[
  ('Grabar','MediaRecorder|Vídeo sin audio',1),('Guardar','Toma privada|Tamaño y SHA-256',0),('Analizar','138 valores por cuadro|y tiempos en ms',2),('Asignar','Permisos distintos para|revisión y entrenamiento',3)]),
  ('B   /   REVISIÓN INDEPENDIENTE   ·   LA CUENTA DE CAPTURA GESTIONA EL DATASET',[
  ('Otra cuenta','Ver el vídeo entero|y aprobar la etiqueta',3),('Crear versión','Seis tomas aceptadas|en el dataset v1',1),('Separar personas','Dos tomas por grupo|sin cruzar códigos',2),('Comparar','Tres clasificadores|de referencia locales',0)]),
  ('C   /   CONTROL DE USO   ·   SIN PUBLICAR PESOS EN ATENCIÓN',[
- ('Verificar el piloto','Faltan señas básicas|El piloto se bloquea',4),('Ensayo local','Poner en cola|sin ejecutar PyTorch',1),('Retirar permiso','La versión deja|de estar disponible',2),('Comprobar','Sin acceso al lote|Trabajo retirado',0)])],
- 'Se prueba la continuidad del proceso. Para evaluar LSB se necesitan vídeos y revisión lingüística reales.')
+ ('Verificar el piloto','Faltan señas básicas|El piloto se bloquea',4),('Ajustar en QA','Red auxiliar local|Dos clases de color',1),('Reabrir ONNX','Comprobar la huella|y las seis predicciones',2),('Retirar permiso','Sin versión ni pesos|Trabajo retirado',0)])],
+ 'El ensayo de distribución usa otras revisiones con 42 básicas. Ver anexos V, W y X.')

@@ -1,8 +1,9 @@
-// Run in apps/web with CHROMIUM and optional SIGNALINK_CAPTURE=1.
+// Run in apps/web after copy:onnxruntime-wasm with CHROMIUM and optional SIGNALINK_CAPTURE=1.
 // MediaRecorder, quality gates, SQL, version export and reference classifiers run locally.
 // Synthetic video and landmark fixtures do not demonstrate sign-language accuracy.
 // The actual laboratory and shell exercise a private PostgreSQL instance.
 // Auth and Storage transport are doubles. No request can reach an external service.
+import {exercise} from "./recording-worker.mjs";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {join} from "node:path";
@@ -113,6 +114,9 @@ try{
      import Page from "./src/app/(workspace)/laboratorio/page";
      import AppShell from "./src/components/layout/AppShell";
      import Login from "./src/app/login/page";
+     import {resample} from "./src/features/model-lab/training-inference";
+     import {planDelivery} from "./src/features/model-lab/training-delivery";
+     Object.assign(window,{resample,planDelivery});
      const root=createRoot(document.getElementById("root"));
      window.mount=async path=>{
       if(path!=="/laboratorio"||!window.viewer.authenticated)throw Error("Session");
@@ -157,7 +161,7 @@ try{
      return {data};
     });
     await context.exposeFunction("sql",async(name,args)=>{
-     assert.ok(["studio_collab","studio_cohort_status","studio_freeze_v2","studio_sample_page","studio_training_summary","studio_analyze_v2","studio_nn_enqueue","studio_nn_cancel"].includes(name));
+     assert.ok(["studio_collab","studio_cohort_status","studio_freeze_v2","studio_sample_page","studio_training_summary","studio_analyze_v2","studio_nn_enqueue","studio_nn_cancel","studio_nn_download"].includes(name));
      if(args?.p_features)args.p_features=JSON.stringify(args.p_features);
      const result=await rpc(role,name,args);
      if(result.error)console.log("QA",role,name,result.error.code);
@@ -167,7 +171,7 @@ try{
      const query={
       studio_takes:"select * from studio_takes where status='pending' order by created_at desc",
       studio_assessments:"select take_id,revision,run,frames,hands,motion,framing,passed,decision,gloss,reason,synthetic from studio_assessments",
-      studio_nn_jobs:"select id,version,revision,synthetic,epochs,status,created_at from studio_nn_jobs order by revision desc",
+      studio_nn_jobs:"select id,version,revision,synthetic,epochs,status,created_at,metrics,model_sha256,error,parent_id from studio_nn_jobs order by revision desc",
       studio_versions:"select version,created_at,items,withdrawn_at from studio_versions"
      }[table];
      assert.ok(query);
@@ -179,8 +183,12 @@ try{
     const page=await context.newPage();
     page.setDefaultTimeout(6500);
     page.on("pageerror",error=>{errors.push(error.message);console.error(error.message)});
-    await page.route("**/*",route=>route.request().url()==="http://localhost/login?redirectTo=/laboratorio"?
-      route.fulfill({contentType:"text/html; charset=utf-8",body:'<!DOCTYPE html><html lang="es"><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div></html>'}):route.abort());
+    await page.route("**/*",route=>{
+     const url=new URL(route.request().url());
+     if(url.origin==="http://localhost"&&["ort.wasm.min.mjs","ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm"].some(f=>url.pathname==="/onnxruntime/wasm/"+f))return route.fulfill({path:"public"+url.pathname,contentType:url.pathname.endsWith(".wasm")?"application/wasm":"text/javascript"});
+     return route.request().url()==="http://localhost/login?redirectTo=/laboratorio"?
+      route.fulfill({contentType:"text/html; charset=utf-8",body:'<!DOCTYPE html><html lang="es"><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div></html>'}):route.abort();
+    });
     await page.goto("http://localhost/login?redirectTo=/laboratorio");
     await page.evaluate(viewer=>window.viewer=viewer,{id:users[role],reviewer:true,email:role.toLowerCase()+"@example.invalid"});
     page.on("dialog",d=>d.accept());
@@ -224,7 +232,7 @@ try{
     const rect=await loc.first().boundingBox();
     assert(rect&&rect.y<height&&rect.y+rect.height>0);
     const name=id+"-"+width+".jpg";
-    await page.screenshot({path:join(out,name),quality:80,animations:"disabled"});
+    await page.screenshot({path:join(out,name),quality:72,animations:"disabled"});
     steps.push({id,name,focus:rect,role:page===A?"A":"B"});
    };
    const participants=await db.query(`select distinct on (split) participant,split from (
@@ -353,6 +361,8 @@ try{
    const [job]=await act("A","select id,status,version,synthetic from studio_nn_jobs");
    assert(job.synthetic&&job.version===1&&job.status==="queued");
    await save(A,"22","Cancelar trabajo");
+   const trained=await exercise({page:A,rpc,job,version,save,act});
+   console.log(width,trained.sha,trained.bytes,trained.metrics.parity_max_abs);
    await click(A,"Tareas");
    await click(A,"Enviadas");
    await button(A,"Retirar consentimiento").first().click();
@@ -367,10 +377,12 @@ try{
    assert(old.retired);
    const [withdrawn]=await act("A","select status from studio_nn_jobs where id=$1",[job.id]);
    assert.equal(withdrawn.status,"withdrawn");
+   assert((await rpc("A","studio_nn_download",{p_id:job.id})).error);
+   assert.equal((await db.query("select job_id from studio_nn_models where job_id=$1",[job.id])).rows.length,0);
    const reread=await rpc("A","studio_sample_page",{p_version:1,p_offset:0,p_limit:32});
    assert(reread.error);
    assert.deepEqual(errors,[]);
-   if(capture)writeFileSync(join(out,"trace-"+width+".json"),JSON.stringify({steps,samples,scores,retired:true,job:withdrawn.status,pilotBlocked:true}));
+   if(capture)writeFileSync(join(out,"trace-"+width+".json"),JSON.stringify({steps,samples,scores,trained,retired:true,job:withdrawn.status,pilotBlocked:true}));
    console.log(width,"OK",scores);
   }catch(error){
     console.error("Lifecycle check failed",width,steps.at(-1)?.id);
