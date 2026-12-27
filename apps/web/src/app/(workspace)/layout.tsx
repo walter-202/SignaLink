@@ -1,3 +1,4 @@
+import {EnterpriseProvider,EnterpriseGate} from "@/features/enterprise/context";
 import { labAllowed } from "@/features/model-lab/access";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
@@ -28,9 +29,11 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
     <SpeechRecognitionProvider>
       <SignRecognitionProvider>
         <CameraProvider>
-          <AttentionDataBootstrap>
-            <AppShell showLab={labAllowed(data.claims.sub, process.env.SIGNALINK_LAB_ADMIN_IDS)}>{children}</AppShell>
-          </AttentionDataBootstrap>
+          <EnterpriseProvider key={data.claims.sub} userId={data.claims.sub}>
+            <AppShell showLab={labAllowed(data.claims.sub, process.env.SIGNALINK_LAB_ADMIN_IDS)}>
+              <EnterpriseGate><AttentionDataBootstrap>{children}</AttentionDataBootstrap></EnterpriseGate>
+            </AppShell>
+          </EnterpriseProvider>
         </CameraProvider>
       </SignRecognitionProvider>
     </SpeechRecognitionProvider>

@@ -18,7 +18,8 @@ const stages = ["Solicitud", "Revisión", "Respuesta", "Comprensión"];
 const steps = {welcome:0, camera:0, review:1, reply:2, read:3, done:3};
 const suggestions = ["Quiero solicitar un turno.", "Necesito ayuda para elegir el trámite.", interpreterRequest];
 
-export function TurnGuide({guide, camera, onFinish}:{
+export function TurnGuide({guide, camera, onFinish,allowCamera=true}:{
+  allowCamera?:boolean;
   guide: Guide; camera: UseCameraReturn; onFinish: () => void;
 }) {
   const action = useAttentionStore(s => s.guideAction);
@@ -61,7 +62,7 @@ export function TurnGuide({guide, camera, onFinish}:{
         {previous ? <>
           <strong>Mensaje del personal</strong>
           <blockquote>{previous.reply}</blockquote>
-          <p>Escribe tu respuesta o usa señas. Podrás revisar el mensaje antes de confirmarlo.</p>
+          <p>Escribe tu respuesta{allowCamera?" o usa señas":""}. Podrás revisar el mensaje antes de confirmarlo.</p>
         </> : <>
         <p>Elige una opción o escribe tu solicitud. Puedes cambiar el texto antes de confirmar.</p>
         <div className="turn-options">{suggestions.map((text,i)=>
@@ -73,13 +74,14 @@ export function TurnGuide({guide, camera, onFinish}:{
         <textarea id="turn-request" rows={3} value={request} maxLength={500} placeholder={previous?"Escribe aquí…":"Quiero un turno para…"}
           onChange={e=>action({type:"write",value:e.currentTarget.value})}/>
         <p className="turn-note">El texto queda en esta guía. Evita incluir datos personales. La guía no reserva turnos ni contacta a intérpretes.</p>
-        <div className="turn-actions"><Button onClick={()=>action({type:"camera"})}><Hand size={19}/> Usar señas</Button>
+        <div className="turn-actions">{allowCamera&&<Button onClick={()=>action({type:"camera"})}><Hand size={19}/> Usar señas</Button>}
           <Button variant="primary" disabled={!request.trim()} onClick={()=>action({type:"review"})}>{previous?"Revisar respuesta":"Revisar solicitud"} <ArrowRight size={18}/></Button></div>
         {previous&&!request.trim()&&<Button variant="ghost" onClick={()=>action({type:"cancelFollowup"})}>
           <ArrowLeft size={17}/> Volver al mensaje
         </Button>}
       </>}
-      {phase==="camera"&&<>
+      {phase==="camera"&&!allowCamera&&<Button onClick={()=>action({type:"back"})}>Volver al teclado</Button>}
+      {phase==="camera"&&allowCamera&&<>
         <p>La cámara reconoce algunas señas aisladas. «Turno» no está en v4. Puedes corregir el texto antes de confirmarlo o volver al teclado.</p>
         <p className="turn-note">Solo el mensaje confirmado se guarda en el historial. El vídeo se procesa en este dispositivo.</p>
         <div className="turn-camera">

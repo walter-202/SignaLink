@@ -23,9 +23,9 @@
 <text x="742.625" y="290" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">y control de ruta</text>
 <path d="M586.5,261 L613.5,261" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="903.75" y="206" width="248.25" height="109" rx="12" fill="#e3f5ef" stroke="#08766f" stroke-width="1.5"/>
-<text x="1027.875" y="238" font-size="19" font-weight="700" fill="#08766f" text-anchor="middle">Espacio privado</text>
-<text x="1027.875" y="266" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Atender, historial</text>
-<text x="1027.875" y="290" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">y laboratorio autorizado</text>
+<text x="1027.875" y="238" font-size="19" font-weight="700" fill="#08766f" text-anchor="middle">Inicio por rol</text>
+<text x="1027.875" y="266" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Sede y permisos</text>
+<text x="1027.875" y="290" font-size="16" font-weight="400" fill="#142f47" text-anchor="middle">Ver anexo AC</text>
 <path d="M871.75,261 L898.75,261" stroke="#456176" stroke-width="2" marker-end="url(#arrow)"/>
 <text x="46" y="376" font-size="16" font-weight="700" fill="#456176" text-anchor="start">B   /   ATENCIÓN   ·   VIDEO LOCAL</text>
 <rect x="48.0" y="391" width="248.25" height="109" rx="12" fill="#eaf1ff" stroke="#315eaa" stroke-width="1.5"/>

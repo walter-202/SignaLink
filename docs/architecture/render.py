@@ -58,7 +58,7 @@ def triplet(n,key,title,subtitle,rows,foot,split_last=None):
 triplet(1,'01-sistema','Qué procesa cada parte de SignaLink',
  'La PWA separa la atención al público del estudio de señas. Solo el estudio permite guardar video.',[
  ('A   /   ACCESO AL ESPACIO DE TRABAJO',[
- ('Personal','Correo y contraseña|en /login',1),('Supabase Auth','Sesión en cookies|y verificación SSR',3),('Acceso activo','staff_access|y control de ruta',2),('Espacio privado','Atender, historial|y laboratorio autorizado',0)]),
+ ('Personal','Correo y contraseña|en /login',1),('Supabase Auth','Sesión en cookies|y verificación SSR',3),('Acceso activo','staff_access|y control de ruta',2),('Inicio por rol','Sede y permisos|Ver anexo AC',0)]),
  ('B   /   ATENCIÓN   ·   VIDEO LOCAL',[
  ('Cámara voluntaria','Manos y postura|sin micrófono',1),('Inferencia local','MediaPipe Holistic|y ONNX Runtime Web',0),('Revisión humana','Corregir el borrador|y confirmar la frase',2),('PostgreSQL','Mensaje confirmado|y atención del titular',3)]),
  ('C   /   LABORATORIO   ·   ACCESO RESTRINGIDO',[
@@ -499,3 +499,13 @@ triplet(-27,'AB-trazabilidad','De la grabación al ONNX y su retiro',
  ('C   /   CONTROL DE USO   ·   SIN PUBLICAR PESOS EN ATENCIÓN',[
  ('Verificar el piloto','Faltan señas básicas|El piloto se bloquea',4),('Ajustar en QA','Red auxiliar local|Dos clases de color',1),('Reabrir ONNX','Comprobar la huella|y las seis predicciones',2),('Retirar permiso','Sin versión ni pesos|Trabajo retirado',0)])],
  'El ensayo de distribución usa otras revisiones con 42 básicas. Ver anexos V, W y X.')
+
+triplet(-28,'AC-institucion','De la institución a la ventanilla',
+ 'Una cuenta por persona. La sede recibe un aviso y el funcionario conserva la conversación.',[
+ ('A   /   ADMINISTRACIÓN   ·   CAMBIOS CON CONTROL DE REVISIÓN',[
+ ('Alta','Institución, sector|y sede principal',1),('Estructura','Sucursales, puestos|y dispositivos',0),('Personal','Cuenta habilitada|Rol y sucursal',2),('Configuración','Trámites y frases|Cámara y portal',3)]),
+ ('B   /   ATENCIÓN   ·   UNA SOLICITUD ABIERTA POR TIPO Y CASO',[
+ ('Ventanilla','Orientación o trámite|Revisar la respuesta',0),('Derivar','Elegir otra sede|Enviar aviso',1),('Supervisión','Coordinar ayuda|Confirmar resolución',3),('Cierre','Confirmar y finalizar|Historial propio',0)]),
+ ('C   /   ACCESO A DATOS   ·   CONTROLES EN POSTGRESQL',[
+ ('Identidad','Sesión y personal|activo',1),('Afiliación','Institución, rol|y sucursal',2),('Alcance','Casos propios, sede|o institución',0),('Consulta','Resumen por rol|CSV o auditoría',3)])],
+ 'Los mensajes y las notas siguen siendo privados. El laboratorio requiere autorización aparte.')

@@ -42,7 +42,7 @@ def group(path):
         if "onnx" in name or "lsb-reference" in name:
             return "03-transformer"
         return "02-entrada"
-    if name.startswith("src/") or name in {"package.json", "public/sw.js", "public/manifest.webmanifest"}:
+    if name.startswith(("src/", "qa/enterprise-")) or name in {"package.json", "public/sw.js", "public/manifest.webmanifest"}:
         return "01-sistema"
     return None
 
@@ -76,7 +76,7 @@ def main():
             raise SystemExit(f"Falta diagrama {key} en la guía.")
     for name in ("A-incremental", "B-aprendizaje", "C-entrenador", "D-red-temporal",
                  "E-pesos", "F-regresiones", "G-memoria", "H-recursos", "I-activo", "J-comparacion",
-                 "K-destilacion", "L-medicion", "M-niveles", "N-atencion-lsb", "O-turno", "P-piloto", "Q-intenciones", "R-dialogos", "S-contexto", "T-aclaraciones", "U-refuerzo", "V-banco", "W-registro", "X-distribucion", "Y-recorridos", "Z-colaboracion", "AA-ventanilla", "AB-trazabilidad"):
+                 "K-destilacion", "L-medicion", "M-niveles", "N-atencion-lsb", "O-turno", "P-piloto", "Q-intenciones", "R-dialogos", "S-contexto", "T-aclaraciones", "U-refuerzo", "V-banco", "W-registro", "X-distribucion", "Y-recorridos", "Z-colaboracion", "AA-ventanilla", "AB-trazabilidad", "AC-institucion"):
         if f"(figures/{name}.svg)" not in guide:
             raise SystemExit(f"Falta anexo {name} en la guía.")
     for doc in (HERE / "README.md", HERE / "operacion.md", HERE / "incremental.md", HERE / "entrenador.md"):
@@ -94,7 +94,7 @@ def main():
     changed = [k for k in sorted(set(current) | set(expected)) if expected.get(k) != current.get(k)]
     if changed:
         raise SystemExit("Revisar estos diagramas y sus dependencias → " + ", ".join(changed))
-    print("Seis diagramas, veintiocho anexos, enlaces y huellas de Git verificados.")
+    print("Seis diagramas, veintinueve anexos, enlaces y huellas de Git verificados.")
 
 
 if __name__ == "__main__":

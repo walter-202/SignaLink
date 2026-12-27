@@ -47,7 +47,7 @@ try{
     page.on("pageerror",error=>errors.push(error.message));
     await page.route("**/*",r=>r.request().url().startsWith("http://localhost/")?
       r.fulfill({contentType:"text/html",body:'<!doctype html><html lang="es"><meta name="viewport" content="width=device-width, initial-scale=1"><main id="root"></main></html>'}):r.abort());
-    for(const path of ["/laboratorio","/atender","/historial","/login"]){
+    for(const path of ["/laboratorio","/atender","/historial","/administracion","/reportes","/login"]){
       await page.goto("http://localhost"+path);
       await page.addScriptTag({content:result.outputFiles[0].text});
       const email=page.getByLabel("Correo electrónico");
@@ -75,7 +75,7 @@ try{
       await password.fill("clave.simulada");
       await password.press("Enter");
       await page.waitForFunction(()=>window.login.destination!==undefined);
-      assert.equal(await page.evaluate(()=>window.login.destination),path==="/login"?"/atender":path);
+      assert.equal(await page.evaluate(()=>window.login.destination),path==="/login"?"/inicio":path);
       assert.deepEqual(await page.evaluate(()=>window.login.submits),["usuario@example.invalid","usuario@example.invalid"]);
     }
     assert.deepEqual(errors,[]);

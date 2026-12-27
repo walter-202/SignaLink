@@ -9,7 +9,7 @@ const selectionKey = "signalink.active-reference";
 
 export function AttentionDataBootstrap({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const historyOnly = pathname === "/laboratorio" || historyRpcEnabled() && (pathname === "/historial" || pathname.startsWith("/historial/"));
+  const historyOnly = (pathname !== "/atender" && !pathname.startsWith("/historial")) || historyRpcEnabled() && (pathname === "/historial" || pathname.startsWith("/historial/"));
   const loadRecords = useAttentionStore((state) => state.loadRecords);
   const activeId = useAttentionStore((state) => state.activeRecordId);
   const active = useAttentionStore((state) =>

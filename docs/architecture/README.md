@@ -4,6 +4,10 @@
 
 **[Manual de usuario](../manual-usuario.md)** · **[Guion de pruebas por rol](../qa/recorrido-roles.md)**
 
+**[Anexo AC · Organización y atención por sucursal](../manual-usuario.md#institucion)** · [Diagrama](figures/AC-institucion.svg) · [Recorrido de 32 pasos](../qa/recorrido-roles.md#empresa)
+
+`/inicio` carga la afiliación mediante `enterprise_qa`. El menú filtra por rol y el servidor verifica la identidad, la afiliación activa y el alcance. Cada alta de atención toma la organización y la sucursal de la cuenta. Los permisos previos por propietario permanecen vigentes. Los cambios administrativos comparan la revisión bajo bloqueo. Las solicitudes usan un índice único parcial por caso y tipo. Los eventos guardan la acción y el actor. Solo se entregan resúmenes acotados sin notas ni mensajes de terceros. El laboratorio mantiene sus permisos independientes.
+
 **[Anexo AB · De una toma al ONNX y su retiro](../qa/recorrido-roles.md#trazabilidad)** · [Diagrama](figures/AB-trazabilidad.svg) · [Prueba reproducible](../../apps/web/qa/recording-lifecycle.mjs)
 
 **[Anexo AA · Ventanilla y servidor privado](adr/ADR-003-ventanilla.md)** · [Diagrama](figures/AA-ventanilla.svg) · [Operación del servicio](../../services/inference/README.md)

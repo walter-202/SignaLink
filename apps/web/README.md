@@ -13,7 +13,7 @@ pnpm install --frozen-lockfile
 pnpm dev:web
 ```
 
-Abre `http://localhost:3000`. La ruta `/` redirige a `/atender`.
+Abre `http://localhost:3000`. La ruta `/` redirige a `/inicio`.
 
 ## Vistas
 
@@ -66,7 +66,7 @@ La interfaz usa Next.js, TypeScript, Tailwind CSS 4, configuración compatible c
 
 ## Conexión con Supabase
 
-El inicio de sesión y la sesión SSR usan `@supabase/ssr`, cookies y `getClaims()` para verificar al personal en páginas protegidas. `src/proxy.ts` renueva la sesión y protege `/atender`, `/historial` y `/laboratorio`; el layout vuelve a verificar la identidad. El cliente del navegador solo usa la URL y publishable key. Nunca se incluye una clave `service_role` o `sb_secret` en el frontend.
+El inicio de sesión y la sesión SSR usan `@supabase/ssr`, cookies y `getClaims()` para verificar al personal en páginas protegidas. `src/proxy.ts` renueva la sesión y protege las rutas institucionales, `/atender`, `/historial` y `/laboratorio`; el layout vuelve a verificar la identidad. El cliente del navegador solo usa la URL y publishable key. Nunca se incluye una clave `service_role` o `sb_secret` en el frontend.
 
 El esquema inicial está en `supabase/migrations/`. Se aplicó al proyecto `la-voz-de-tus-manos` en `sa-east-1`. `attentions`, `attention_messages` y `staff_access` tienen RLS habilitado. Solo las cuentas incluidas en `staff_access` pueden entrar; cada miembro autorizado ve sus propios registros. Los mensajes no se pueden modificar desde la app y no se permite leer ni escribir como usuario anónimo. El estudio utiliza tablas y políticas propias para las grabaciones, revisiones y versiones.
 
@@ -83,7 +83,7 @@ set display_name = excluded.display_name, is_active = true;
 
 Luego el personal inicia sesión en `/login`. No compartas claves secretas para que otra persona pueda ejecutar la app.
 
-La política de RLS actual separa la información por cuenta de personal. Para compartir atenciones entre varias cuentas de una misma institución se añadirá un modelo explícito de organización y membresías antes de abrir ese acceso; no se usa una política amplia para todos los usuarios autenticados.
+La migración institucional habilita resúmenes por ámbito, con mensajes y notas privados. Ver [manual](../../docs/manual-usuario.md#institucion) y [prueba aislada](../../docs/qa/recorrido-roles.md#empresa).
 
 ## Servicios y siguiente integración
 
@@ -94,7 +94,7 @@ La cámara sigue un puerto equivalente (`CameraService`) con un adaptador de `ge
 Las siguientes integraciones se añadirán detrás de contratos equivalentes, en este orden:
 
 1. **Evaluación del clasificador LSB:** comprobar paridad con Python, medir rendimiento en móvil/CPU/WebGPU y validar por signante y medir errores de segmentación y acumulación de etiquetas.
-2. **Colaboración institucional:** organizaciones, membresías administradas y permisos para que el personal autorizado comparta el historial sin mezclar instituciones.
+2. **Operación institucional**. Probar altas supervisadas, actualización de permisos y reportes a escala en QA remota.
 3. **Privacidad operativa:** acordar retención y borrado de conversaciones antes de un piloto con datos reales; ahora se guarda texto de conversación y notas por cuenta.
 4. **Persistencia y contenido:** catálogo remoto versionado de modelos y recursos LSB cuando estén aprobados, manteniendo la vista previa de cámara fuera del almacenamiento por defecto.
 

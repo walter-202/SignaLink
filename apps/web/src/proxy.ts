@@ -36,5 +36,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/atender/:path*", "/historial/:path*", "/laboratorio/:path*"],
+  matcher: ["/atender/:path*", "/historial/:path*", "/laboratorio/:path*",
+    "/inicio/:path*", "/solicitudes/:path*", "/seguimiento/:path*", "/supervision/:path*", "/reportes/:path*", "/auditoria/:path*", "/administracion/:path*", "/catalogos/:path*", "/configuracion/:path*"],
 };

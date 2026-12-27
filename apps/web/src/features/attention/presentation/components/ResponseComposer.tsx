@@ -9,7 +9,9 @@ import { Dialog } from "@/components/ui/Dialog";
 import { VoiceInputButton } from "@/features/communication";
 import { useAttentionStore } from "@/features/attention/application/attention-store";
 
-const frequentPhrases = [
+import {useEnterprise} from "@/features/enterprise/context";
+
+const defaultPhrases = [
   "Voy a comprobar el horario de esta oficina.",
   "Voy a verificar qué documentos pide este trámite.",
   "Con gusto, le explico los pasos disponibles.",
@@ -22,6 +24,8 @@ interface ResponseComposerProps {
 }
 
 export function ResponseComposer({ textareaRef, guided = false, suggestion }: ResponseComposerProps) {
+  const configured=useEnterprise().data?.catalog.phrases;
+  const frequentPhrases=configured?.length?configured.filter(x=>x.active).map(x=>x.text):defaultPhrases;
   const offline = useOffline();
   const draft = useAttentionStore((state) => state.draft);
   const draftError = useAttentionStore((state) => state.draftError);
@@ -123,7 +127,7 @@ export function ResponseComposer({ textareaRef, guided = false, suggestion }: Re
         <Button size="small" variant="secondary" onClick={() => document.getElementById("response-draft")?.focus()} disabled={!sessionActive || dictationActive}>
           <Keyboard size={15} aria-hidden="true" /> Usar teclado
         </Button>
-        {!guided && <Button
+        {!guided && frequentPhrases.length>0 && <Button
           size="small"
           variant="secondary"
           aria-expanded={phrasesOpen}

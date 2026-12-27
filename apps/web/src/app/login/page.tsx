@@ -25,7 +25,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         .eq("user_id", data.claims.sub)
         .eq("is_active", true)
         .maybeSingle();
-      if (staffAccess) redirect("/atender");
+      if (staffAccess) redirect("/inicio");
     }
   }
 

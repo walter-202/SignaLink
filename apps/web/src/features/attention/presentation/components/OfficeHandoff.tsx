@@ -10,8 +10,8 @@ const options = [
   { title: "Pedir intérprete", icon: Users, help: "El personal consultará si hay apoyo disponible." },
 ];
 
-export function OfficeHandoff({disabled, prepare, respond}: {
-  disabled: boolean; prepare: () => void; respond: () => void;
+export function OfficeHandoff({allowCamera=true, disabled, prepare, respond}: {
+  allowCamera?:boolean; disabled: boolean; prepare: () => void; respond: () => void;
 }) {
   const panel = useRef<HTMLDialogElement>(null);
   const [choice, select] = useState<number | null>(null);
@@ -50,7 +50,7 @@ export function OfficeHandoff({disabled, prepare, respond}: {
             <p>Esta consulta es temporal. Evite incluir claves o números de documento.</p>}
         </div>
         {!ready && choice === null && options.map(({title, help, icon: Icon}, i) =>
-          <button type="button" className="office-option" key={title} onClick={() => {
+          i===1&&!allowCamera ? null : <button type="button" className="office-option" key={title} onClick={() => {
             select(i);
             handBack(i !== 0);
           }}>

@@ -4,6 +4,32 @@
 
 [Manual de usuario](../manual-usuario.md) · [Arquitectura](../architecture/README.md) · [Banco LSB](../architecture/entrenador.md#banco)
 
+<a id="empresa"></a>
+## Institución, atención, derivación y control
+
+[Mapa de decisiones](../architecture/figures/AC-institucion.svg) · [Manual](../manual-usuario.md#institucion)
+
+En `apps/web` usa las dependencias de la aplicación y, para las pruebas aisladas, `@electric-sql/pglite@0.3.14`, `esbuild@0.25.12` y `playwright-core@1.56.1`. Define CHROMIUM con la ruta de Chromium. Usa una carpeta de evidencia vacía fuera del repositorio.
+
+```sh
+node qa/enterprise-db.mjs
+SIGNALINK_EVIDENCE_DIR=/tmp/evidencia-empresa node qa/enterprise-flow.mjs
+node qa/collaboration-db.mjs
+```
+
+Cada tamaño comienza con datos nuevos. El guion produce un JSON por ancho con ruta, rol, título y rectángulo del control junto con un JPEG por paso. Ejercita los componentes y las migraciones en PostgreSQL local. Simula identidad, transporte de Supabase y navegación de Next. Omite instalación PWA, escena 3D y carga de modelos. No acredita sesiones remotas, cámara física, concurrencia en red ni despliegue.
+
+| Pasos | Recorrido y comprobación |
+| --- | --- |
+| 01–08 | Administración registra la organización, comprueba Inicio y menú, crea Sur, departamento, ventanilla y dispositivo. Vincula funcionario de Central, supervisor de Sur y auditor. |
+| 09–13 | Configura horario, portal y cámara apagada. Publica Reposición de tarjeta con requisito, frase y recurso HTTPS. |
+| 14–17 | El funcionario recibe el portal y no tiene Administración. Comprueba la política en atención libre, selector de canal y guía de turno. Se recarga la guía sin guardar una consulta para retomar el mismo caso. |
+| 18–23 | Selecciona trámite, lee requisitos y revisa el borrador. Envía el mensaje y deriva a Sur. El segundo envío queda inhabilitado. |
+| 24–27 | Sur recibe el aviso sin el mensaje y confirma resolución. Central finaliza y localiza el trámite en Historial. |
+| 28–32 | El administrador consulta actividad y seguimiento, exporta y comprueba que el CSV incluya el trámite y omita el mensaje. Auditoría ve la resolución y recibe un bloqueo en /administracion. Al final el administrador rehabilita la cámara y el funcionario recupera la opción. |
+
+La prueba SQL separada usa dos organizaciones, tres sedes y seis cuentas. Comprueba aislamiento, baja, restricciones de acceso, referencias ajenas, cambios con revisión desactualizada y trámites desactivados. Antes de un piloto, validar con cuentas autorizadas en QA remota, dos sesiones concurrentes, un teléfono físico y el ciclo de actualización de la PWA.
+
 ## Ventanilla y servidor de QA
 
 | Caso | Pasos y resultado esperado | Evidencia que conservar |

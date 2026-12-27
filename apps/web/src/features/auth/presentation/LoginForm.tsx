@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { sections } from "@/features/enterprise/types";
 import { LogIn } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -11,10 +12,11 @@ interface LoginFormProps {
 }
 
 function safeRedirectPath(value: string | undefined): string {
+  if(value && sections.some(key=>value==="/"+key))return value;
   if (value === "/laboratorio") return value;
   if (value === "/historial" || value?.startsWith("/historial/")) return value;
   if (value === "/atender" || value?.startsWith("/atender/")) return value;
-  return "/atender";
+  return "/inicio";
 }
 
 export function LoginForm({ redirectTo, accessPending = false }: LoginFormProps) {

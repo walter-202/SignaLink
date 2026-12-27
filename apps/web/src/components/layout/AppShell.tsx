@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Building2, BookOpen, ChartColumn, LayoutDashboard, LifeBuoy, ListChecks, Monitor, ScrollText, SlidersHorizontal,
   CircleHelp,
   Clock3,
   Hand,
@@ -23,13 +24,33 @@ import { Dialog } from "@/components/ui/Dialog";
 import { hasPendingAttentionWork, useAttentionStore } from "@/features/attention/application/attention-store";
 import { createClient } from "@/lib/supabase/client";
 
+import {useEnterprise} from "@/features/enterprise/context";
+import {canOpen,roleTitle} from "@/features/enterprise/types";
+
 const navigation = [
   { href: "/atender", label: "Atención", description: "Ventanilla · conversación", icon: Hand },
   { href: "/historial", label: "Historial", description: "Gestión · seguimiento", icon: History },
 ];
 
 export default function AppShell({ children, showLab = false }: { children: ReactNode; showLab?: boolean }) {
-  const routes = showLab ? [...navigation, { href: "/laboratorio", label: "Laboratorio", description: "Estudio, IA y accesos", icon: FlaskConical }] : navigation;
+  const {data, userId, unavailable, ready} = useEnterprise();
+  const org=data?.organization;
+  const accent=org?.settings.brand;
+  const rgb=accent&&/^#[0-9a-f]{6}$/i.test(accent)?[1,3,5].map(pos=>parseInt(accent.slice(pos,pos+2),16)/255):[];
+  const contrast=rgb.reduce((s,n,i)=>s+[.2126,.7152,.0722][i]*(n<=.04045?n/12.92:((n+.055)/1.055)**2.4),0);
+  const routes = [
+    ...(userId&&ready&&!unavailable?[{href:"/inicio",label:"Inicio",description:"Mi institución",icon:LayoutDashboard}]:[]),
+    ...navigation,
+    {href:"/solicitudes",label:"Solicitudes y derivaciones",description:"Apoyo a ventanilla",icon:LifeBuoy},
+    {href:"/seguimiento",label:"Seguimiento",description:"Actividad reciente",icon:ListChecks},
+    {href:"/catalogos",label:"Trámites y contenidos",description:"Catálogos",icon:BookOpen},
+    {href:"/supervision",label:"Supervisión",description:"Sucursales y personal",icon:Monitor},
+    {href:"/reportes",label:"Reportes",description:"Indicadores y CSV",icon:ChartColumn},
+    {href:"/administracion",label:"Administración",description:"Estructura y usuarios",icon:Building2},
+    {href:"/auditoria",label:"Auditoría",description:"Registro de eventos",icon:ScrollText},
+    {href:"/configuracion",label:"Configuración institucional",description:"Identidad y privacidad",icon:SlidersHorizontal},
+    ...(showLab?[{ href: "/laboratorio", label: "Laboratorio", description: "Estudio, IA y accesos", icon: FlaskConical }]:[])
+  ].filter(item=>canOpen(item.href,data?.role));
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -67,6 +88,7 @@ export default function AppShell({ children, showLab = false }: { children: Reac
   }
 
   function canLeaveStudio() {
+    if(document.querySelector('form[data-edited="true"]')&&!window.confirm("Hay cambios institucionales pendientes. ¿Salir sin guardar?"))return false;
     return !document.querySelector('[data-unsaved-take="true"]') ||
       window.confirm("Hay una toma o edición sin guardar. ¿Salir y perder estos cambios?");
   }
@@ -99,7 +121,7 @@ export default function AppShell({ children, showLab = false }: { children: Reac
   }
 
   return (
-    <div className={`app-shell ${highContrast ? "app-shell--high-contrast" : ""}`}>
+    <div style={{"--ent-accent":accent&&contrast<=.18&&!highContrast?accent:"#006b68"} as React.CSSProperties} className={`app-shell ${org?"ent-shell":""} ${highContrast ? "app-shell--high-contrast" : ""}`}>
       <a className="skip-link" href="#main-content">Saltar al contenido principal</a>
       <header className="app-header">
         <div className="header-brand">
@@ -112,10 +134,10 @@ export default function AppShell({ children, showLab = false }: { children: Reac
           >
             {mobileOpen ? <X size={19} /> : <Menu size={19} />}
           </button>
-          <span className="brand-mark" aria-hidden="true"><Hand size={23} strokeWidth={2.3} /></span>
-          <span className="brand-name">La Voz de tus Manos</span>
+          <span className="brand-mark" aria-hidden="true">{org?.settings.logoUrl?.startsWith("https://")?<img alt="" referrerPolicy="no-referrer" src={org.settings.logoUrl} />:<Hand size={23} strokeWidth={2.3} />}</span>
+          <span className="brand-name">{org?.name??"La Voz de tus Manos"}</span>
           <span className="header-divider" aria-hidden="true" />
-          <span className="brand-subtitle">Comunicación accesible en trámites</span>
+          <span className="brand-subtitle">{data?roleTitle[data.role]:"Comunicación accesible en trámites"}</span>
         </div>
         <div className="header-tools">
           {activeRecord?.status === "active" ? (
@@ -173,6 +195,7 @@ export default function AppShell({ children, showLab = false }: { children: Reac
               return (
                 <Link
                   className={`navigation-link ${current ? "navigation-link--active" : ""}`}
+                  prefetch={false}
                   href={href}
                   key={href}
                   aria-label={label}
@@ -198,7 +221,7 @@ export default function AppShell({ children, showLab = false }: { children: Reac
           <div className="sidebar-spacer" />
           <div className="sidebar-footer">
             <span className="sidebar-footer-icon"><MapPin size={17} aria-hidden="true" /></span>
-            <span className="sidebar-footer-copy"><strong>LSB · Bolivia</strong><small>Atención accesible</small></span>
+            <span className="sidebar-footer-copy"><strong>{data?.branches.find(b=>b.id===data.branchId)?.name??"LSB · Bolivia"}</strong><small>{data?roleTitle[data.role]:"Atención accesible"}</small></span>
           </div>
         </aside>
         {mobileOpen ? (
@@ -214,7 +237,7 @@ export default function AppShell({ children, showLab = false }: { children: Reac
       <Dialog
         open={helpOpen}
         onOpenChange={setHelpOpen}
-        title="Ayuda para esta demostración"
+        title="Ayuda de atención"
         description="La interfaz guarda las atenciones y conversaciones de tu cuenta. El reconocimiento de señas todavía es demostrativo."
         footer={<Button variant="primary" onClick={() => setHelpOpen(false)}>Entendido</Button>}
       >

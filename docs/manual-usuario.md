@@ -21,6 +21,41 @@ SignaLink ayuda a conversar durante un trámite. La persona atendida puede leer,
 ![Recorridos por rol en SignaLink](architecture/figures/Y-recorridos.svg)
 
 <a id="ventanilla"></a>
+<a id="institucion"></a>
+## Abrir y gestionar una institución
+
+Después de entrar, **Inicio** muestra tu espacio. Si ya existe una institución, comparte tu **Identificador de personal** únicamente con quien administra las cuentas. Pulsa **Comprobar asignación** después de que te vinculen. Si aparece «Instalación pendiente», comunícalo al equipo técnico. Puedes continuar con Atención individual mientras esté disponible.
+
+### Primera configuración
+
+1. **Responsable de instalación**. Cierra cualquier caso abierto. Elige **Registrar institución** una sola vez. Indica el nombre, el sector público o privado, la sucursal principal y tu nombre. Comprueba el resumen antes de crearla. Tu cuenta queda como administradora. Cada cuenta tiene una única institución. El historial personal previo queda separado y deja de mostrarse.
+2. En **Administración**, corrige el nombre o sector en Organización. Crea las sucursales y departamentos. Registra cada ventanilla y dispositivo en su sucursal. Los departamentos son un catálogo y el inventario no mide conexiones en vivo.
+3. En **Usuarios y roles → Vincular usuario**, comprueba la identidad del titular del ID habilitado, escribe el nombre y elige rol y sede. Solo Auditoría puede quedar sin sede. Para retirar acceso, edita y desmarca **Activo**. Cierra los casos pendientes antes de trasladar al funcionario. Reasigna personal y recursos antes de inactivar una sucursal. No compartas contraseñas.
+4. Abre **Configuración institucional**. En Identidad guarda color, logotipo HTTPS, contacto y horario. En Privacidad escribe la política y el plazo declarado en días. Encarga al responsable de datos su cumplimiento, pues no hay borrado automático. En Apoyo e intérpretes indica a quién llamar. En Modelos y servicios habilita o deshabilita la cámara y, si corresponde, indica el portal de trámites HTTPS. Usa enlaces institucionales de confianza sin identificadores ni claves. Recarga los puestos después de cambiar la política.
+5. En **Trámites y contenidos**, crea el trámite y sus requisitos, frases frecuentes y recursos accesibles. Guarda cada ficha. Busca por nombre para editar o inactivar. Con un catálogo de trámites configurado se muestran los activos y Orientación general. Comprueba el cambio en Atención antes de anunciarlo al equipo. Si otra persona guardó antes, actualiza, compara y repite solo tu cambio.
+
+### Quién puede hacer qué
+
+| Rol | Funciones visibles y alcance |
+| --- | --- |
+| Funcionario | Inicio, Atención, Historial propio, Solicitudes y derivaciones, Seguimiento propio y consulta de trámites y contenidos. |
+| Supervisor | Inicio, solicitudes de su sede, Seguimiento, consulta de contenidos, Supervisión y Reportes de la sucursal. Resuelve avisos dirigidos a ella. |
+| Auditor | Consultas de toda la institución, reportes y Auditoría. Sin edición de la organización ni acceso a los mensajes. |
+| Administrador | Configuración y administración, auditoría e indicadores institucionales. Puede atender y consultar sus conversaciones propias, además de resolver avisos. |
+
+El acceso a Laboratorio se concede por separado. No habilita el historial de otras personas.
+
+### Resolver una derivación entre sedes
+
+1. El funcionario inicia una atención, elige el trámite y abre sus requisitos. En **Frases frecuentes** selecciona y revisa el texto antes de enviarlo. Si la cámara está deshabilitada, ofrece el teclado o ayuda humana.
+2. Mantén la atención abierta y ve a **Solicitudes y derivaciones**. Elige Apoyo, Intérprete o Derivación. En el último caso, selecciona otra sede activa y pulsa **Enviar solicitud**. Verifica que figure en Abiertas. Solo puede haber una abierta del mismo tipo por caso. El aviso no transfiere el expediente ni reserva un intérprete.
+3. El supervisor de destino actualiza su bandeja, coordina la ayuda y pulsa **Marcar resuelta → Confirmar resolución**. Comprueba **Resueltas**. El funcionario vuelve a Atención, confirma el próximo paso con la persona y finaliza. Verifica la referencia en Historial.
+4. En **Seguimiento** filtra por trámite o referencia, fecha, estado y sede según tu rol. **Supervisión** agrupa por funcionario. En **Reportes** revisa los filtros antes de exportar CSV. Protege el archivo descargado. **Auditoría** permite revisar los últimos cambios institucionales.
+5. Los resúmenes abarcan hasta 500 casos recientes dentro del alcance permitido, 200 solicitudes y 100 eventos. Actualiza para ver cambios de otros puestos. No uses estos cortes como cierre contable.
+
+[Ver diagrama de operación](architecture/figures/AC-institucion.svg) · [Repetir la prueba](qa/recorrido-roles.md#empresa)
+
+
 ## Conversar en una oficina pública o privada
 
 El personal abre el trámite con su cuenta y permanece junto a ti. No necesitas registrarte. Pídele que abra **Elegir canal** antes de acercarte la pantalla. En esa vista la cámara se apaga y dejan de verse las notas y la conversación previa.
@@ -58,7 +93,7 @@ Abre el enlace HTTPS de tu institución. En la pantalla de acceso (`/login`), es
 
 | Acceso | Qué puedes hacer |
 | --- | --- |
-| Personal habilitado | Gestionar tus atenciones y consultar el historial de tu cuenta. |
+| Personal habilitado sin institución | Gestionar tus atenciones y consultar el historial de tu cuenta. |
 | Personal habilitado para Laboratorio | Comparar referencias y preparar un plan de recolección. |
 | Miembro del Estudio con acceso al Laboratorio | Consultar el catálogo, grabar, comprobar la calidad de tus tomas, asignarlas a otra cuenta y retirar el consentimiento. |
 | Miembro con permiso adicional de revisión | Recibir tareas y decidir sobre tomas ajenas asignadas. También puedes crear versiones, entrenar y comparar modelos de tu propia cuenta. |
@@ -83,7 +118,7 @@ Los permisos los asigna la institución. Si falta una sección, indica al respon
 ### Abrir la conversación
 
 1. En **Atención** (`/atender`), comprueba la referencia y el estado. Si ya hay un caso en curso, verifica que corresponda a la persona presente. Para un nuevo caso, usa **Iniciar atención** o **Iniciar nueva atención**.
-2. El nuevo caso comienza como **Orientación general**. En **Trámite** puedes cambiar a Registro ciudadano, Certificado de nacimiento, Renovación de documento, Solicitud de información, Atención de servicios o Consulta sobre un contrato. Comprueba los requisitos y horarios de tu oficina antes de responder.
+2. El nuevo caso comienza como **Orientación general**. Con el catálogo predeterminado, en **Trámite** puedes cambiar a Registro ciudadano, Certificado de nacimiento, Renovación de documento, Solicitud de información, Atención de servicios o Consulta sobre un contrato. Comprueba los requisitos y horarios de tu oficina antes de responder.
 3. Abre [Elegir canal](#ventanilla) y mantén el equipo bajo tu supervisión. Si está deshabilitado, termina el dictado o captura, revisa propuestas y borradores, guarda las notas y espera a que termine la sincronización. Si necesita un turno, guarda las notas pendientes, resuelve cualquier borrador y abre la [guía de turno](#turno). Para otras consultas, sigue en atención libre.
 
 En la guía, una sugerencia del sistema se puede **Usar como borrador**. Comprueba las condiciones reales del trámite y escribe una indicación breve. Si la persona pide ayuda, gestiona el apoyo por el canal de tu institución. Para abandonar la guía sin cerrar el caso, usa **Salir de la guía → Volver a atención libre**. Se pierden la solicitud escrita y la confirmación local. Se conservan los mensajes guardados y el borrador de respuesta. Salir de la guía no implica comprensión.

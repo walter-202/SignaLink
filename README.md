@@ -4,6 +4,8 @@
 
 > Proyecto universitario de ingeniería de software, accesibilidad e inteligencia artificial para facilitar la comunicación bidireccional durante trámites presenciales.
 
+**Gestión institucional en QA** · [Cómo configurar la oficina](docs/manual-usuario.md#institucion) · [Mapa de roles y datos](docs/architecture/figures/AC-institucion.svg) · [Pruebas](docs/qa/recorrido-roles.md#empresa). La instalación requiere una migración adicional. El personal gestiona el diálogo y las sedes coordinan solicitudes sin compartir las conversaciones.
+
 **Estado de QA** · Atención e historial por cuenta, reconocimiento experimental de 58 etiquetas con confirmación humana, visor 3D bajo demanda y laboratorio de grabación, revisión, versiones y evaluación. Las pruebas sintéticas comprueban el flujo. Sigue pendiente medir la precisión con signantes reales.
 
 **Nombre anterior:** SignaLink.

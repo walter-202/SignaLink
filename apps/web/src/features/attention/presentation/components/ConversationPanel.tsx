@@ -11,7 +11,7 @@ import type { ConversationMessage } from "@/features/procedure-history/domain/ty
 interface ConversationPanelProps {
   reviewOnly?: boolean;
   onRespond: () => void;
-  onUseSigns: () => void;
+  onUseSigns?: () => void;
 }
 
 export function ConversationPanel({ onRespond, onUseSigns, reviewOnly }: ConversationPanelProps) {
@@ -153,9 +153,9 @@ export function ConversationPanel({ onRespond, onUseSigns, reviewOnly }: Convers
       ) : null}
 
       {!reviewOnly && <footer className="conversation-actions">
-        <Button variant="secondary" size="large" onClick={onUseSigns} disabled={!sessionActive}>
+        {onUseSigns&&<Button variant="secondary" size="large" onClick={onUseSigns} disabled={!sessionActive}>
           <CameraActionIcon /> <span><strong>Usar señas</strong><small>Preparar cámara para señas</small></span>
-        </Button>
+        </Button>}
         <Button variant="secondary" size="large" onClick={onRespond} disabled={!sessionActive}>
           <Keyboard size={20} aria-hidden="true" /> <span><strong>Responder</strong><small>Escribir o dictar</small></span>
         </Button>

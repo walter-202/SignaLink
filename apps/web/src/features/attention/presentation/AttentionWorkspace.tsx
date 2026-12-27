@@ -22,7 +22,9 @@ import { OfficeHandoff } from "./components/OfficeHandoff";
 import { TurnGuide } from "./components/TurnGuide";
 import { ResponseComposer } from "./components/ResponseComposer";
 
-const procedureOptions = [
+import {useEnterprise} from "@/features/enterprise/context";
+
+const defaultProcedures = [
   "Registro ciudadano",
   "Certificado de nacimiento",
   "Renovación de documento",
@@ -52,6 +54,14 @@ export function AttentionWorkspace() {
   const loadRecords = useAttentionStore((state) => state.loadRecords);
   const activeRecordId = useAttentionStore((state) => state.activeRecordId);
   const procedureType = useAttentionStore((state) => state.procedureType);
+  const {data:institution}=useEnterprise();
+  const allowCamera=institution?.organization.settings.recognitionEnabled!==false;
+  const procedures=institution?.catalog.procedures??[];
+  const requirements=procedures.find(p=>p.active&&p.name===procedureType)?.requirements;
+  const procedureOptions=procedures.length
+    ? Array.from(new Set(["Orientación general",...procedures.filter(p=>p.active).map(p=>p.name),procedureType]))
+      .map(value=>({value,label:value}))
+    : defaultProcedures;
   const setProcedureType = useAttentionStore((state) => state.setProcedureType);
   const draft = useAttentionStore((state) => state.draft);
   const guide = useAttentionStore(state => state.guide);
@@ -86,8 +96,8 @@ export function AttentionWorkspace() {
   }, [activeRecordId, stopCamera]);
 
   useEffect(() => {
-    if (!sessionActive) stopCamera();
-  }, [sessionActive, stopCamera]);
+    if (!sessionActive || !allowCamera) stopCamera();
+  }, [sessionActive, allowCamera, stopCamera]);
 
   useEffect(() => {
     if (guide?.phase && guide.phase !== "camera") stopCamera();
@@ -169,7 +179,7 @@ export function AttentionWorkspace() {
 
   return (
     <div className="workspace-page attention-page">
-      {guide && sessionActive ? <TurnGuide guide={guide} camera={camera} onFinish={() => setConfirmFinishOpen(true)} /> : <>
+      {guide && sessionActive ? <TurnGuide allowCamera={allowCamera} guide={guide} camera={camera} onFinish={() => setConfirmFinishOpen(true)} /> : <>
       <header className="page-heading attention-page-heading">
         <div>
           <p className="eyebrow">{record.id} · {sessionActive ? "En curso" : record.status === "cancelled" ? "Cancelada" : "Finalizada"}</p>
@@ -194,7 +204,7 @@ export function AttentionWorkspace() {
           )}
           {sessionActive ? (
             <>
-            <OfficeHandoff key={record.id} disabled={isSaving || isLoading || !!pending || notesDirty}
+            <OfficeHandoff allowCamera={allowCamera} key={record.id} disabled={isSaving || isLoading || !!pending || notesDirty}
               prepare={() => { stopCamera(); setLsbSelection(null); }} respond={handleRespond} />
             <Button variant="primary" disabled={isSaving || isLoading || !!pending || notesDirty}
               title={pending ?? (notesDirty ? "Guarda las notas pendientes." : undefined)}
@@ -213,6 +223,7 @@ export function AttentionWorkspace() {
         </div>
       </header>
 
+      {sessionActive&&requirements&&<details className="ent-requirements"><summary>Requisitos de {procedureType}</summary><p>{requirements}</p></details>}
       {syncError && !confirmFinishOpen ? <p className="sync-error" role="alert">{syncError}</p> : null}
 
       <nav className="attention-nav" aria-label="Secciones de la atención">
@@ -223,11 +234,11 @@ export function AttentionWorkspace() {
       </nav>
       <div className="attention-grid">
         <div id="camera-area" tabIndex={-1} className="attention-column attention-column--capture">
-          <CameraPanel camera={camera} />
+          {allowCamera?<CameraPanel camera={camera} />:<p className="ent-panel">La institución desactivó la cámara. Continúa por texto o solicita apoyo.</p>}
           {motionQA || process.env.NEXT_PUBLIC_PROFILE_REVIEW === "1" ? <ProfileReview /> : null}
         </div>
         <div id="chat-area" tabIndex={-1} className="attention-column attention-column--conversation">
-          <ConversationPanel onRespond={handleRespond} onUseSigns={handleCapture} />
+          <ConversationPanel onRespond={handleRespond} onUseSigns={allowCamera?handleCapture:undefined} />
         </div>
         <aside id="reply-area" tabIndex={-1} className="attention-column attention-column--response" aria-label="Respuesta y datos del trámite">
           <ResponseComposer key={record.id + record.sessionStartedAt} textareaRef={responseRef} />

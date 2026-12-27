@@ -1,0 +1,28 @@
+.ent-welcome{max-width:860px;display:grid;gap:18px;margin:auto}
+.ent-panel{background:var(--surface,#fff);border:1px solid var(--line,#d8e4e8);border-radius:16px;padding:clamp(18px,3vw,32px);line-height:1.55}
+.ent-panel h1,.ent-panel h2{font-size:1.45rem;font-weight:740;margin:6px 0}
+.ent-panel p{margin:10px 0;color:var(--muted)}
+.ent-panel label{display:grid;gap:5px;font-weight:650;margin:12px 0}
+.ent-panel input,.ent-panel select{width:100%;min-height:44px;padding:9px 12px;border:1px solid #a3b5c4;background:var(--surface);border-radius:9px;font-weight:400}
+.ent-panel button,.ent-panel a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:6px 10px 0 0;border-radius:10px;background:#006b68;color:white;font-weight:650;padding:8px 15px}
+.ent-panel a,.ent-panel button[type=button]{color:#075c5d;background:#e7f5f3}
+.ent-toast{position:fixed;z-index:150;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;padding:10px 16px;display:flex;align-items:center;gap:10px;background:#124846;border-radius:14px;color:white;box-shadow:0 8px 28px #122b4120}
+.ent-toast button{min-width:36px;min-height:36px;padding:4px;color:white;border:1px solid #ffffff80;border-radius:8px}
+.ent-error{background:#892f2b}
+.app-shell.ent-shell .sidebar{overflow-y:auto;min-height:0;overscroll-behavior:contain}
+.ent-shell .sidebar-navigation{gap:4px}
+.ent-shell .navigation-link{min-height:44px;padding:6px;gap:8px}
+.ent-shell .navigation-icon{width:30px;height:30px}
+.ent-shell .navigation-description{display:none}
+.ent-shell .navigation-label{white-space:normal;overflow-wrap:anywhere}
+.ent-shell .navigation-link--active,.ent-shell .navigation-link--active .navigation-icon{color:var(--ent-accent)}
+.ent-shell .navigation-link--active::before,.ent-shell .brand-mark{background:var(--ent-accent);color:white}
+.ent-shell .brand-name,.ent-shell .sidebar-footer strong,.ent-shell .sidebar-footer small{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ent-shell .brand-mark img{width:100%;height:100%;object-fit:contain;background:white;border-radius:8px}
+.ent-shell .header-brand{min-width:0}
+.ent-shell .sidebar-footer{flex-shrink:0}
+.ent-shell .navigation-link[aria-label="Configuración institucional"]{margin-bottom:3px}
+.ent-requirements{margin-bottom:12px;background:var(--surface);padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--ent-accent,#006b68);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ent-requirements summary{cursor:pointer;font-weight:700}
+.ent-requirements p{padding-top:8px}
+@media(max-width:700px){.ent-shell .brand-name{max-width:36vw}.ent-panel input{font-size:16px}.ent-panel input[readonly]{font-size:12px}.ent-toast{font-size:13px}}

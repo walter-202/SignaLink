@@ -16,7 +16,7 @@ El MVP reconoce un vocabulario limitado de señas aisladas en condiciones conoci
 - El modelo de referencia cubre 58 clases, no está calibrado con signantes LSB y su procedencia/licencia de corpus no está documentada por separado.
 - El catálogo de respuestas contiene 19 saludos referenciados al Módulo 1 y solo resuelve frases completas exactas; no traduce texto libre.
 - El avatar ofrece un clip propio provisional para «Hola», cargado solo tras una acción explícita. El resto de expresiones no tiene animación; ninguna está validada por una persona competente en LSB.
-- Pendiente: benchmark en dispositivos objetivo, calibración de umbrales/segmentación, corpus autorizado, fijar el modelo Holistic y definir organizaciones/RLS multi-cuenta.
+- Pendiente: benchmark en dispositivos objetivo, calibración de umbrales/segmentación, corpus autorizado, fijar el modelo Holistic y validar la migración institucional en QA remota.
 
 ## Fases y criterios de salida
 
@@ -34,7 +34,7 @@ Los tiempos son de ingeniería y dependen de que el corpus, las licencias y las 
 ## Orden de avance recomendado
 
 1. Cerrar alcance, vocabulario piloto, permisos y política de retención con las personas expertas en LSB y atención.
-2. Mantener autenticación, esquema y RLS por cuenta; definir organizaciones antes de compartir atenciones.
+2. Mantener autenticación, esquema y RLS por cuenta; validar resúmenes por institución y sede sin compartir conversaciones.
 3. Evaluar el baseline con datos autorizados, separados por persona signante, y calibrar segmentación, abstención y rendimiento.
 4. Validar lingüísticamente la seña «Hola» provisional; añadir nuevos clips solo tras revisión y aprobación documentadas.
 5. Ejecutar el piloto, corregir errores y desplegar cuando se cumplan los criterios de salida.
