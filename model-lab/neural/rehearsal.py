@@ -4,7 +4,7 @@ import hashlib
 import re
 import heapq
 
-from train_lsb import normalize, require
+from neural_checks import normalize, require
 
 
 def _index(rows):

@@ -81,7 +81,7 @@
 .slab .lr-row span{display:block;line-height:1.5;color:#4c6579;font-size:13px}
 .slab .lr-row b{color:#006568}
 @media(max-width:800px){
- .slab .tr .tr-tabs button:last-child{grid-column:1/-1}
+ .slab .tr .tr-tabs button:last-child:nth-child(odd){grid-column:1/-1}
  .slab .lr-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .slab .lr-actions button{grid-column:1/-1}
  .slab .lr-row{grid-template-columns:1fr;gap:7px}

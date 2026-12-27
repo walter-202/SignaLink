@@ -1,5 +1,5 @@
 "use client";
-import {useState,useEffect,useRef} from "react";
+import {lazy,Suspense,useState,useEffect,useRef} from "react";
 import {Hand,Users,MapPin,Clapperboard,Search,RefreshCw,ArrowRight} from "lucide-react";
 import {createClient} from "@/lib/supabase/client";
 import {comparison} from "./training-models";
@@ -15,7 +15,8 @@ const colors:Record<string,string>={CB:"#047c74",LP:"#5276be",SC:"#c47935",OR:"#
 const takes=(n:number)=>n+(n===1?" toma":" tomas");
 const regions:Record<string,string>={LP:"La Paz",CB:"Cochabamba",SC:"Santa Cruz",OR:"Oruro",PT:"Potosí",CH:"Chuquisaca",TJ:"Tarija",BE:"Beni",PD:"Pando",BO:"Sin departamento"};
 const groups:Record<string,string>={train:"Entrenamiento",validation:"Validación",test:"Prueba"};
-const sections=["Cobertura","Participantes","Variantes","Modelos","Aprendizaje","Red neuronal","Rendimiento"];
+const DialogueLab = lazy(()=>import("./TrainingDialogue"));
+const sections=["Cobertura","Participantes","Variantes","Modelos","Aprendizaje","Red neuronal","Rendimiento","Diálogos"];
 const distinct=(rows:Row[],key:keyof Row)=>Array.from(new Set(rows.map(r=>r[key]).filter((x):x is string=>!!x))).sort();
 const fold=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const fmt=(x:number)=>x.toLocaleString("es-BO",{maximumFractionDigits:1})+" %";
@@ -175,8 +176,15 @@ export default function Training(){
   return ()=>{live=false};
  },[version,reload]);
  const refresh=()=>tick(n=>n+1);
+ const tabs=<div className="tr-tabs">{sections.map(t=><button key={t} aria-pressed={section===t} onClick={()=>show(t)}>{t}</button>)}</div>;
+ if(section==="Diálogos")return <div className="tr">
+  <div className="tr-line tr-controls"><h2>Panel de entrenamiento</h2><em>Laboratorio · Datos sintéticos</em></div>
+  <div className="tr-line tr-options">{tabs}</div>
+  <Suspense fallback={<p role="status">Cargando el ensayo de diálogos…</p>}><DialogueLab/></Suspense>
+ </div>;
  if(!data)return <section className="tr"><h2>Entrenamiento</h2><p role="status">{error?"No se pudo cargar el dataset.":empty?"Sin versiones disponibles. Crea una en Datasets con una cuenta revisora.":"Cargando versiones…"}</p>
- {(error||empty)&&<button onClick={refresh}>Actualizar</button>}</section>;
+ {(error||empty)&&<button onClick={refresh}>Actualizar</button>}
+  <button onClick={()=>show("Diálogos")}>Diálogos</button></section>;
  const learning=section==="Aprendizaje";
  const neural=section==="Red neuronal";
  const benchmark=section==="Rendimiento";
@@ -190,7 +198,7 @@ export default function Training(){
   </div>
   <Summary rows={rows}/>
   <div className="tr-line tr-options">
-   <div className="tr-tabs">{sections.map(t=><button key={t} aria-pressed={section===t} onClick={()=>show(t)}>{t}</button>)}</div>
+   {tabs}
    {!model&&<div className="tr-tools"><div className="tr-find"><Search size={16}/><input type="search" aria-label="Buscar seña" placeholder="Buscar seña" value={search} onChange={e=>find(e.target.value)}/></div>
    <select aria-label="Departamento" value={reg} onChange={e=>filter(e.target.value)}><option value="all">Todo el país</option>
     {distinct(data.samples,"region").map(r=><option key={r} value={r}>{regions[r]}</option>)}</select></div>}

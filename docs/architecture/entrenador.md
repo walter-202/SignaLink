@@ -4,6 +4,49 @@
 
 ![Recorrido completo desde el panel hasta el archivo ONNX](figures/C-entrenador.svg)
 
+<a id="dialogos"></a>
+## Diálogos · Prototipo temporal de intenciones
+
+![Entrada, entrenamiento incremental y errores al cambiar de tema](figures/R-dialogos.svg)
+
+En **Laboratorio → Entrenamiento → Diálogos**, deja «Documento» en el campo de prueba y cambia la pregunta de turno a requisitos. El [panel](../../apps/web/src/features/model-lab/TrainingDialogue.tsx) carga bajo demanda la revisión sintética r2 y su informe. El [clasificador local](../../apps/web/src/features/model-lab/training-intent.ts) usa los pesos JSON en el navegador. El mensaje de prueba permanece en el componente y no se envía al entrenador. No hay captura, publicación de modelos, uso de turnos reales ni nueva operación de Supabase. La pestaña sigue disponible aunque no haya una versión visual cargada.
+
+### Qué aprende y qué se le proporciona
+
+El [generador](../../model-lab/neural/intent_fixture.py) crea dos intervenciones por conversación mediante plantillas en español. Cada intervención se clasifica por separado. La segunda recibe el tema correcto de la pregunta del personal, indicado de antemano. No se infiere ese tema a partir de vídeo ni se propaga automáticamente la respuesta del primer turno. El mismo texto puede tener dos etiquetas según el contexto. La prueba de conversación exige que ambas decisiones sean correctas, cuenta la abstención como fallo en casos conocidos y mide aparte el rechazo de casos ambiguos.
+
+El [entrenador](../../model-lab/neural/train_intent.py) usa NumPy en CPU y una red recurrente de 16 unidades con activación tanh. Codifica como máximo 11 palabras y añade el tema al final. Rellena por la izquierda hasta 12 posiciones. La tabla de entrada, la recurrencia y las salidas se entrenan con retropropagación temporal y Adam. Las dos primeras matrices y las salidas conocidas se recuperan por nombre para r2. El clasificador visual de PyTorch tiene otro contrato de entrada y conserva sus pesos. La prueba de diálogos se ejecuta con scripts locales, fuera de la cola remota.
+
+| Revisión | Entrenamiento | Evaluación |
+|---|---|---|
+| r1 | 108 ejemplos, seis intenciones | 18 de 27 conversaciones correctas |
+| r2 sobre las anteriores | 48 ejemplos anteriores y 36 nuevos, ocho intenciones | 22 de las mismas 27 |
+| r2 completa | Misma revisión r2 | 28 de 36 conversaciones. 59 aciertos y 13 abstenciones en 72 mensajes |
+
+La [memoria compartida](../../model-lab/neural/rehearsal.py) recibe la incertidumbre sobre validación. En este ensayo asignó ocho ejemplos por clase anterior. Se procesaron 84 ejemplos por época frente a 144 con todos los datos, un 41,7 % menos. No se midió un ahorro equivalente de tiempo, dinero o memoria RAM. La validación elige la época de menor pérdida y el umbral entre valores predefinidos, con un coste triple para errores y falsas aceptaciones. Se exige una separación de 0,20 entre las dos opciones principales. Las palabras desconocidas, negaciones y alternativas explícitas activan una aclaración. La puntuación no está calibrada.
+
+### Por qué la revisión queda fuera de atención
+
+- Al dar el tema correcto, r2 acertó 15 de 18 respuestas sobre documentos frente a 0 de 18 al sustituirlo por inicio. Es un diagnóstico de dependencia del contexto en plantillas. Las etiquetas sintéticas se separan por participante, conversación y secuencia completa, pero comparten vocabulario y estructura.
+- En 12 casos ambiguos, r1 rechazó 11 y r2 rechazó 10. «Precio turno» y «Hola yo gracias» produjeron falsas aceptaciones en r2. La comparación marca esta regresión aunque suba el resultado global.
+- Una prueba exploratoria adicional de 10 cambios de tema dio cuatro aciertos, cuatro errores y dos abstenciones. «Costo» después de una pregunta de turno se confundió con un documento. No se usaron estos casos para ajustar el umbral. Antes de una nueva evaluación, diversificar las respuestas por tema, reservar situaciones inéditas y revisar ejemplos consentidos con personas sordas y especialistas de LSB.
+
+### Reproducir el ensayo
+
+Desde la raíz, con NumPy 2.3.5 y para exportar ONNX 1.17.0 y ONNX Runtime 1.21.1, utiliza un directorio de salida nuevo fuera del repositorio. Define `CHROMIUM` con la ruta del navegador. La prueba web usa esbuild y playwright-core con persistencia simulada.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+OUT="$(mktemp -d)"
+python3 model-lab/neural/train_intent.py "$OUT"
+python3 model-lab/neural/test_intent.py
+python3 model-lab/neural/export_intent.py "$OUT"
+cd apps/web
+SIGNALINK_INTENT_PARITY="$OUT/parity.json" SIGNALINK_CAPTURE=1 node qa/neural-panel.mjs
+```
+
+El [exportador](../../model-lab/neural/export_intent.py) verifica los logits en 72 mensajes y el orden de las clases. El ONNX recibe `ids` int64 con forma [lote, 12] y devuelve `logits` de ocho clases. La normalización, el vocabulario de r2 y el rechazo se aplican fuera del archivo. El navegador contrasta decisión y puntuación en 94 casos (72 + 12 + 10). El informe contiene huellas SHA-256 de las representaciones JSON con claves ordenadas. Para actualizar el ensayo, revisar juntos `r2.json` y `report.json` antes de reemplazar las copias `training-intent-r2.json` y `training-intent-report.json`. No se actualizan automáticamente.
+
 ## Qué puede hacer una persona revisora
 
 En **Laboratorio → Entrenamiento → Red neuronal**, elegir una versión vigente de esquema v2 y entre 1 y 30 épocas. La versión es el número de dataset del titular. La revisión es el número de intento de entrenamiento de ese titular, incluidas las cancelaciones. El primer dataset puede llamarse v1 en la interfaz aunque su formato sea v2.

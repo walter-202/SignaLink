@@ -87,7 +87,7 @@ export function createClient(){
  };
 }`;
 await build({
- stdin:{contents:'import {createRoot} from "react-dom/client";import Training from "./src/features/model-lab/Training";createRoot(document.getElementById("root")).render(<Training/>);',resolveDir:process.cwd(),loader:"tsx"},
+ stdin:{contents:'import {classify} from "./src/features/model-lab/training-intent";window.checkIntent=classify;import {createRoot} from "react-dom/client";import Training from "./src/features/model-lab/Training";createRoot(document.getElementById("root")).render(<Training/>);',resolveDir:process.cwd(),loader:"tsx"},
  bundle:true,outfile:join(temp,"app.js"),jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},
  plugins:[{name:"synthetic-qa",setup(ctx){
    ctx.onResolve({filter:/^@\/lib\/supabase\/client$/},()=>({path:"client",namespace:"qa"}));
@@ -111,6 +111,36 @@ try{
   const queue=btn("Poner en cola");
   const history=page.getByLabel("Historial");
   const refresh=btn("Actualizar trabajos");
+  await page.getByTestId("panel-ready").waitFor();
+  if(process.env.SIGNALINK_INTENT_PARITY){
+    const cases=JSON.parse(readFileSync(process.env.SIGNALINK_INTENT_PARITY,"utf8"));
+    assert.equal(cases.length,94);
+    const predictions=await page.evaluate(rows=>rows.map(r=>window.checkIntent(r.text,r.context)),cases);
+    predictions.forEach((guess,i)=>{
+      assert.equal(guess.label,cases[i].label);
+      if(cases[i].score===null)assert.equal(guess.score,null);
+      else assert(guess.score!==null && Math.abs(guess.score-cases[i].score)<1e-6);
+    });
+    console.log(width,"intent parity",cases.length);
+  }
+  await btn("Diálogos").click();
+  await page.getByText("Turno para un documento",{exact:true}).waitFor();
+  await page.getByText(/Empeoró el rechazo/).waitFor();
+  const topic=page.getByLabel("Pregunta anterior");
+  const message=page.getByLabel("Mensaje confirmado de prueba");
+  assert.equal(await message.inputValue(),"Documento");
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  if(process.env.SIGNALINK_CAPTURE==="1")await page.screenshot({path:"Dialogos-"+width+".png",fullPage:true});
+  await topic.selectOption("@REQUISITOS");
+  await page.getByText("Requisitos de un documento",{exact:true}).waitFor();
+  assert.equal(await message.inputValue(),"Documento");
+  for(const input of ["No quiero turno","Turno o ayuda","XYZ",""]){
+    await message.fill(input);
+    await page.getByText("Pedir aclaración",{exact:true}).waitFor();
+  }
+  await page.getByText("Ver métricas y límites del ensayo").click();
+  await page.getByText(/En 18 respuestas sobre documentos/).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await btn("Red neuronal").click();
 
   await page.getByText(/Señas incompletas/).waitFor();

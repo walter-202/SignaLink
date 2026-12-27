@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQ'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQR'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -372,3 +372,13 @@ triplet(-16,'Q-intenciones','¿Cómo continúa una conversación en ventanilla?'
  ('C   /   RESPONDER   ·   UN INTERCAMBIO ANTERIOR EN MEMORIA',[
  ('Nuevo mensaje','Renovar mi documento.|Revisar y confirmar',0),('Contexto','Turno + pregunta|sobre el trámite',1),('Nueva sugerencia','¿Qué documento quieres|renovar con ese turno?',3),('Revisar de nuevo','Volver al paso B|o pedir apoyo',2)])],
  'Escribir «sí» nunca cierra el trámite. La comprensión se confirma con el botón de la última respuesta.')
+
+triplet(-17,'R-dialogos','¿Cuándo ayuda la pregunta anterior?',
+ 'Ensayo con mensajes sintéticos en español. El tema anterior se indica a mano. La cámara conserva v4.',[
+ ('A   /   ENTRADA EN EL LABORATORIO   ·   DATOS SINTÉTICOS',[
+ ('Mensaje confirmado','Ejemplo en español|«Documento»',0),('Tema explícito','Turno o requisitos|según la pregunta',1),('Codificación','Hasta 11 palabras|y el tema al final',3),('Red recurrente','16 valores de estado|y 8 intenciones',2)]),
+ ('B   /   ACTUALIZACIÓN INCREMENTAL   ·   R1 → R2',[
+ ('Base','Seis intenciones|con pesos reutilizados',1),('Memoria','48 ejemplos previos|y 36 nuevos',0),('Validación','Puntuación ≥ 0,95|y margen ≥ 0,20',3),('Decisión','Sugerir una intención|o pedir aclaración',2)]),
+ ('C   /   EVALUACIÓN   ·   AMBOS MENSAJES DEBEN ACERTARSE',[
+ ('Mismas 27 charlas','18 completas en r1|22 completas en r2',0),('Temas conocidos','15 de 18 con tema|0 de 18 sin tema',1),('Rechazo correcto','Bajó de 11 a 10|sobre 12 desafíos',4),('Cambio de tema','4 errores en 10 casos|Solo para laboratorio',4)])],
+ 'Las conversaciones son plantillas. Las métricas no miden comprensión de LSB ni precisión en ventanilla.')

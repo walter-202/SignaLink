@@ -4,7 +4,6 @@ import hashlib
 import io
 import json
 import re
-import unicodedata
 import time
 
 import numpy as np
@@ -13,19 +12,11 @@ import onnxruntime as ort
 import torch
 from torch import nn
 
+from neural_checks import normalize, require
+
 SCHEMA = "signalink-lsb-138/v2"
 SPLITS = ("train", "validation", "test")
 SEED = 1543
-
-
-def require(ok, message):
-    if not ok:
-        raise ValueError(message)
-
-
-def normalize(value):
-    require(isinstance(value, str) and value.strip(), "Identificador vacío")
-    return unicodedata.normalize("NFC", value.strip()).upper()
 
 
 def resample(row):

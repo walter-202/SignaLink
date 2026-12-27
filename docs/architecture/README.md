@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexo R · Red temporal de diálogos](entrenador.md#dialogos)** · [Diagrama](figures/R-dialogos.svg)
+
 **[Anexo Q · Intenciones y contexto](#intenciones)** · [Diagrama](figures/Q-intenciones.svg)
 
 **[Anexo P · Piloto de entrenamiento](#piloto-turno)** · [Diagrama](figures/P-piloto.svg)
@@ -132,6 +134,8 @@ En `/atender`, inicia una atención o termina de revisar cualquier trabajo pendi
 
 <a id="intenciones"></a>
 ### Intenciones y contexto en la guía
+
+El [ensayo neuronal de diálogos](entrenador.md#dialogos) funciona por separado en el laboratorio. Esta guía mantiene las reglas locales.
 
 ![Dos intervenciones de la persona y la pregunta de enlace del personal](figures/Q-intenciones.svg)
 
