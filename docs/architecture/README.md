@@ -4,6 +4,8 @@
 
 **[Manual de usuario](../manual-usuario.md)** · **[Guion de pruebas por rol](../qa/recorrido-roles.md)**
 
+**[Anexo AD · Arquitectura de la interfaz](interfaz.md)** · [Diagrama de responsabilidades](figures/AD-interfaz.svg) · [Prueba de dominio](../../apps/web/qa/enterprise-domain.mjs) · [Medición local](../../apps/web/qa/enterprise-perf.mjs)
+
 **[Anexo AC · Organización y atención por sucursal](../manual-usuario.md#institucion)** · [Diagrama](figures/AC-institucion.svg) · [Recorrido de 32 pasos](../qa/recorrido-roles.md#empresa)
 
 `/inicio` carga la afiliación mediante `enterprise_qa`. El menú filtra por rol y el servidor verifica la identidad, la afiliación activa y el alcance. Cada alta de atención toma la organización y la sucursal de la cuenta. Los permisos previos por propietario permanecen vigentes. Los cambios administrativos comparan la revisión bajo bloqueo. Las solicitudes usan un índice único parcial por caso y tipo. Los eventos guardan la acción y el actor. Solo se entregan resúmenes acotados sin notas ni mensajes de terceros. El laboratorio mantiene sus permisos independientes.

@@ -12,10 +12,14 @@
 En `apps/web` usa las dependencias de la aplicación y, para las pruebas aisladas, `@electric-sql/pglite@0.3.14`, `esbuild@0.25.12` y `playwright-core@1.56.1`. Define CHROMIUM con la ruta de Chromium. Usa una carpeta de evidencia vacía fuera del repositorio.
 
 ```sh
+node qa/enterprise-domain.mjs
+node qa/enterprise-perf.mjs
 node qa/enterprise-db.mjs
 SIGNALINK_EVIDENCE_DIR=/tmp/evidencia-empresa node qa/enterprise-flow.mjs
 node qa/collaboration-db.mjs
 ```
+
+Entre capturas se comprueban el menú con Escape y retorno de foco en móvil, contraer y expandir en escritorio, filtrar inactivos, búsqueda sin acentos, cancelar una edición, desactivar la navegación de cámara, fechas invertidas y exportación con lista vacía. Consulta [arquitectura de la interfaz](../architecture/interfaz.md).
 
 Cada tamaño comienza con datos nuevos. El guion produce un JSON por ancho con ruta, rol, título y rectángulo del control junto con un JPEG por paso. Ejercita los componentes y las migraciones en PostgreSQL local. Simula identidad, transporte de Supabase y navegación de Next. Omite instalación PWA, escena 3D y carga de modelos. No acredita sesiones remotas, cámara física, concurrencia en red ni despliegue.
 

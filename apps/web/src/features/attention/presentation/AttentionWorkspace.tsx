@@ -228,15 +228,16 @@ export function AttentionWorkspace() {
 
       <nav className="attention-nav" aria-label="Secciones de la atención">
         <a href="#chat-area">Conversación</a>
-        <a href="#camera-area">Cámara</a>
+        {allowCamera&&<a href="#camera-area">Cámara</a>}
         <a href="#reply-area">Respuesta</a>
         <a href="#notes-area">Notas</a>
       </nav>
-      <div className="attention-grid">
-        <div id="camera-area" tabIndex={-1} className="attention-column attention-column--capture">
-          {allowCamera?<CameraPanel camera={camera} />:<p className="ent-panel">La institución desactivó la cámara. Continúa por texto o solicita apoyo.</p>}
+      {!allowCamera&&<p className="text-channel">La institución desactivó la cámara. Continúa por texto o solicita apoyo.</p>}
+      <div className={allowCamera?"attention-grid":"attention-grid text-workspace"}>
+        {allowCamera&&<div id="camera-area" tabIndex={-1} className="attention-column attention-column--capture">
+          <CameraPanel camera={camera} />
           {motionQA || process.env.NEXT_PUBLIC_PROFILE_REVIEW === "1" ? <ProfileReview /> : null}
-        </div>
+        </div>}
         <div id="chat-area" tabIndex={-1} className="attention-column attention-column--conversation">
           <ConversationPanel onRespond={handleRespond} onUseSigns={allowCamera?handleCapture:undefined} />
         </div>

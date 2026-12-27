@@ -59,7 +59,7 @@ export function ConversationPanel({ onRespond, onUseSigns, reviewOnly }: Convers
           <li className="conversation-empty">
             <MessageCircle size={23} aria-hidden="true" />
             <strong>La conversación comienza aquí</strong>
-            <span>Inicia el reconocimiento continuo o escribe una respuesta.</span>
+            <span>{onUseSigns?"Inicia el reconocimiento continuo o escribe una respuesta.":"Elige el canal con la persona y escribe una respuesta."}</span>
           </li>
         ) : messages.map((message) => {
           const isCitizen = message.sender === "citizen";

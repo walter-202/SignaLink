@@ -1,5 +1,1 @@
-import Operations from "@/features/enterprise/Operations";
-
-export default function Page() {
-  return <Operations section="solicitudes" />;
-}
+export { default } from "@/features/enterprise/presentation/Requests";

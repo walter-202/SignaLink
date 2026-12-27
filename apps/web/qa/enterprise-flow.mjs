@@ -34,6 +34,8 @@ import AppShell from "./src/components/layout/AppShell";
 import {EnterpriseProvider,EnterpriseGate} from "./src/features/enterprise/context";
 import Welcome from "./src/features/enterprise/Welcome";
 import Operations from "./src/features/enterprise/Operations";
+import Requests from "./src/app/(workspace)/solicitudes/page";
+import Audit from "./src/app/(workspace)/auditoria/page";
 import Management from "./src/features/enterprise/Management";
 import {AttentionWorkspace} from "./src/features/attention/presentation/AttentionWorkspace";
 import {AttentionDataBootstrap} from "./src/features/attention/presentation/AttentionDataBootstrap";
@@ -42,7 +44,7 @@ import {CameraProvider} from "./src/features/camera";
 import {SignRecognitionProvider} from "./src/features/sign-recognition";
 import {SpeechRecognitionProvider} from "./src/features/communication";
 const s=location.pathname.slice(1);
-const content=s==="inicio"?<Welcome/>:s==="atender"?<AttentionWorkspace/>:s==="historial"?<HistoryWorkspace/>:
+const content=s==="solicitudes"?<Requests/>:s==="auditoria"?<Audit/>:s==="inicio"?<Welcome/>:s==="atender"?<AttentionWorkspace/>:s==="historial"?<HistoryWorkspace/>:
  ["administracion","configuracion","catalogos"].includes(s)?<Management section={s}/>:<Operations section={s}/>;
 createRoot(document.getElementById("root")).render(
  <SpeechRecognitionProvider><CameraProvider><SignRecognitionProvider><EnterpriseProvider userId={window.uid}>
@@ -109,6 +111,7 @@ try{
    return p;
   };
   const snap=async(p,role,title,loc)=>{
+   if(!loc)await p.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
    if(loc)await loc.first().evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
    await p.waitForTimeout(220);
    const id=steps.length+1,path=new URL(p.url()),name=id+"-"+width+".jpg";
@@ -138,6 +141,14 @@ try{
    await txt(A,"Servicios del Valle").waitFor();
    await by(A,"Actualizar").first().waitFor();
    await admin("Ver el inicio institucional");
+   if(width<500){
+    await click(A,"Abrir navegación");
+    await A.waitForFunction(()=>document.querySelector("#workspace-menu").contains(document.activeElement));
+    await A.keyboard.press("Escape");
+    await A.waitForFunction(()=>document.activeElement.getAttribute("aria-label")==="Abrir navegación");
+   }else {
+    await click(A,"Contraer menú");await click(A,"Expandir menú");
+   }
    if(width<500)await click(A,"Abrir navegación");
    await admin("Identificar las secciones del administrador",A.getByRole("link",{name:"Administración",exact:true}));
    await A.getByRole("link",{name:"Administración",exact:true}).click();
@@ -168,6 +179,17 @@ try{
     });
    }
    await admin("Verificar la asignación de roles",txt(A,"Operadora QA"));
+   const state=A.getByLabel("Filtrar registros por estado");
+   await state.selectOption("inactive");
+   await txt(A,"0 registros").waitFor();
+   await click(A,"Limpiar");
+   const search=A.getByLabel("Buscar en Usuarios y roles");
+   await search.fill("supervision");
+   await txt(A,"1 registro").waitFor();
+   await click(A,"Limpiar");
+   await click(A,"Editar Operadora QA");
+   await click(A,"Cancelar");
+   await A.waitForFunction(()=>document.activeElement.getAttribute("aria-label")==="Editar Operadora QA");
    await go(A,"Configuración institucional");
    await field("Horario de atención").fill("Lunes a viernes de 8 a 16 h");
    await field("Contacto").fill("Mesa de atención");
@@ -200,6 +222,7 @@ try{
    await click(B,"Iniciar atención");
    await agent("Comprobar el canal de texto",B.getByText(/La institución desactivó la cámara/));
    assert.equal(await B.getByRole("button",{name:/Usar señas/}).count(),0);
+   assert.equal(await B.locator('a[href="#camera-area"]').count(),0);
    await click(B,"Elegir canal");
    await agent("Elegir canal sin abrir la cámara",B.getByRole("button",{name:/Pedir intérprete/}));
    assert.equal(await B.getByRole("button",{name:/Usar señas/}).count(),0);
@@ -252,6 +275,17 @@ try{
    await go(A,"Seguimiento");
    await admin("Comprobar el seguimiento",A.getByText(new RegExp(procedure)).first());
    await go(A,"Reportes");
+   await click(A,"Hoy");
+   await click(A,"Filtros (2)");
+   await A.getByLabel("Desde",{exact:true}).fill("2032-12-05");
+   await A.getByLabel("Hasta",{exact:true}).fill("2032-12-04");
+   await A.getByText("La fecha inicial no puede superar la fecha final.").waitFor();
+   assert.equal(await by(A,"Exportar CSV").count(),0);
+   await click(A,"Limpiar filtros");
+   await A.getByLabel("Estado",{exact:true}).selectOption("cancelled");
+   assert(await by(A,"Exportar CSV").isDisabled());
+   await click(A,"Limpiar filtros");
+   await click(A,"Filtros");
    await A.getByLabel("Referencia o trámite").fill("tarjeta");
    const [d]=await Promise.all([A.waitForEvent("download"),click(A,"Exportar CSV")]);
    const csv=readFileSync(await d.path(),"utf8");

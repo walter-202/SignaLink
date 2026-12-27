@@ -509,3 +509,13 @@ triplet(-28,'AC-institucion','De la institución a la ventanilla',
  ('C   /   ACCESO A DATOS   ·   CONTROLES EN POSTGRESQL',[
  ('Identidad','Sesión y personal|activo',1),('Afiliación','Institución, rol|y sucursal',2),('Alcance','Casos propios, sede|o institución',0),('Consulta','Resumen por rol|CSV o auditoría',3)])],
  'Los mensajes y las notas siguen siendo privados. El laboratorio requiere autorización aparte.')
+
+triplet(-29,'AD-interfaz','Interfaz institucional por funciones',
+ 'La PWA compone controles reutilizables. El servidor vuelve a comprobar los permisos en cada operación.',[
+ ('A   /   NAVEGACIÓN   ·   ALCANCE SEGÚN ROL',[
+ ('Sesión','Identidad de personal|y organización',1),('Menú','Grupos por función|Control de foco',0),('Ruta','Panel, solicitudes|o auditoría',2),('Vista','Cabecera, acciones|y estados',3)]),
+ ('B   /   REPORTES   ·   SIN CONSULTAS AL ESCRIBIR',[
+ ('Casos','Máximo de 500|en el ámbito del rol',0),('Índice local','Fecha de Bolivia|Texto normalizado',1),('useActivity','Filtros y métricas|en una pasada',3),('Informe','Resumen y CSV|sin notas ni mensajes',0)]),
+ ('C   /   ADMINISTRACIÓN   ·   UNA EDICIÓN A LA VEZ',[
+ ('Catálogo','Buscar, filtrar|y abrir el registro',1),('useCatalogEditor','Validar y confirmar|los cambios',2),('enterprise_qa','Rol y revisión|en PostgreSQL',0),('Respuesta','Confirmar o informar|del conflicto',3)])],
+ 'La medición local excluye la red y el renderizado. Validar el despliegue antes del piloto.')
