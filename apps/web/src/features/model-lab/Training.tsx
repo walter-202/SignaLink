@@ -7,6 +7,7 @@ import {readVersion} from "./version-reader";
 import Learning from "./TrainingLearning";
 import "./training.css";
 import Distillation from "./Distillation";
+import type {OpenRequest} from "./training-requests";
 import TrainingNeural from "./TrainingNeural";
 
 type Row={gloss:string;region:string;participant:string;split:string;sha256:string;variant:string|null};
@@ -150,7 +151,7 @@ function Models({data}:{data:Data}){
  </div>}
  <div className="tr-note">{data.synthetic?"Simulación con datos artificiales. Estas cifras no miden el reconocimiento de LSB. ":""}El centroide temporal añade el cambio entre la primera y la segunda mitad de la toma a los 138 promedios. La exactitud cuenta aciertos y F1 macro da el mismo peso a cada seña.</div></section>;
 }
-export default function Training(){
+export default function Training({open}:{open?:OpenRequest}){
  const [versions,list]=useState<number[]>([]),[version,pick]=useState(0),[data,set]=useState<Data>();
  const [pilotOnly,requirePilot]=useState(false);
  const [section,show]=useState(sections[0]),[reg,filter]=useState("all"),[search,find]=useState(""),[goal,target]=useState(10);
@@ -204,7 +205,7 @@ export default function Training(){
     {distinct(data.samples,"region").map(r=><option key={r} value={r}>{regions[r]}</option>)}</select></div>}
   </div>
   {!rows.length?<section><h2>Sin coincidencias</h2><button onClick={()=>{find("");filter("all")}}>Limpiar filtros</button></section>:
-  benchmark?<Distillation key={data.version} data={data}/>:neural?<TrainingNeural key={data.version} data={data} goal={goal} pilotOnly={pilotOnly} requirePilot={requirePilot}/>:learning?<Learning key={data.version} data={data} versions={versions} goal={goal} onGoal={target}/>:model?<Models data={data}/>:section==="Cobertura"?<Coverage rows={rows} goal={goal} setGoal={target}/>:
+  benchmark?<Distillation key={data.version} data={data}/>:neural?<TrainingNeural open={open} key={data.version} data={data} goal={goal} pilotOnly={pilotOnly} requirePilot={requirePilot}/>:learning?<Learning open={open} key={data.version} data={data} versions={versions} goal={goal} onGoal={target}/>:model?<Models data={data}/>:section==="Cobertura"?<Coverage rows={rows} goal={goal} setGoal={target}/>:
   section==="Participantes"?<Signers rows={rows}/>:<Variants rows={rows} version={data.version} refresh={refresh}/>}
  </div>;
 }

@@ -4,6 +4,41 @@
 
 ![Recorrido completo desde el panel hasta el archivo ONNX](figures/C-entrenador.svg)
 
+<a id="refuerzo"></a>
+## Refuerzo visual de señas LSB
+
+![Diagnóstico, solicitud, consentimiento, revisión y nueva comparación](figures/U-refuerzo.svg)
+
+En **Laboratorio → Entrenamiento**, una persona con acceso al estudio puede preparar nuevas tomas desde dos vistas. El flujo usa las versiones revisadas del estudio. No captura conversaciones de Atención ni alimenta el clasificador visual con los textos del laboratorio de diálogos.
+
+| Vista | Señal de validación | Qué se compara |
+|---|---|---|
+| Aprendizaje | Errores y aciertos perdidos | El [clasificador local](../../apps/web/src/features/model-lab/training-learning.ts) combina centroides de la base y de las adiciones. Por toma calcula la media de los 138 canales y la diferencia entre sus dos mitades. Evalúa las mismas tomas de validación en ambas versiones. |
+| Red neuronal | 65 % tasa de error + 35 % incertidumbre | El [entrenador](../../model-lab/neural/train_lsb.py) calcula la incertidumbre como uno menos el margen medio entre las dos probabilidades más altas. Un error puede tener muy poca incertidumbre. La sección usa las clases incluidas en el informe, que puede estar truncado. |
+
+El [selector](../../apps/web/src/features/model-lab/TrainingRequests.tsx) antepone las 42 glosas básicas a las de ampliación y ordena cada grupo por aciertos perdidos y luego por prioridad. El espacio se verifica por separado como control de la cámara. El diagnóstico neuronal general conserva el orden de puntuación original. Ningún resultado del conjunto de prueba se usa para elegir tomas.
+
+### Solicitar una toma
+
+1. Selecciona la glosa y una de sus situaciones revisadas. El [vínculo](../../apps/web/src/features/model-lab/training-requests.ts) solo se obtiene de muestras de entrenamiento del dataset elegido. Si hay varias situaciones, se elige una explícitamente. Si no hay ninguna, o el dataset es sintético, no se habilita la solicitud.
+2. **Preparar en el estudio** lleva la situación y una indicación temporal a la interfaz. La cámara permanece apagada. El [estudio](../../apps/web/src/features/model-lab/Studio.tsx) exige código de participante, referencia de consentimiento y confirmación de la autorización. Cambiar cualquiera de los dos códigos borra esa confirmación.
+3. Antes de solicitar la cámara y antes de guardar, el navegador vuelve a consultar la versión y su vínculo con la situación. Si procede de la red neuronal también comprueba el estado y la huella del trabajo. Si faltan datos, la consulta falla o el participante está reservado para validación o prueba, el flujo se detiene. Estos controles de interfaz no sustituyen las políticas del servidor. Las consultas y el guardado son operaciones separadas.
+4. La persona puede descartar la toma o guardarla sin audio. Solo se guarda la situación de grabación. La glosa propuesta no se asigna automáticamente. Continúan los controles de calidad, consentimiento para entrenamiento y revisión lingüística. La solicitud no crea una tarea remota ni persiste tras abandonar el estudio.
+5. Tras aprobar las tomas, genera una versión acumulada y repite la comparación. En Aprendizaje se marca una pérdida por toma incluso si otra gana un acierto. En Red neuronal el informe disponible compara recuentos por clase. El indicador básico distingue glosas sin comparación y caídas observadas. La promoción de modelos queda fuera del flujo.
+
+### Evidencia y límites
+
+La [prueba de integración](../../apps/web/qa/visual-requests.mjs) usa Chromium a 1440 y 390 píxeles, con emulación táctil para móvil. En la primera versión hay una muestra por partición para cada glosa básica. En la segunda se introduce TURNO deliberadamente cerca de HOLA y se detecta la pérdida. Una muestra adicional de entrenamiento en la tercera versión desplaza el centro de TURNO y recupera el acierto. Se comprueba además que un cambio de 1/2 a 1/2 puede ocultar una pérdida. Estos vectores artificiales verifican el comportamiento del algoritmo y no estiman la precisión de LSB.
+
+El ensayo ejecuta el clasificador local y MediaRecorder con un flujo de vídeo sintético. Simula el informe neuronal, el indicador de autorización de la cohorte y las respuestas de Supabase en memoria. También verifica que una cohorte marcada como sintética no pueda preparar tomas. Termina con una grabación pendiente. No ejecuta MediaPipe, PyTorch, revisión lingüística real ni escrituras remotas.
+
+Desde `apps/web`, con esbuild, playwright-core y la ruta del ejecutable en `CHROMIUM`
+
+```bash
+node qa/neural-panel.mjs
+SIGNALINK_CAPTURE=1 node qa/visual-requests.mjs
+```
+
 <a id="aclaraciones"></a>
 ## De la aclaración a una candidata de laboratorio
 

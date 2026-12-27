@@ -2,6 +2,8 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Download,RefreshCw} from "lucide-react";
 import {createClient} from "@/lib/supabase/client";
+import type {OpenRequest} from "./training-requests";
+import TrainingRequests,{BasicReport} from "./TrainingRequests";
 import {planPilot, pilotOutputs} from "./training-priorities";
 import "./training-neural.css";
 
@@ -121,6 +123,7 @@ function ComparisonPanel({m,revision}:{m:Metrics;revision:number}){
     <b>Regresión detectada.</b> {acc<0&&"Bajó la exactitud. "}{f1<0&&"Bajó el F1 macro. "}
     {drops>0&&"Señas con menos aciertos: "+drops+". "}Revisa el resultado antes de usarlo.
    </p>:<p className="nn-clear">Sin regresiones en las muestras comparadas.</p>}
+  <BasicReport rows={c.classes.map(r=>({...r,common:r.n}))}/>
   <table aria-label="Cambios en las señas conocidas">
    <thead><tr><th scope="col">Métrica</th><th scope="col">Base</th><th scope="col">Nueva</th><th scope="col">Cambio</th></tr></thead>
    <tbody>
@@ -166,7 +169,7 @@ function Curve({m}:{m:Metrics}){
  </figure>;
 }
 
-function ActivePlan({job,m,disabled}:{job:Job;m:Metrics;disabled:boolean}){
+function ActivePlan({job,m,disabled,data,open}:{job:Job;m:Metrics;disabled:boolean;data:Dataset;open?:OpenRequest}){
  const a=m.active;
  if(a===undefined)return <p>Esta revisión no incluye prioridades de grabación. Entrena una nueva revisión para calcularlas.</p>;
  const rows=a?.classes;
@@ -200,10 +203,13 @@ function ActivePlan({job,m,disabled}:{job:Job;m:Metrics;disabled:boolean}){
    <div><small>Aprendizaje activo · Validación</small><h3>Prioridades de grabación</h3></div>
    <button onClick={plan} disabled={disabled}><Download size={16}/> Descargar plan JSON</button>
   </div>
-  {first.priority>0?<p className="nn-next">Empieza por <b>{first.label}</b>. Pide nuevas tomas a personas distintas con consentimiento.
+  {first.priority>0?<p className="nn-next">{open?"Mayor puntuación · ":"Empieza por "}<b>{first.label}</b>. Pide nuevas tomas a personas distintas con consentimiento.
    {first.confused_with&&<> Revisa la diferencia con <b>{first.confused_with}</b> antes de etiquetar.</>}</p>:
    <p>Sin errores ni dudas en las señas mostradas. Comprueba la diversidad de las grabaciones.</p>}
   {partial&&<p>Señas prioritarias incluidas en el informe y el plan · {rows.length} de {labels.size}.</p>}
+  {job.version===data.version&&job.synthetic===data.synthetic&&
+   <TrainingRequests key={job.id} source={data} signals={ordered} open={open} disabled={disabled}
+    origin={{id:job.id,revision:job.revision,model_sha256:job.model_sha256}}/>}
   <ol>{ordered.slice(0,5).map(item)}</ol>
   {ordered.length>5&&<details><summary>Ver más señas ({ordered.length-5})</summary>
    <ol start={6}>{ordered.slice(5).map(item)}</ol></details>}
@@ -291,18 +297,20 @@ function Measurements({m}:{m:Metrics}){
 const pageSize=10;
 function OutputCoverage({labels}:{labels:string[]}) {
  const {missingBasic,missingPilot,duplicate}=pilotOutputs(labels);
+ const absent=missingBasic.filter(x=>x!==" ");
  return <div className="nn-memory">
   <h3>Cobertura del candidato · Solicitud de turno</h3>
   {duplicate?<p>Hay etiquetas duplicadas. Revisa las salidas del modelo.</p>:<>
-   <p>{missingBasic.length?"Básico incompleto. Faltan "+missingBasic.map(t=>t===" "?"espacio":t).join(", ")+".":"Incluye todas las salidas del básico."}</p>
+   <p>{absent.length?"Glosas básicas ausentes · "+absent.join(", ")+".":"Incluye todas las glosas básicas."}
+    {missingBasic.includes(" ")&&" Falta la salida de control de espacio para la cámara."}</p>
    <p>{missingPilot.length?"Objetivos ausentes · "+missingPilot.join(", "):"Incluye los cuatro objetivos del piloto."}</p>
   </>}
   <p>La presencia de una etiqueta no garantiza su exactitud. Esta revisión permanece en el laboratorio.</p>
  </div>;
 }
 
-type Props = {data:Dataset;goal:number;pilotOnly:boolean;requirePilot:(value:boolean)=>void};
-export default function TrainingNeural({data,goal,pilotOnly,requirePilot}:Props){
+type Props = {open?:OpenRequest;data:Dataset;goal:number;pilotOnly:boolean;requirePilot:(value:boolean)=>void};
+export default function TrainingNeural({open,data,goal,pilotOnly,requirePilot}:Props){
  const pilot=useMemo(()=>planPilot(data.samples,goal),[data.samples,goal]);
  const [epochs,setEpochs]=useState("10");
  const [parents,setParents]=useState<Parent[]>([]);
@@ -477,7 +485,7 @@ export default function TrainingNeural({data,goal,pilotOnly,requirePilot}:Props)
    {job.status==="withdrawn"&&<p>Este resultado fue retirado. La descarga ya no está disponible.</p>}
    {job.status==="succeeded"&&job.metrics&&job.model_sha256&&<>
     <OutputCoverage labels={job.metrics.labels}/>
-    <ActivePlan job={job} m={job.metrics} disabled={disabled}/>
+    <ActivePlan open={open} data={data} job={job} m={job.metrics} disabled={disabled}/>
     <ReplaySummary m={job.metrics}/>
     {(job.parent_id||job.metrics.comparison)&&<ComparisonPanel m={job.metrics} revision={job.revision}/>}
     {job.parent_id&&<h3>Resultado global · todas las señas</h3>}

@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRST'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRSTU'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -402,3 +402,13 @@ triplet(-19,'T-aclaraciones','¿Qué aprende el modelo de una aclaración?',
  ('C   /   EVALUACIÓN   ·   LA RESERVA ES UN SUBCONJUNTO DE LOS 168 CASOS ANTERIORES',[
  ('Nuevas frases','De 0 a 7 aciertos|en 12 casos claros',0),('Ambigüedad','6 de 6 aclaraciones|en ambas versiones',3),('Casos anteriores','150 de 168 correctos|en ambas versiones',1),('Reserva sin mejora','6 de 16 claros|8 de 8 ambiguos',4)])],
  'Las pruebas simulan la revisión. Falta validación con personas sordas y especialistas de LSB.')
+
+triplet(-20,'U-refuerzo','¿Qué seña necesita otra grabación?',
+ 'LSB visual · El laboratorio usa validación. La cámara de atención no envía vídeo ni predicciones al estudio.',[
+ ('A   /   DETECTAR QUÉ REFORZAR   ·   DOS FUENTES DE EVIDENCIA',[
+ ('Versiones revisadas','Separar personas|por partición',1),('Validación','Errores locales|o dudas de la red',0),('Orden de trabajo','Primero las glosas|del nivel básico',3),('Elegir situación','Solo vínculos de|entrenamiento',2)]),
+ ('B   /   ESTUDIO   ·   LA PERSONA DECIDE SI PARTICIPA',[
+ ('Revisar la fuente','Versión vigente|y revisión compatible',1),('Consentimiento','Código de persona|y permiso registrado',2),('Grabar sin audio','Vista previa antes|de guardar',0),('Revisión humana','Control de calidad|y asignación de glosa',3)]),
+ ('C   /   NUEVA VERSIÓN   ·   PASOS POSTERIORES A LA APROBACIÓN',[
+ ('Dataset acumulado','Conservar la base|y sumar aprobaciones',1),('Medir cambios','Comparar las mismas|tomas de validación',0),('Avisar si hay caída','Incluso si el total|de aciertos se iguala',4),('Decisión humana','Sin publicación|automática',2)])],
+ 'QA aislada con vectores y vídeo sintéticos. Las 42 glosas básicas se cuentan aparte del control de espacio.')

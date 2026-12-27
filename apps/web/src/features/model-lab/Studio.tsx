@@ -2,13 +2,14 @@
 import {useState,useEffect,useRef} from "react";
 import {Video, Circle, Square, ShieldCheck, Trash2, Film, RefreshCw} from "lucide-react";
 import {useOffline} from "@/components/Pwa";
+import {verifyRequest,type Request} from "./training-requests";
 import {proposals} from "./catalog";
 import {listTakes,download,update,save,remove,maxBytes,digest,type Take,type Draft} from "./studio-db";
 import "./studio.css";
 
 const regions={BO:"Sin especificar",LP:"La Paz",CB:"Cochabamba",SC:"Santa Cruz",OR:"Oruro",PT:"Potosí",CH:"Chuquisaca",TJ:"Tarija",BE:"Beni",PD:"Pando"};
 const seconds=(ms:number)=>(ms/1000).toFixed(1).replace(".",",")+" s";
-export default function Studio({batchNo,initialIntent,targetLabel}:{batchNo:number;initialIntent?:number;targetLabel?:string}){
+export default function Studio({batchNo,initialIntent,targetLabel,request}:{request?:Request;batchNo:number;initialIntent?:number;targetLabel?:string}){
  const [participant,setP]=useState(""), [consent,setC]=useState(""), [approved,approve]=useState(false);
  const [intent,choose]=useState(initialIntent!==undefined&&proposals[initialIntent]?String(initialIntent):""),[region,area]=useState("BO"),[batch,setBatch]=useState(batchNo);
  const [rows,setRows]=useState<Take[]>([]),[edit,editing]=useState<Take|null>(null),[confirm,ask]=useState("");
@@ -19,7 +20,7 @@ export default function Studio({batchNo,initialIntent,targetLabel}:{batchNo:numb
  const alive=useRef(false), video=useRef<HTMLVideoElement>(null), live=useRef<MediaStream|null>(null);
  const recorder=useRef<MediaRecorder|null>(null),timer=useRef(0),stopAt=useRef(0),lock=useRef(false);
  const offline=useOffline();
- const valid=approved&&/^P-[0-9]{3,8}$/.test(participant)&&/^C-[0-9]{3,8}$/.test(consent)&&intent!==""&&Number.isInteger(batch)&&batch>=1&&batch<=999;
+ const valid=(!request||intent===String(request.id))&&approved&&/^P-[0-9]{3,8}$/.test(participant)&&/^C-[0-9]{3,8}$/.test(consent)&&intent!==""&&Number.isInteger(batch)&&batch>=1&&batch<=999;
  const blocked=!!(busy||stream||draft||edit);
  function clearTimers(){window.clearInterval(timer.current);window.clearTimeout(stopAt.current)}
  function stopTracks(){
@@ -68,9 +69,20 @@ export default function Studio({batchNo,initialIntent,targetLabel}:{batchNo:numb
    void el.play().catch(()=>{});
    return ()=>{el.pause();el.srcObject=null;el.removeAttribute("src");el.load();if(url)URL.revokeObjectURL(url)};
  },[stream,playback]);
+ async function authorized(){
+   if(!request)return true;
+   try{await verifyRequest(request,participant);return alive.current&&!document.hidden}
+   catch(error){
+     if(alive.current)warn(error instanceof Error&&error.message==="participant"
+       ?"Este participante está reservado para validación o prueba. Elige otra persona."
+       :"No se pudo verificar la solicitud. Revisa la conexión y la vigencia de la versión.");
+     return false;
+   }
+ }
  function camera(){
    if(!valid)return;
    void task(async()=>{
+     if(!await authorized())return;
      discard();ask("");
      if(!window.MediaRecorder||!navigator.mediaDevices?.getUserMedia)throw Error();
      const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}});
@@ -113,6 +125,7 @@ export default function Studio({batchNo,initialIntent,targetLabel}:{batchNo:numb
  function persist(){
    if(!draft||!valid||offline)return;
    void task(async()=>{
+     if(!await authorized())return;
      const row=await save(draft,{participant,consent_ref:consent,consent_confirmed:true,intent:Number(intent),batch,region});
      setRows(old=>[row,...old.filter(t=>t.id!==row.id)]);setDraft(null);show(row);approve(false);setP("");setC("");
      say("Toma guardada en QA. Pendiente de revisión lingüística.");
@@ -123,7 +136,7 @@ export default function Studio({batchNo,initialIntent,targetLabel}:{batchNo:numb
    editing(r);choose(String(r.intent));area(r.region);setBatch(r.batch);
    setP(r.participant);setC(r.consent_ref);approve(false);ask("");say("");warn("");
  }
- function finishEdit(){editing(null);setP("");setC("");approve(false);choose("");show(null);play(null)}
+ function finishEdit(){editing(null);setP("");setC("");approve(false);choose(request?String(request.id):"");show(null);play(null)}
  function modify(){
    if(!edit||intent==="")return;
    void task(async()=>{
@@ -158,16 +171,17 @@ export default function Studio({batchNo,initialIntent,targetLabel}:{batchNo:numb
      <em>{busy?"Procesando…":draft?seconds(draft.duration_ms)+" · Solo en memoria hasta guardar.":current?current.participant+" · "+proposals[current.intent]+" · "+seconds(current.duration_ms):"Máximo 15 s por toma · 8 MB · Sin micrófono"}</em>
     </section>
     <section className="st-form"><h3>{edit?"Corregir etiqueta":"Datos de la toma"}</h3>
+      {!edit&&request&&<p className="st-request">Refuerzo del dataset v{request.version}{request.origin?" · revisión "+request.origin.revision:""} · Prioriza participantes nuevos. La solicitud no autoriza el uso para entrenamiento.</p>}
       {!edit&&targetLabel&&intent===String(initialIntent)&&<p role="note">
        Objetivo de la toma · <strong>{targetLabel}</strong>. Es una orientación en español.
        La glosa se asigna durante la revisión lingüística.
       </p>}
      <fieldset disabled={!!(busy||stream)}>
-      <label>Intención<select aria-label="Intención" value={intent} onChange={e=>choose(e.target.value)}>
+      <label>Intención<select aria-label="Intención" disabled={!!request&&!edit} value={intent} onChange={e=>choose(e.target.value)}>
        <option value="" disabled>Selecciona una intención</option>
        {proposals.map((x,i)=><option value={i} key={i}>{x}</option>)}</select></label>
-      <div className="st-pair"><label>Participante<input aria-label="Participante" placeholder="P-001" disabled={!!(draft||edit)} maxLength={10} value={participant} onChange={e=>setP(e.target.value.trim().toUpperCase())}/></label>
-       <label>Consentimiento<input aria-label="Consentimiento" placeholder="C-001" disabled={!!(draft||edit)} maxLength={10} value={consent} onChange={e=>setC(e.target.value.trim().toUpperCase())}/></label></div>
+      <div className="st-pair"><label>Participante<input aria-label="Participante" placeholder="P-001" disabled={!!(draft||edit)} maxLength={10} value={participant} onChange={e=>{approve(false);setP(e.target.value.trim().toUpperCase())}}/></label>
+       <label>Consentimiento<input aria-label="Consentimiento" placeholder="C-001" disabled={!!(draft||edit)} maxLength={10} value={consent} onChange={e=>{approve(false);setC(e.target.value.trim().toUpperCase())}}/></label></div>
       <div className="st-pair"><label>Región<select value={region} onChange={e=>area(e.target.value)}>{Object.entries(regions).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select></label>
        <label>Lote<input type="number" min={1} max={999} disabled={!!(draft||edit)} value={batch||""} onChange={e=>setBatch(+e.target.value)}/></label></div>
       {!edit&&<label className="st-auth"><input type="checkbox" checked={approved} onChange={e=>approve(e.target.checked)}/>Autorización registrada</label>}

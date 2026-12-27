@@ -87,7 +87,7 @@ export function learningRun(rows:Metadata[],previous:Metadata[]=[]){
   if((prior.size+model.size)*validation.length>500000)throw Error("Supera el presupuesto local.");
   const scores=new Map(Array.from(labels,label=>[label,{
    label,train:model.get(label)?.count??0,people:people.get(label)?.size??0,
-   checked:0,hits:0,common:0,before:0,after:0,errors:new Map<string,number>()
+   checked:0,hits:0,common:0,lost:0,before:0,after:0,errors:new Map<string,number>()
   }]));
   for(const v of validation){
    const s=scores.get(v.label)!;
@@ -98,14 +98,14 @@ export function learningRun(rows:Metadata[],previous:Metadata[]=[]){
    else s.errors.set(pred,(s.errors.get(pred)??0)+1);
    if(v.shared&&prior.size>=2&&prior.has(v.label)){
     s.common++;
-    if(closest(prior,v.x)===v.label)s.before++;
+    if(closest(prior,v.x)===v.label){s.before++;if(pred!==v.label)s.lost++}
     if(pred===v.label)s.after++;
    }
   }
   const priorities=[...scores.values()].map(s=>{
    const missing=Math.max(0,goal-s.train);
    const confusion=[...s.errors].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
-   const regression=s.before>s.after;
+   const regression=s.lost>0;
    const action=regression?"Revisar retroceso":!s.train?"Iniciar entrenamiento":confusion?
     "Revisar confusión":s.people<2?"Sumar participantes":missing?"Grabar más":!s.checked?"Validar con otras personas":"Meta cubierta";
    const rank=regression?0:!s.train?1:confusion?2:s.people<2?3:missing?4:!s.checked?5:6;

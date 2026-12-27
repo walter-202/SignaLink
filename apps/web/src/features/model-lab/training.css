@@ -97,3 +97,11 @@
 .slab .lr .lr-row strong{font-size:15px}
 .slab .lr em{font-style:normal;color:#425c73;line-height:1.5}
 @media(forced-colors:active){.slab .lr .lr-row[data-regression=true]{border:2px solid CanvasText}}
+
+.slab .tr .tr-request{background:#eef8f6;border:1px solid #acd9d0;border-radius:14px;padding:clamp(12px,2vw,20px);margin:18px 0;overflow-wrap:anywhere}
+.slab .tr-request-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.slab .tr .tr-request-fields label{display:block;font-weight:600;color:#17475a}
+.slab .tr .tr-request-fields select{display:block;margin-top:5px;width:100%;min-width:0;min-height:44px;font-size:16px}
+.slab .tr-request button{min-height:44px}
+.slab .tr-request :focus-visible{outline:3px solid #275896;outline-offset:2px}
+@media(max-width:680px){.slab .tr-request-fields{grid-template-columns:minmax(0,1fr)}}

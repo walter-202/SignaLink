@@ -2,6 +2,8 @@
 
 **La Voz de tus Manos · Rama de QA** · [Aplicación](../../apps/web/README.md) · [Preparar QA](operacion.md) · [Evaluador independiente](../../model-lab/README.md)
 
+**[Anexo U · Refuerzo de señas visuales](entrenador.md#refuerzo)** · [Diagrama](figures/U-refuerzo.svg)
+
 **[Anexo T · Revisión de aclaraciones](entrenador.md#aclaraciones)** · [Diagrama](figures/T-aclaraciones.svg)
 
 **[Anexo S · Cambios de tema](entrenador.md#contexto)** · [Diagrama](figures/S-contexto.svg)

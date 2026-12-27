@@ -1,13 +1,15 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
+import type {OpenRequest} from "./training-requests";
+import TrainingRequests,{BasicReport} from "./TrainingRequests";
 import {learningRun,type Metadata} from "./training-learning";
 import {readVersion} from "./version-reader";
 
 type Version={version:number; synthetic:boolean; samples:Metadata[]};
 type Report=ReturnType<ReturnType<typeof learningRun>["finish"]>;
-type Props={data:Version;versions:number[];goal:number;onGoal:(n:number)=>void};
-export default function Learning({data,versions,goal,onGoal}:Props){
+type Props={open?:OpenRequest;data:Version;versions:number[];goal:number;onGoal:(n:number)=>void};
+export default function Learning({open,data,versions,goal,onGoal}:Props){
  const earlier=versions.filter(v=>v<data.version);
  const [base,setBase]=useState(earlier[0]??0);
  const [report,setReport]=useState<Report>();
@@ -75,6 +77,10 @@ export default function Learning({data,versions,goal,onGoal}:Props){
    <p>{base?(report.common?"Comparación sobre "+report.common+" tomas comunes de validación.":"Sin validación comparable. No se puede descartar un retroceso."):"Selecciona una versión anterior para medir retrocesos."}</p>
    {data.synthetic&&<div className="tr-note">Simulación de QA. Estas métricas no miden la precisión de la LSB real.</div>}
    {report.classes<2&&<p>Se necesitan al menos dos señas entrenadas para medir aciertos.</p>}
+   {!!base&&<BasicReport rows={report.priorities}/>}
+   <TrainingRequests key={base} disabled={busy} source={data} open={open}
+    signals={report.priorities.map(p=>({label:p.label,n:p.checked,errors:p.checked-p.hits,
+      priority:p.checked?1-p.hits/p.checked:0,lost:p.lost}))}/>
    <h3>Prioridades por seña</h3>
    <em>Revisa primero las caídas de aciertos y las confusiones. La meta cuenta solo tomas de entrenamiento.</em>
    {!report.priorities.length&&<p>Faltan tomas de entrenamiento o validación.</p>}
@@ -89,7 +95,7 @@ export default function Learning({data,versions,goal,onGoal}:Props){
     </div>
    </article>)}
    {size<report.priorities.length&&<button onClick={()=>more(n=>n+12)}>Ver más señas</button>}
-   <p>Las flechas comparan aciertos sobre las mismas tomas. Solo aparecen señas presentes en entrenamiento o validación.</p>
+   <p>Las flechas comparan aciertos sobre las mismas tomas. Un acierto perdido cuenta como retroceso aunque se gane otro. Solo aparecen señas presentes en entrenamiento o validación.</p>
   </div>}
  </section>;
 }
