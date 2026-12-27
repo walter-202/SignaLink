@@ -1,5 +1,6 @@
 import {useState} from "react";
 import {classify, classifyContext, threshold, topics, type Topic} from "./training-intent";
+import TrainingClarifications from "./TrainingClarifications";
 import report from "./training-context-report.json";
 import "./training-dialogue.css";
 
@@ -41,6 +42,7 @@ export default function TrainingDialogue(){
     <div className="dialogue-before">R2 · {original.title}</div>
    </div>
   </div>
+  <TrainingClarifications/>
   <h3>24 pruebas sintéticas sin coincidencias con el entrenamiento</h3>
   <div className="dialogue-stats">
    {([["Cambios de tema",reserveSwitch],["Continuaciones",reserveContinuation],["Mensajes ambiguos",reserveAmbiguous]] as const)

@@ -10,7 +10,7 @@ export const topics = {
 };
 export type Topic = keyof typeof topics;
 
-const outputs: Record<string, string> = {
+export const outputs: Record<string, string> = {
   appointment: "Pedir un turno", requirements: "Consultar requisitos",
   bookingDocument: "Turno para un documento", requirementsDocument: "Requisitos de un documento",
   help: "Pedir ayuda", repeat: "Pedir otra explicación", cost: "Consultar el costo",

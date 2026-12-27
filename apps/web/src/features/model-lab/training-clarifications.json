@@ -1,0 +1,61 @@
+{
+  "version": "qa-dialogues-1",
+  "cases": [
+    {
+      "id": "a1",
+      "level": 1,
+      "topic": "@INICIO",
+      "text": "Necesito apoyo",
+      "count": 8,
+      "label": "help"
+    },
+    {
+      "id": "a2",
+      "level": 1,
+      "topic": "@AYUDA",
+      "text": "Repite por favor",
+      "count": 5,
+      "label": "repeat"
+    },
+    {
+      "id": "b1",
+      "level": 2,
+      "topic": "@INICIO",
+      "text": "Quiero cita",
+      "count": 6,
+      "label": "appointment"
+    },
+    {
+      "id": "b2",
+      "level": 2,
+      "topic": "@TURNO",
+      "text": "Tarifa",
+      "count": 3,
+      "label": "cost"
+    },
+    {
+      "id": "c1",
+      "level": 3,
+      "topic": "@TURNO",
+      "text": "Carnet",
+      "count": 4,
+      "label": "bookingDocument"
+    },
+    {
+      "id": "c2",
+      "level": 3,
+      "topic": "@REQUISITOS",
+      "text": "Carnet",
+      "count": 3,
+      "label": "requirementsDocument"
+    },
+    {
+      "id": "c3",
+      "level": 3,
+      "topic": "@OTRO",
+      "text": "¿Cita o apoyo?",
+      "count": 2,
+      "label": null
+    }
+  ]
+}

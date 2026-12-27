@@ -4,6 +4,51 @@
 
 ![Recorrido completo desde el panel hasta el archivo ONNX](figures/C-entrenador.svg)
 
+<a id="aclaraciones"></a>
+## De la aclaración a una candidata de laboratorio
+
+![Revisión por niveles, entrenamiento y evaluación frente a R3](figures/T-aclaraciones.svg)
+
+En **Laboratorio → Entrenamiento → Diálogos → Revisión de aclaraciones**, R3 evalúa un [catálogo sintético](../../apps/web/src/features/model-lab/training-clarifications.json) ya agrupado por frase y pregunta. Solo aparecen solicitudes de aclaración. Los recuentos simulan frecuencia y sirven para ordenar los casos dentro de cada nivel. Cada aprobación aporta un único ejemplo al ensayo. No se recopila lo que se escribe en el campo libre ni se consulta el historial de atención.
+
+| Prioridad de diálogo | Ejemplo | Qué revisar |
+|---|---|---|
+| 1 · Comunicación básica | Necesito apoyo | Distinguir ayuda de repetir una explicación |
+| 2 · Trámites | Quiero cita | Distinguir turno de precio |
+| 3 · Respuestas con contexto | Carnet | Revisar por separado turno y requisitos. Solo pueden exportarse juntos |
+
+Estos niveles ordenan el trabajo de revisión y son independientes de la cobertura de señas de la cámara. La red de diálogos sigue usando ocho intenciones. El [panel](../../apps/web/src/features/model-lab/TrainingClarifications.tsx) permite elegir una etiqueta, aprobar, excluir y reabrir. «¿Cita o apoyo?» es ambigua y queda fuera. Las decisiones permanecen en la sesión de la pestaña. El archivo contiene las etiquetas aprobadas, identificadores, versión del catálogo y huella del modelo padre. El entrenador recupera los textos del catálogo local. La huella permite detectar una versión incompatible y no autentica al revisor.
+
+### Resultado del lote simulado de seis ejemplos
+
+El [entrenador local](../../model-lab/neural/train_clarifications.py) verifica que cada identificador sea único, corresponda a una aclaración y tenga la etiqueta de referencia. Comprueba también las colisiones con las pruebas después de normalizar y asignar el tema. Recupera los pesos de R3 y vuelve a usar los 180 ejemplos anteriores con seis ejemplos nuevos. Mantiene el umbral de 0,95 y el margen de 0,20. La candidata R4 se guarda por separado. El panel sigue ejecutando R3 y muestra el [informe de referencia](../../apps/web/src/features/model-lab/training-clarifications-report.json) como una comparación fija.
+
+| Prueba | R3 | R4 candidata |
+|---|---:|---:|
+| Frases nuevas que incorporan el vocabulario añadido | 0/12 | 7/12 |
+| Aclaraciones correctas ante nuevos mensajes ambiguos | 6/6 | 6/6 |
+| Decisiones correctas anteriores, incluidas aclaraciones esperadas | 150/168 | 150/168 |
+| Reserva anterior, incluida en las 168 | 14/24 | 14/24 |
+
+En la reserva ambas resuelven 6 de 16 mensajes claros y piden aclaración en los ocho ambiguos. R4 pide aclaración en cinco de las doce frases nuevas. Los ejemplos comparten vocabulario y estructura, así que no permiten extrapolar un porcentaje de mejora al uso real. La prueba automatizada simula una revisión con etiquetas predefinidas. Para admitir material real harían falta consentimiento, trazabilidad de revisores, retiro de ejemplos y validación lingüística con la comunidad sorda. Este ensayo no escribe en Supabase ni entrena el modelo visual.
+
+### Reproducir el circuito completo
+
+Con NumPy 2.3.5, las dependencias web del ensayo de R3 y `CHROMIUM` apuntando al navegador, ejecutar desde la raíz. El directorio de destino de cada candidata debe ser nuevo.
+
+```bash
+set -e
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+OUT="$(mktemp -d)"
+python3 model-lab/neural/test_clarifications.py
+(cd apps/web && SIGNALINK_REVIEW_DIR="$OUT" SIGNALINK_CAPTURE=1 node qa/neural-panel.mjs)
+cmp "$OUT/plan-1440.json" "$OUT/plan-390.json"
+python3 model-lab/neural/train_clarifications.py "$OUT/plan-1440.json" "$OUT/candidata"
+cmp "$OUT/candidata/report.json" apps/web/src/features/model-lab/training-clarifications-report.json
+```
+
+Para probar un lote parcial, sustituye el plan por el JSON descargado del panel y usa otra carpeta de salida. Compara el informe resultante por separado. La candidata nunca se promueve automáticamente, aunque el indicador de regresión sea falso.
+
 <a id="contexto"></a>
 ## Diálogos R3 · Cambio de tema e incertidumbre
 

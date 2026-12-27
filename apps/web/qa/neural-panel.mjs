@@ -3,7 +3,7 @@ import {build} from "esbuild";
 import {chromium} from "playwright-core";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {mkdtempSync,rmSync,readFileSync} from "node:fs";
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 const temp=mkdtempSync(join(tmpdir(),"nn-panel-"));
@@ -161,6 +161,48 @@ try{
   await page.getByText("Ver métricas y límites del ensayo").click();
   await page.getByText(/Conversaciones con dos mensajes correctos/).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  const review=page.getByRole("region",{name:"Revisión de aclaraciones"});
+  const pick=id=>review.locator('[data-case="'+id+'"]').click();
+  const intent=review.getByLabel("Intención revisada");
+  const approve=btn("Aprobar ejemplo");
+  const exportReview=btn("Descargar aprobados");
+  assert.equal(await review.locator("[data-case]").count(),7);
+  assert.ok(await exportReview.isDisabled());
+  assert.ok(await approve.isDisabled());
+  await intent.selectOption("cost");
+  assert.ok(await approve.isDisabled());
+  await pick("c3");
+  await intent.selectOption("appointment");
+  assert.ok(await approve.isDisabled());
+  await btn("Excluir").click();
+  await pick("a1");
+  await intent.selectOption("help");
+  await approve.click();
+  await pick("a1");
+  await btn("Reabrir caso").click();
+  assert.ok(await exportReview.isDisabled());
+  const decisions={a1:"help",a2:"repeat",b1:"appointment",b2:"cost",c1:"bookingDocument",c2:"requirementsDocument"};
+  for(const [id,label] of Object.entries(decisions)){
+    await pick(id);
+    await intent.selectOption(label);
+    if(id==="b1" && process.env.SIGNALINK_CAPTURE==="1")
+      await review.screenshot({path:"Aclaraciones-"+width+".png",animations:"disabled"});
+    await approve.click();
+    if(id==="c1")assert.ok(await exportReview.isDisabled());
+  }
+  await btn("Red neuronal").click();
+  await btn("Diálogos").click();
+  await review.getByText("6 aprobados · 0 pendientes · 1 excluido").waitFor();
+  const [reviewFile]=await Promise.all([page.waitForEvent("download"),exportReview.click()]);
+  const payload=readFileSync(await reviewFile.path(),"utf8");
+  const approvedPlan=JSON.parse(payload);
+  assert.deepEqual(approvedPlan.approved,Object.entries(decisions).map(([id,label])=>({id,label})));
+  assert.equal(approvedPlan.synthetic,true);
+  assert.equal(payload.includes("Por favor"),false);
+  if(process.env.SIGNALINK_REVIEW_DIR)
+    writeFileSync(join(process.env.SIGNALINK_REVIEW_DIR,"plan-"+width+".json"),payload);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  console.log(width,"OK · revisión, exclusión, persistencia en sesión y plan de QA");
   await btn("Red neuronal").click();
 
   await page.getByText(/Señas incompletas/).waitFor();

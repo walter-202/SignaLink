@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRS'[-n]),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ 'ABCDEFGHIJKLMNOPQRST'[-n]),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -392,3 +392,13 @@ triplet(-18,'S-contexto','¿Cuándo conservar el tema anterior?',
  ('C   /   RESERVA   ·   24 MENSAJES SINTÉTICOS SIN COINCIDENCIA EXACTA',[
  ('Cambios de tema','Aciertos de 8|1 en R2 y 2 en R3',1),('Continuaciones','4 de 8 aciertos|en ambas revisiones',0),('Casos ambiguos','8 de 8 aclarados|en ambas revisiones',3),('Límite de R3','Pidió aclaración en|10 de 16 casos claros',4)])],
  'Si la red y las reglas discrepan, se pide aclaración. Este ensayo en español no valida comprensión de LSB.')
+
+triplet(-19,'T-aclaraciones','¿Qué aprende el modelo de una aclaración?',
+ 'Laboratorio de diálogos. Solo ejemplos sintéticos en español. El texto de atención queda fuera.',[
+ ('A   /   REVISIÓN EN EL PANEL   ·   7 CASOS AGRUPADOS POR FRASE Y PREGUNTA',[
+ ('R3 pide aclarar','Catálogo cerrado|con frecuencias de QA',1),('Orden de revisión','Básico, trámites|y contexto',0),('Revisar etiqueta','Aprobar, excluir|o reabrir cada caso',2),('Exportar el lote','6 aprobados en QA|1 ambiguo excluido',3)]),
+ ('B   /   ENTRENAMIENTO LOCAL   ·   SIN PUBLICACIÓN AUTOMÁTICA',[
+ ('Validar el origen','Versión, huella de R3|e identificadores',1),('Separar las pruebas','Evitar duplicados|y proteger la reserva',2),('Reutilizar R3','180 ejemplos previos|y 6 incorporaciones',0),('Candidata R4','8 intenciones|Solo laboratorio',3)]),
+ ('C   /   EVALUACIÓN   ·   LA RESERVA ES UN SUBCONJUNTO DE LOS 168 CASOS ANTERIORES',[
+ ('Nuevas frases','De 0 a 7 aciertos|en 12 casos claros',0),('Ambigüedad','6 de 6 aclaraciones|en ambas versiones',3),('Casos anteriores','150 de 168 correctos|en ambas versiones',1),('Reserva sin mejora','6 de 16 claros|8 de 8 ambiguos',4)])],
+ 'Las pruebas simulan la revisión. Falta validación con personas sordas y especialistas de LSB.')

@@ -27,3 +27,20 @@
 .slab .dialogue-before{border-top:1px solid currentColor;margin-top:14px;padding-top:10px;font-size:14px}
 .slab .dialogue-result[data-rejected=true] small{color:#804111}
 .slab .dialogue-lab :is(input,button,select,summary):focus-visible{outline:3px solid #2369af;outline-offset:2px}
+
+.slab .review-queue{border-block:1px solid var(--line);padding:24px 0;margin:24px 0}
+.slab .review-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px}
+.slab .review-group+.review-group{margin-top:14px}
+.slab .review-group b,.slab .review-detail label{font-size:14px;color:#365267}
+.slab .review-group button{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;gap:8px;min-height:44px;margin-top:5px}
+.slab .review-group button span+span{font-size:12px;white-space:nowrap}
+.slab .review-group button[aria-pressed=true]{color:#005a55;border-color:#00756c;background:#e0f4ee}
+.slab .review-detail{background:#f2f6fa;border-radius:12px;padding:16px;align-self:start}
+.slab .review-detail strong{display:block;font-size:20px;margin:6px 0}
+.slab .tr .review-detail select{display:block;font-size:16px;min-height:44px;width:100%;margin-top:4px}
+.slab .review-detail button{min-height:44px}
+.slab .tr .review-accept:enabled{color:white;background:#006862}
+.slab .review-detail p{font-size:14px}
+.slab .review-detail [role=alert]{color:#873900}
+.slab .review-detail .dialogue-before{margin-bottom:10px}
+@media(max-width:760px){.slab .review-grid{grid-template-columns:minmax(0,1fr)}}
