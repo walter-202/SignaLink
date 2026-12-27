@@ -26,7 +26,7 @@ def begin(n,title,sub):
  box(0,0,1200,820,'#fcfdfd',r=0)
  box(0,0,1200,8,colors[0],r=0)
  txt(45,49,'SIGNALINK     /     LA VOZ DE TUS MANOS                                     ARQUITECTURA    ·    QA',15,colors[0],True)
- txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ ('AA' if n == -26 else 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[-n])),16,muted,True,'end')
+ txt(1153,49,f'{n:02d}  /  06' if n>0 else ('ANEXO  '+ ('A' + chr(65-n-26) if n <= -26 else 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[-n])),16,muted,True,'end')
  txt(43,101,title,37,ink,True)
  txt(45,138,sub,19,muted)
 def finish(key,concern):
@@ -489,3 +489,13 @@ triplet(-26,'AA-ventanilla','Una atención, dos personas y un canal acordado',
  ('C   /   LABORATORIO   ·   CIRCUITO SEPARADO DE LA ATENCIÓN',[
  ('Revisor habilitado','Probar servidor|sin adjuntar datos',3),('Next.js','Comprobar permisos|y generar 30 × 138',1),('Servicio privado','ONNX en memoria|una ventana a la vez',2),('Panel de QA','Modelo, clases|y tiempos en CPU',0)])],
  'Si el servicio está ocupado, la atención sigue por su canal. La prueba no acredita precisión en LSB.')
+
+triplet(-27,'AB-trazabilidad','De la grabación al retiro del dataset',
+ 'Dos cuentas locales y seis vídeos de prueba. La identidad de cada toma se verifica durante la exportación.',[
+ ('A   /   CAPTURA   ·   FUENTE DE COLOR Y PUNTOS SIMULADOS',[
+ ('Grabar','MediaRecorder|Vídeo sin audio',1),('Guardar','Toma privada|Tamaño y SHA-256',0),('Analizar','138 valores por cuadro|y tiempos en ms',2),('Asignar','Permisos distintos para|revisión y entrenamiento',3)]),
+ ('B   /   REVISIÓN INDEPENDIENTE   ·   LA CUENTA DE CAPTURA GESTIONA EL DATASET',[
+ ('Otra cuenta','Ver el vídeo entero|y aprobar la etiqueta',3),('Crear versión','Seis tomas aceptadas|en el dataset v1',1),('Separar personas','Dos tomas por grupo|sin cruzar códigos',2),('Comparar','Tres clasificadores|de referencia locales',0)]),
+ ('C   /   CONTROL DE USO   ·   SIN PUBLICAR PESOS EN ATENCIÓN',[
+ ('Verificar el piloto','Faltan señas básicas|El piloto se bloquea',4),('Ensayo local','Poner en cola|sin ejecutar PyTorch',1),('Retirar permiso','La versión deja|de estar disponible',2),('Comprobar','Sin acceso al lote|Trabajo retirado',0)])],
+ 'Se prueba la continuidad del proceso. Para evaluar LSB se necesitan vídeos y revisión lingüística reales.')

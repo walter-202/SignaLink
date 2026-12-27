@@ -120,7 +120,7 @@ En la guía, una sugerencia del sistema se puede **Usar como borrador**. Comprue
 
 En **Historial** (`/historial`), escribe una referencia, el tipo de trámite o palabras de la conversación. Se usan los primeros 500 caracteres de la búsqueda. Si pegas más, verás un aviso. Combina **Estado** y **Fecha**. Si no encuentras un caso antiguo, selecciona **Todas las fechas**. **Limpiar filtros** restablece los últimos 30 días.
 
-Pulsa **Ver detalle** en la fila y comprueba la referencia y abre **Ver conversación**. Una atención en curso permite **Continuar atención**. Para una finalizada, elige **Reabrir atención**, revisa la referencia y confirma. Una cancelada queda para consulta. Si tienes trabajo pendiente en otra atención, vuelve a ella y resuélvelo primero.
+Pulsa **Ver detalle** en la fila y comprueba la referencia y abre **Ver conversación**. La conversación muestra el mismo origen en Atención e Historial. En los mensajes del personal podrás distinguir texto, frase frecuente y dictado del navegador. La etiqueta indica cómo se compuso la respuesta y no garantiza que su contenido sea correcto. Una atención en curso permite **Continuar atención**. Para una finalizada, elige **Reabrir atención**, revisa la referencia y confirma. Una cancelada queda para consulta. Si tienes trabajo pendiente en otra atención, vuelve a ella y resuélvelo primero.
 
 Si el contenido cambió mientras navegabas, revisa la primera página y pulsa **Actualizar historial**. Ante un error usa **Reintentar carga**. Antes de dejar un equipo compartido, comprueba que los cambios estén guardados y pulsa **Cerrar sesión**. Si aparece el aviso de trabajo pendiente, cancela la salida y revisa la toma, las notas o el borrador. Al salir se pierden los cambios sin guardar.
 
@@ -128,6 +128,8 @@ Si el contenido cambió mientras navegabas, revisa la primera página y pulsa **
 ## 5. Planificar el vocabulario
 
 El Laboratorio separa **Estudio lingüístico** (tomas, revisión y planificación), **Inteligencia artificial** (comparación, datasets y entrenamiento) y **Administración**. Solo verás las tareas de tu perfil. En **Administración → Accesos y recursos** puedes consultar tus capacidades. Si eres revisor, pulsa **Probar servidor**. El tiempo de inferencia cubre el cálculo del modelo. El total incluye también la solicitud y la verificación de acceso. Si está ocupado, espera y vuelve a intentar. Si figura sin configurar, pide al responsable técnico que revise el servicio. La prueba funciona con datos artificiales y no cambia el modelo de Atención.
+
+**Ensayos con datos sintéticos.** Un permiso para compartir una toma con otra cuenta no concede permiso para entrenar. Comprueba ambos por separado. En modo sintético puedes probar el circuito del Laboratorio. Las métricas de ese ensayo no acreditan precisión lingüística. Si falta el vocabulario básico, el piloto de turnos queda bloqueado aunque el experimento parcial sí pueda ponerse en cola. Tras retirar el consentimiento, comprueba en **Datasets** que la versión afectada figure como retirada. Gestiona aparte las copias exportadas.
 
 En **Laboratorio** (`/laboratorio`), distingue la *intención* que alguien quiere comunicar de la *glosa*, la etiqueta que una persona revisora asigna a una seña. Una intención puede necesitar varias señas o admitir variantes.
 

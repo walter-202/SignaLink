@@ -5,6 +5,7 @@ import { MessageCircle, RotateCcw, ShieldCheck, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { StatusIndicator } from "@/components/feedback/StatusIndicator";
+import { messageOrigin } from "../../application/message-origin";
 import { formatProcedureDateTime } from "../../application/filter-history";
 import { loadHistoryDetail } from "@/features/attention/infrastructure/history-rpc";
 import type { HistoryRecord, HistoryPreview } from "../../domain/types";
@@ -133,7 +134,7 @@ export function HistoryDetailPanel({ record, onReopen, busy }: HistoryDetailPane
             <ol className="dialog-conversation-list">
               {conversation.map((message) => (
                 <li className={message.sender === "staff" ? "dialog-message dialog-message--staff" : "dialog-message"} key={message.id}>
-                  <strong>{message.sender === "citizen" ? "Persona usuaria · propuesta de seña revisada" : "Personal de atención · texto"}</strong>
+                  <strong>{messageOrigin(message)}</strong>
                   <p>{message.text}</p>
                   <time>{message.time}</time>
                 </li>

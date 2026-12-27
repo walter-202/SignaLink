@@ -5,22 +5,13 @@ import { Camera, CheckCheck, Info, MessageCircle, Keyboard, ShieldCheck, Square,
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAttentionStore } from "@/features/attention/application/attention-store";
+import { getMessageSourceLabel, messageOrigin } from "@/features/procedure-history/application/message-origin";
 import type { ConversationMessage } from "@/features/procedure-history/domain/types";
 
 interface ConversationPanelProps {
   reviewOnly?: boolean;
   onRespond: () => void;
   onUseSigns: () => void;
-}
-
-function getMessageSourceLabel(source: ConversationMessage["source"]): string {
-  switch (source) {
-    case "reviewed-sign": return "seña revisada por personal";
-    case "frequent-phrase": return "frase frecuente";
-    case "dictation": return "dictado del navegador";
-    case "typed": return "texto";
-    default: return "origen no especificado";
-  }
 }
 
 export function ConversationPanel({ onRespond, onUseSigns, reviewOnly }: ConversationPanelProps) {
@@ -82,7 +73,7 @@ export function ConversationPanel({ onRespond, onUseSigns, reviewOnly }: Convers
                 aria-label={`Ver detalle del mensaje de ${isCitizen ? "la persona usuaria" : "personal de atención"}: ${message.text}`}
               >
                 <span className="message-author">
-                  {isCitizen ? "Persona usuaria · propuesta de seña revisada" : `Personal de atención · ${getMessageSourceLabel(message.source)}`}
+                  {messageOrigin(message)}
                 </span>
                 <span className="message-text">{message.text}</span>
                 <span className="message-meta">

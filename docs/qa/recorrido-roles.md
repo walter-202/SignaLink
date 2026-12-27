@@ -230,6 +230,24 @@ La tabla distingue la cobertura ejecutada de las combinaciones pendientes. El ma
 - **PostgreSQL local con PGlite.** Se aplicaron las migraciones sobre esquemas de prueba de Auth y Storage. Se comprobaron permisos por fila, roles, cohortes, solicitudes obsoletas y exclusión de tomas sin autorización de entrenamiento. La conexión serializa consultas. Dos solicitudes sobre la misma decisión prueban el rechazo de la segunda, sin medir concurrencia entre dos conexiones.
 - **Chromium en Linux.** Se usaron componentes reales de la aplicación en escritorio y emulación táctil, con adaptadores para sesión, navegación y almacenamiento. El video se reprodujo en el navegador. La cámara y la evaluación lingüística real quedan pendientes. En Atención e Historial se simularon las respuestas del servicio.
 
+<a id="trazabilidad"></a>
+### Seguimiento de las mismas seis tomas
+
+![De la captura al retiro](../architecture/figures/AB-trazabilidad.svg)
+
+Ejecuta `qa/recording-lifecycle.mjs` desde la aplicación con las dependencias descritas más abajo. La base se crea en memoria con las migraciones del proyecto. Las cuentas A y B tienen permiso de revisión. A registra las muestras y gestiona el conjunto. B revisa cada muestra de A. C permanece sin acceso a los archivos. Las sesiones de navegador son independientes. Auth y el transporte de Storage se simulan.
+
+| Pasos | Comprobación | Evidencia |
+|---|---|---|
+| 01–05 | Crear vídeo en Chromium sin audio. Calcular la huella del archivo recibido y contrastarla con la fila de cada toma. | Código de revisión, autorización, grabación, borrador y biblioteca. |
+| 06–10 | El decodificador recibe el mismo WebM. El detector de prueba deriva puntos de su color. Se ejecutan extracción de características, métricas y reglas SQL del proyecto. | Revisión, calidad, permisos separados y envío. |
+| 11–15 | La cuenta B necesita una asignación vigente. Se reproduce el vídeo hasta el final antes de aprobar. El acceso termina con la decisión. | Bandeja, reproducción, glosa artificial y confirmación consultada por A. |
+| 16–19 | Crear y descargar la primera versión con esquema v2. Verificar seis huellas distintas, 138 valores finitos por cuadro y dos etiquetas por cada grupo de participantes. | Dataset, cobertura y participantes. |
+| 20–22 | Calcular tres clasificadores de referencia en el navegador. El piloto permanece bloqueado. Solo el experimento parcial entra en la cola de QA. | Resultados, control de vocabulario, solicitud y trabajo en cola. |
+| 23–24 | Retirar un permiso y comprobar que desaparecen descarga y lectura por lotes. Consultar el estado retirado del trabajo dependiente. | Confirmación y dataset retirado. |
+
+Cada ancho comienza con una base nueva. Se capturan los pasos de la primera muestra y se repite el circuito con las otras cinco. Los informes `trace-1440.json` y `trace-390.json` permiten seguir las seis huellas de cada ejecución. Los resultados de color no se extrapolan a LSB. La prueba no ejecuta PyTorch, no exporta nuevos pesos ONNX y no cambia el modelo de Atención. Para evaluar el uso real falta repetir con MediaPipe sin sustitución, consentimiento verificable, evaluación lingüística y el trabajador neuronal conectado al entorno autorizado.
+
 ### Repetir los ensayos y generar la evidencia
 
 Usar Node.js 24, las dependencias de la aplicación, `esbuild`, `@electric-sql/pglite` 0.3.14, `playwright-core` y FFmpeg con WebM y VP8. Ejecutar desde `apps/web` con `CHROMIUM` apuntando al ejecutable local. Estos ensayos locales no requieren credenciales.
@@ -237,6 +255,7 @@ Usar Node.js 24, las dependencias de la aplicación, `esbuild`, `@electric-sql/p
 ```bash
 export SIGNALINK_EVIDENCE_DIR="$(mktemp -d)"
 node qa/collaboration-db.mjs
+SIGNALINK_CAPTURE=1 node qa/recording-lifecycle.mjs
 SIGNALINK_CAPTURE=1 node qa/collaboration-flow.mjs
 node qa/evidence-turn-guide.mjs
 node qa/evidence-history-fields.mjs

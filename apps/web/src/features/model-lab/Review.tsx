@@ -75,7 +75,7 @@ function Clip({take:t,metric:q,allowed,test,refresh,onTasks}:{onTasks?:()=>void;
   <section>
    <small>Lengua de señas boliviana</small><h2>Revisión lingüística</h2>
    <p>Reproduce la toma y comprueba el significado, la configuración de las manos, la orientación, el movimiento y la expresión facial.</p>
-   <div className="rv-note">{test?"Ensayo sintético · Excluido del entrenamiento":"La aprobación requiere una cuenta distinta de la que grabó la toma."}</div>
+   <div className="rv-note">{test?"Solo para ensayos de QA. Estas muestras no validan señas ni autorizan su uso en Atención.":"La aprobación requiere una cuenta distinta de la que grabó la toma."}</div>
    {q?.decision?<div role="status"><h3>{decisions[q.decision]}</h3><p>{q.gloss||reasons[q.reason||""]}</p><em>Decisión guardada en QA · Revisión {q.revision}</em></div>:
     q?.passed?<div className="rv-note"><p>Envía la toma a otra cuenta desde Tareas. Comprueba por separado los permisos para compartir y para entrenar.</p>
      {onTasks&&<button className="primary" onClick={onTasks}>Ir a Tareas</button>}</div>:
@@ -113,7 +113,7 @@ function Versions({state:s,refresh}:{state:State;refresh:()=>Promise<void>}){
  return <div className="rv-grid"><section>
    <small>Dataset incremental · LSB</small><h2 data-testid="dataset-count">{items} {items===1?"toma apta":"tomas aptas"}</h2>
    <p>Solo se incluyen tomas con calidad suficiente, glosa revisada y autorización confirmada.</p>
-   {s.test&&<div className="rv-note">Ensayo sintético · Excluido del entrenamiento</div>}
+   {s.test&&<div className="rv-note">Solo para ensayos de QA. Estas muestras no validan señas ni autorizan su uso en Atención.</div>}
    <button className="primary" disabled={busy||!s.allowed||same||!items||items>10000} onClick={()=>act()}>Crear versión</button>
    <p className="quiet">{same?"Esta selección ya tiene una versión.":!s.allowed?"Se requiere el rol de revisión.":"Hasta 10 000 tomas por versión. Se leen en lotes de 32."}</p>
    <div className="rv-divider"/><h3>Separación por participante</h3>
