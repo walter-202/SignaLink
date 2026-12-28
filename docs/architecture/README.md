@@ -4,6 +4,8 @@
 
 **[Manual de usuario](../manual-usuario.md)** · **[Guion de pruebas por rol](../qa/recorrido-roles.md)**
 
+**[Anexo AH · Movimiento del saludo y rostro](figures/AH-saludo.svg)** · [Muestreo del visor](../../apps/web/qa/avatar-sequence.mjs) · [Prueba con cuenta de QA](../../apps/web/qa/citizen-live.mjs)
+
 **[Anexo AG · Ventanilla y saludo accesible](figures/AG-ventanilla.svg)** · [Recorrido de la respuesta](../../apps/web/qa/citizen-flow.mjs) · [Movimiento del saludo](../../apps/web/qa/avatar-playback.mjs)
 
 **[Anexo AF · Sistema de diseño institucional](figures/AF-diseno.svg)** · [Controles y responsabilidades](interfaz.md#diseno) · [Prueba visual](../../apps/web/qa/enterprise-design.mjs)

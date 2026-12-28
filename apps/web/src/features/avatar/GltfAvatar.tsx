@@ -3,7 +3,7 @@
 /* eslint-disable react-hooks/immutability -- AnimationAction is a Three.js imperative handle configured in effects. */
 
 import { V5_URL } from "./motion-qa";
-import { softenGreeting } from "./greeting";
+import { prepareGreeting } from "./greeting";
 import { useAnimations } from "@react-three/drei/core/useAnimations";
 import { useGLTF } from "@react-three/drei/core/Gltf";
 import { useThree } from "@react-three/fiber";
@@ -64,7 +64,12 @@ export default function GltfAvatar({
   const gltf = useGLTF(modelUrl);
   const instance = useMemo(() => clone(gltf.scene), [gltf.scene]);
   const bounds = useMemo(() => new Box3().setFromObject(instance), [instance]);
-  const animations = useMemo(()=>modelUrl===V5_URL ? gltf.animations.map(softenGreeting) : gltf.animations,[gltf.animations,modelUrl]);
+  const animations = useMemo(
+    () => modelUrl === V5_URL
+      ? gltf.animations.map(clip => prepareGreeting(clip, gltf.scene, gltf.animations))
+      : gltf.animations,
+    [gltf.animations, gltf.scene, modelUrl],
+  );
   const { actions, mixer } = useAnimations(animations, root);
   const { camera, invalidate, size } = useThree();
   const action = animationName ? actions[animationName] : undefined;

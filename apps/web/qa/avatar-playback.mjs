@@ -1,10 +1,10 @@
 // Run from apps/web with Node 24: node qa/avatar-playback.mjs. No browser or network.
 // Compare the shipped asset with the exact adjustment used by GltfAvatar.
-import { softenGreeting } from "../src/features/avatar/greeting.ts";
+import { prepareGreeting, softenGreeting } from "../src/features/avatar/greeting.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { AnimationMixer, Box3, LoopOnce, MathUtils, Vector3 } from "three";
+import { AnimationMixer, Box3, LoopOnce, MathUtils, Quaternion, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const base = new URL("../public/avatars/", import.meta.url);
@@ -42,40 +42,61 @@ for (const mesh of meshes) {
 
 const hello = animations.find((c) => c.name === "HOLA");
 assert.equal(hello.duration, 2);
-const snapshot = hello.clone();
-const adjusted = softenGreeting(hello);
-assert.notEqual(adjusted, hello);
-assert.ok(adjusted.validate());
-assert.equal(adjusted.duration, hello.duration);
-assert.equal(adjusted.tracks.length, hello.tracks.length);
-for (const clip of animations.filter((c) => c !== hello)) assert.equal(softenGreeting(clip), clip);
-
-const expected = new Set(
-  ["Spine", "Chest", "LeftClavicle", "RightClavicle", "Neck"].map((n) => n + ".quaternion"),
-);
-const changed = new Set();
-for (const [i, track] of adjusted.tracks.entries()) {
-  const original = snapshot.tracks[i];
-  assert.equal(track.name, original.name);
-  assert.deepEqual(track.times, original.times);
-  assert.equal(track.getInterpolation(), original.getInterpolation());
-  assert.notEqual(track.values.buffer, hello.tracks[i].values.buffer);
-  if (expected.has(track.name)) {
-    assert.notDeepEqual(track.values, original.values);
-    changed.add(track.name);
-  } else {
-    // This includes every local rotation of the arms, wrists and fingers.
-    assert.deepEqual(track.values, original.values, track.name);
-  }
-}
-assert.deepEqual(changed, expected);
-
+const allTracks = animations.map((c) => c.clone().tracks);
+const arm = scene.getObjectByName("LeftUpperArm");
+const elbow = scene.getObjectByName("LeftLowerArm");
+const face = meshes.filter((m) => m.morphTargetInfluences);
+const weights = () => Object.fromEntries(face.map((m) => [m.name, [...m.morphTargetInfluences]]));
+const expressiveParts = animations
+  .filter((c) => ["DEMO_BROW_LIFT", "DEMO_EYE_BLINK", "DEMO_CHEEK_SMILE"].includes(c.name))
+  .flatMap((c) => c.tracks.map((track) => track.name.split(".")[0]));
+assert.equal(expressiveParts.length, 9);
 const hand = scene.getObjectByName("Left_SkinnedHandMesh");
 const wrist = scene.getObjectByName("LeftHand");
 const capture = () => {
   scene.updateMatrixWorld(true);
-  return bones.flatMap((b) => b.matrixWorld.toArray());
+  return [...bones.flatMap((b) => b.matrixWorld.toArray()), ...face.flatMap((m) => m.morphTargetInfluences)];
 };
+
+const rest = capture();
+const adjusted = softenGreeting(hello);
+const baked = prepareGreeting(hello, scene, animations);
+assert.notEqual(baked, hello);
+assert.ok(baked.validate());
+assert.equal(baked.name, hello.name);
+assert.equal(baked.duration, hello.duration);
+assert.deepEqual(capture(), rest, "Preparar el saludo alteró el rig en reposo");
+for (const clip of animations.filter((c) => c !== hello)) {
+  assert.equal(prepareGreeting(clip, scene, animations), clip);
+}
+
+const expected = new Set(
+  ["Spine", "Chest", "LeftClavicle", "RightClavicle", "Neck", "LeftUpperArm", "LeftLowerArm", "LeftHand"].map(
+    (n) => n + ".quaternion",
+  ),
+);
+const changed = new Set();
+const tracks = new Map(baked.tracks.map((t) => [t.name, t]));
+assert.equal(tracks.size, baked.tracks.length);
+assert.equal(tracks.size, hello.tracks.length + expressiveParts.length);
+for (const original of hello.tracks) {
+  const track = tracks.get(original.name);
+  assert.ok(track, original.name);
+  assert.deepEqual(track.times, baked.tracks[0].times);
+  assert.deepEqual(track.times.slice(0, 65), original.times.slice(0, 65));
+  assert.equal(track.times.at(-1), hello.duration);
+  assert.ok(track.times.every((t, i) => !i || t > track.times[i - 1]));
+  assert.equal(track.getInterpolation(), original.getInterpolation());
+  assert.notEqual(track.values.buffer, original.values.buffer);
+  if (!expected.has(track.name)) {
+    // All fingers, including opposition of the thumb, must retain their local pose.
+    assert.deepEqual(track.values, original.values, track.name);
+  } else {
+    assert.notDeepEqual(track.values, original.values, track.name);
+    changed.add(track.name);
+  }
+}
+assert.deepEqual(changed, expected);
 
 function measure(clip) {
   const mixer = new AnimationMixer(scene);
@@ -112,6 +133,10 @@ function measure(clip) {
       transform,
       position: wrist.getWorldPosition(new Vector3()),
       rotation: wrist.quaternion.clone().normalize(),
+      world: wrist.getWorldQuaternion(new Quaternion()).normalize(),
+      shoulder: arm.getWorldPosition(new Vector3()),
+      elbow: elbow.getWorldPosition(new Vector3()),
+      face: weights(),
     });
   }
   assert.equal(completed, 1);
@@ -139,11 +164,24 @@ function measure(clip) {
   assert.equal(action.time, 0.5);
   assert.notDeepEqual(capture(), frozen);
   assert.ok(wrist.getWorldPosition(new Vector3()).distanceTo(poses[20].position) < 1e-6);
-  mixer.update(3.5);
+  // Pause a second time at peak expression and verify the morphs freeze too.
+  const peak = poses.reduce((best, pose) =>
+    pose.face.HeadFaceSculpted_Skinned[0] > best.face.HeadFaceSculpted_Skinned[0] ? pose : best,
+  );
+  action.reset().setEffectiveTimeScale(1).play();
+  mixer.update(peak.t);
+  const expression = capture();
+  assert.deepEqual(expression, peak.transform);
+  action.paused = true;
+  mixer.update(0.3);
+  assert.deepEqual(capture(), expression);
+  action.paused = false;
+  mixer.update(clip.duration);
   assert.equal(completed, 2);
   action.stop();
   assert.equal(action.time, 0);
   mixer.uncacheRoot(scene);
+  assert.deepEqual(capture(), rest, "El mezclador dejó una pose residual");
 
   const degrees = Object.fromEntries(
     [...axes].filter(([, v]) => v > 0.1).map(([name, v]) => [name, +v.toFixed(2)]),
@@ -164,16 +202,17 @@ function measure(clip) {
   };
 }
 const raw = measure(hello);
-const live = measure(adjusted);
-assert.deepEqual(hello.tracks, snapshot.tracks);
-const originalWindow = raw.report.between0_5And1_6Seconds;
-const liveWindow = live.report.between0_5And1_6Seconds;
-assert.ok(originalWindow.peakWristDistanceFromFirstSample < 1e-6);
-assert.ok(liveWindow.peakWristDistanceFromFirstSample > 0.001, "No se detectó el ajuste");
-assert.equal(
-  originalWindow.peakLocalRotationFromFirstSampleDegrees,
-  liveWindow.peakLocalRotationFromFirstSampleDegrees,
+const soft = measure(adjusted);
+const live = measure(baked);
+assert.deepEqual(
+  animations.map((c) => c.tracks),
+  allTracks,
+  "Se modificó el GLB compartido",
 );
+const hold = (result) => result.report.between0_5And1_6Seconds;
+assert.ok(hold(raw).peakWristDistanceFromFirstSample < 1e-6);
+assert.ok(hold(soft).peakWristDistanceFromFirstSample > 0.001);
+assert.ok(hold(live).wristPathLength > hold(soft).wristPathLength, "Falta trayectoria IK de muñeca");
 for (const i of [0, raw.poses.length - 1]) {
   const baseline = raw.poses[i].transform;
   assert.ok(
@@ -181,6 +220,51 @@ for (const i of [0, raw.poses.length - 1]) {
     "Cambio en pose límite",
   );
 }
+const palmError = Math.max(
+  ...live.poses.map((p, i) => MathUtils.radToDeg(p.world.angleTo(soft.poses[i].world))),
+);
+assert.ok(palmError < 0.001, "El IK cambió la orientación global prevista de la palma");
+const lengths = (p) => [p.shoulder.distanceTo(p.elbow), p.elbow.distanceTo(p.position)];
+const reference = lengths(raw.poses[0]);
+const lengthError = Math.max(
+  ...live.poses.flatMap((p) => lengths(p).map((v, i) => Math.abs(v - reference[i]))),
+);
+assert.ok(lengthError < 1e-6, "El IK estiró el brazo o el antebrazo");
+const maxReturnSpeed = (result) =>
+  Math.max(
+    ...result.poses.slice(65).map((p, i) => {
+      const prior = result.poses[64 + i];
+      return p.position.distanceTo(prior.position) / (p.t - prior.t);
+    }),
+  );
+const returnSpeed = { torso: maxReturnSpeed(soft), ik: maxReturnSpeed(live) };
+assert.ok(returnSpeed.ik < 0.85 * returnSpeed.torso);
+const peakWeights = {};
+for (const m of face) {
+  const values = live.poses.map((p) => p.face[m.name]);
+  assert.ok(
+    values.flat().every((v) => v >= 0 && v <= 1),
+    m.name,
+  );
+  if (!expressiveParts.includes(m.name)) {
+    assert.ok(
+      values.flat().every((v) => v === 0),
+      m.name,
+    );
+    continue;
+  }
+  const peak = Math.max(...values.map(([v]) => v));
+  assert.ok(peak > 0, m.name);
+  // Referenced weights must actually deform the mesh, not just exist in the clip.
+  assert.ok(
+    m.geometry.morphAttributes.position[0].array.some((v) => v !== 0),
+    m.name,
+  );
+  peakWeights[m.name] = peak;
+}
+assert.equal(Object.keys(peakWeights).length, expressiveParts.length);
+for (const { face: pose } of live.poses)
+  assert.equal(pose.HeadFaceSculpted_Skinned[1], 0, "Se abrió la boca");
 console.log(
   JSON.stringify(
     {
@@ -192,8 +276,13 @@ console.log(
       distanceUnit: "glTF world space",
       modifiedTracks: [...changed],
       greeting: raw.report,
+      torsoOnly: soft.report,
+      maxWorldPalmDeviationFromTorsoOnlyDegrees: palmError,
+      maxArmLengthDeviation: lengthError,
+      returnSpeed,
+      peakWeights,
       runtimeGreeting: live.report,
-      playback: "OK · velocidad media, pausa, reanudación, finalización y reinicio en ambos clips",
+      playback: "OK · velocidad media, pausa, reanudación, finalización y reinicio en las tres variantes",
       validatedLSB: false,
     },
     null,

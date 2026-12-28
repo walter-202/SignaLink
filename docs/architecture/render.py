@@ -550,3 +550,13 @@ triplet(-32,'AG-ventanilla','Dos personas comparten la ventanilla',
  ('C   /   DEVOLUCIÓN AL PERSONAL',[
  ('Decisión local','Entendí, otra frase|o intérprete',0),('Devolver','Pantalla sin datos|hasta retomar',3),('Personal','Aclarar o coordinar|el apoyo solicitado',1),('Cierre','Confirmar el cierre|y cambiar de sesión',2)])],
  'La vista es supervisada. El saludo requiere revisión en LSB y la coordinación de apoyo es humana.')
+
+triplet(-33,'AH-saludo','Cómo se anima el saludo de ventanilla',
+ 'El visor prepara una copia de HOLA en memoria. El modelo V5.32 conserva sus 43 articulaciones y 42 clips.',[
+ ('A   /   SELECCIÓN Y ACCESIBILIDAD',[
+ ('Respuesta','Solo la expresión|Hola del catálogo',1),('Acción explícita','Abrir el saludo|con el visor V5',0),('Visor disponible','Texto si falla|la carga 3D',2),('Movimiento','Pausa inicial con|movimiento reducido',3)]),
+ ('B   /   CINEMÁTICA INVERSA   ·   UN CÁLCULO POR CLAVE AL PREPARAR EL CLIP',[
+ ('Postura base','Torso, clavículas|y cuello',0),('Objetivo','Trayectoria de|muñeca izquierda',1),('Brazo y antebrazo','Resolver el codo|sin estirar huesos',2),('Palma','Conservar orientación|y pistas de dedos',3)]),
+ ('C   /   EXPRESIÓN Y CONTROL',[
+ ('Rostro','Párpados, cejas|y mejillas',1),('Retorno','350 ms de bajada|en 2 s de saludo',0),('Reproducción','Pausa y repetición|Velocidad 1 o 0,5',2),('Evidencia','Comparar 81 poses|y 61 fotogramas',3)])],
+ 'Solo es una demostración. La comunidad de LSB debe revisar el gesto y las señales faciales en contexto.')

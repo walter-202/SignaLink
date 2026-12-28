@@ -29,7 +29,7 @@ def group(path):
         return "06-evaluacion"
     if name.startswith(("public/models/lsb-reference-v4/", "scripts/copy-onnx")):
         return "03-transformer"
-    if name.startswith(("qa/citizen-flow.", "qa/desk-fixture.", "qa/avatar-playback.", "qa/camera-", "qa/turn-guide.", "qa/login-fields.", "qa/history-fields.", "qa/workspace-exit.", "qa/studio-access.", "qa/attention-catalog.", "public/avatars/", "src/features/avatar/", "src/features/attention/",
+    if name.startswith(("qa/citizen-live.", "qa/avatar-sequence.", "qa/citizen-flow.", "qa/desk-fixture.", "qa/avatar-playback.", "qa/camera-", "qa/turn-guide.", "qa/login-fields.", "qa/history-fields.", "qa/workspace-exit.", "qa/studio-access.", "qa/attention-catalog.", "public/avatars/", "src/features/avatar/", "src/features/attention/",
                         "src/features/procedure-history/", "src/features/lsb-catalog/")):
         return "04-atencion"
     if name.startswith(("qa/recording-lifecycle.", "qa/recording-worker.", "qa/collaboration-", "qa/evidence-", "qa/capture-steps.")):
@@ -76,7 +76,7 @@ def main():
             raise SystemExit(f"Falta diagrama {key} en la guía.")
     for name in ("A-incremental", "B-aprendizaje", "C-entrenador", "D-red-temporal",
                  "E-pesos", "F-regresiones", "G-memoria", "H-recursos", "I-activo", "J-comparacion",
-                 "K-destilacion", "L-medicion", "M-niveles", "N-atencion-lsb", "O-turno", "P-piloto", "Q-intenciones", "R-dialogos", "S-contexto", "T-aclaraciones", "U-refuerzo", "V-banco", "W-registro", "X-distribucion", "Y-recorridos", "Z-colaboracion", "AA-ventanilla", "AB-trazabilidad", "AC-institucion", "AD-interfaz", "AE-modulos", "AF-diseno", "AG-ventanilla"):
+                 "K-destilacion", "L-medicion", "M-niveles", "N-atencion-lsb", "O-turno", "P-piloto", "Q-intenciones", "R-dialogos", "S-contexto", "T-aclaraciones", "U-refuerzo", "V-banco", "W-registro", "X-distribucion", "Y-recorridos", "Z-colaboracion", "AA-ventanilla", "AB-trazabilidad", "AC-institucion", "AD-interfaz", "AE-modulos", "AF-diseno", "AG-ventanilla", "AH-saludo"):
         if f"(figures/{name}.svg)" not in guide:
             raise SystemExit(f"Falta anexo {name} en la guía.")
     for doc in (HERE / "README.md", HERE / "operacion.md", HERE / "incremental.md", HERE / "entrenador.md"):
@@ -94,7 +94,7 @@ def main():
     changed = [k for k in sorted(set(current) | set(expected)) if expected.get(k) != current.get(k)]
     if changed:
         raise SystemExit("Revisar estos diagramas y sus dependencias → " + ", ".join(changed))
-    print("Seis diagramas, treinta y tres anexos, enlaces y huellas de Git verificados.")
+    print("Seis diagramas, treinta y cuatro anexos, enlaces y huellas de Git verificados.")
 
 
 if __name__ == "__main__":

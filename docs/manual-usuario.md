@@ -345,3 +345,12 @@ En **Trámites y contenidos**, revisa el contador de los requisitos o la frase a
 7. Si hace falta, reformula el mensaje o consulta el canal de intérpretes de tu institución. La aplicación no contacta automáticamente al intérprete. Confirma la comprensión antes de finalizar. En la guía, este paso es obligatorio. Pulsa **Finalizar atención** y revisa el cierre antes de confirmar.
 
 **Ejemplo de reformulación**. En lugar de «Apersónese en la dependencia correspondiente», escribe «Lleve su documento de identidad a la ventanilla 3» si esa es la indicación correcta para el trámite.
+
+
+### Saludo de demostración en la ventanilla
+
+Con el avatar V5, al compartir «Hola» y pulsar **Ver saludo animado**, la muñeca traza un arco, el codo acompaña la mano y el rostro parpadea y mueve cejas y mejillas. El gesto dura dos segundos a velocidad normal y cuatro con **Más lento**. Si el navegador solicita reducir el movimiento, el saludo espera en pausa. La persona puede leer el texto y volver al personal sin reproducirlo.
+
+Este ajuste se limita al saludo. Las expresiones faciales pueden cambiar el sentido de una seña. Antes de usarlo para comunicar instrucciones en LSB hace falta revisión de personas usuarias de la lengua. Para cualquier duda en un trámite, ofrece otra explicación o coordina la asistencia disponible.
+
+[Diagrama del movimiento y la reproducción](architecture/figures/AH-saludo.svg)

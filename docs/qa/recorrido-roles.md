@@ -390,4 +390,17 @@ SIGNALINK_EVIDENCE_DIR="$PWD/evidencia" node qa/citizen-flow.mjs
 
 La prueba monta componentes reales con un adaptador de datos en memoria y navegación local. Las vistas son 1440 × 900 y 390 × 844 con emulación táctil. No cubre autenticación, Supabase remoto, instalación de la PWA, cámara física, lectores de pantalla ni calidad lingüística. Contrastar la lectura y el gesto con usuarios de LSB antes de su uso institucional.
 
-El ensayo de movimiento compara 81 poses por versión, verifica 43 articulaciones y 42 clips y comprueba que la copia de HOLA solo cambia columna, pecho, cuello y clavículas. El ajuste de rotación en tiempo de ejecución conserva los tiempos, brazos y dedos del archivo. El alcance se mide en coordenadas mundiales glTF. No hay solver IK en este ajuste.
+El ensayo de movimiento compara 81 poses de la fuente, del ajuste previo de torso y de la copia con IK. Verifica los 43 huesos, los 42 clips y la integridad de la fuente. En HOLA se calcula el objetivo de muñeca sobre la pose de torso, se resuelven las dos longitudes y el plano de flexión, y se restaura la orientación mundial de la palma en cada clave. Los tiempos de las últimas claves se redistribuyen para dar 350 ms a la bajada. Los dedos conservan sus valores por pose. Los otros 41 clips no se alteran.
+
+La expresión usa los canales de DEMO_EYE_BLINK, DEMO_BROW_LIFT y DEMO_CHEEK_SMILE. Se prueban nueve mallas, la neutralidad de la boca, los límites del gesto y la pausa. El cálculo sucede al preparar el clip en el cliente. No requiere subir imágenes ni ejecutar un modelo de inferencia.
+
+Para comprobar el resultado visual desde `apps/web`, con el mismo Chromium y un directorio nuevo, ejecuta `SIGNALINK_EVIDENCE_DIR="$PWD/poses" node qa/avatar-sequence.mjs`. Se guardan cinco retratos y 61 fotogramas del visor real entre 0 y 2 s, incluidos ambos extremos. El muestreo a 30 Hz no es una medición de FPS del dispositivo.
+
+### Prueba autenticada de ventanilla
+
+La ejecución con Supabase es independiente de las pruebas locales. Requiere una PWA de QA iniciada en loopback, un proyecto de QA autorizado y una cuenta de personal desechable y exclusiva, con acceso activo y sin historial. El operador debe poder retirar los registros de esa cuenta al terminar. Usa el gestor de secretos del entorno para `SIGNALINK_QA_EMAIL` y `SIGNALINK_QA_PASSWORD`. Nunca registres contraseñas, cookies o tokens en capturas, trazas ni Git.
+
+- Define `SIGNALINK_QA_BASE_URL` como origen HTTP local de la PWA. Usa la misma URL del proyecto para `SIGNALINK_QA_URL` y `NEXT_PUBLIC_SUPABASE_URL`. La PWA y el guion usan la clave publicable `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- Con `CHROMIUM` y un directorio privado de capturas en `SIGNALINK_EVIDENCE_DIR`, ejecuta `node qa/citizen-live.mjs` desde `apps/web`. El código de salida 2 indica que la prueba no comenzó por falta de configuración o destino inválido.
+- El guion comprueba la cuenta de prueba y usa el inicio de sesión de la aplicación. Crea una atención con tres respuestas por tamaño de pantalla. Verifica el diálogo de lectura, el saludo, la aclaración, la petición de apoyo, la recarga, el cierre y la salida. El SDK verifica los mensajes de la cuenta después de cada cierre.
+- Solo documenta como sesión verificada una ejecución exitosa con recarga y salida. Ante una interrupción, comprueba los registros parciales antes de reintentar. El guion no modifica permisos ni elimina cuentas. El administrador autorizado debe retirar exclusivamente las dos atenciones de prueba y sus seis mensajes, o el subconjunto confirmado si hubo un fallo, y cerrar la cuenta temporal.
