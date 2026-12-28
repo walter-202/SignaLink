@@ -1,75 +1,6 @@
-// Component QA with an in-memory persistence adapter. No remote accounts or real video.
-import { build } from "esbuild";
-import { chromium } from "playwright-core";
-import { readFileSync } from "node:fs";
+import {chromium} from "playwright-core";
 import assert from "node:assert/strict";
-import {createRequire} from "node:module";
-import {dirname} from "node:path";
-const resolve=createRequire(import.meta.url).resolve;
-// Resolve one React instance for the component and its UI dependencies.
-const alias=Object.fromEntries(["react","react-dom"].map(name=>[name,dirname(resolve(name))]));
-
-const adapter = `
-const start="2026-01-01T10:00:00Z";
-const history=window.qa={messages:[],active:false};
-export function createClient(){
- return {from(table){
-   if(!["attentions","attention_messages"].includes(table))throw Error(table);
-   let data,filters={};
-   return {
-     select(){return this},eq(key,v){filters[key]=v;return this},
-     insert(v){data=v;return this},update(v){data=v;return this},
-     async single(){
-       if(table==="attentions"){
-         if(history.active)throw Error("duplicate");
-         if(data.procedure_type!=="Orientación general")throw Error("unexpected default");
-         history.active=true;history.id=data.id;
-         return {data:{id:data.id,reference:"QA-001",procedure_type:data.procedure_type,started_at:start,
-          session_started_at:start,duration_minutes:0,status:"active",notes:"",notes_revision:0}};
-       }
-       if(!history.active||data.attention_id!==history.id||data.session_started_at!==start||
-          data.sender!=="staff"||data.state!=="sent"||!["typed","frequent-phrase"].includes(data.source))throw Error("message");
-       if(data.body==="Reintento"&&!history.failed){history.failed=true;return {error:{code:"fail"}}}
-       history.messages.push(data);
-       return {data:{...data,created_at:start}};
-     },
-     async maybeSingle(){
-       if(!history.active||table!=="attentions"||filters.reference!=="QA-001"||filters.status!=="active"||
-          filters.session_started_at!==start||data.status!=="completed")throw Error("transition");
-       history.active=false;
-       return {data:{duration_minutes:2,session_started_at:start}};
-     }
-   };
- }};
-}`;
-const code=`
-import {createRoot} from "react-dom/client";
-import {AttentionWorkspace} from "./src/features/attention/presentation/AttentionWorkspace";
-import {useAttentionStore} from "./src/features/attention/application/attention-store";
-import {CameraProvider} from "./src/features/camera";
-import {SpeechRecognitionProvider} from "./src/features/communication";
-import {SignRecognitionProvider} from "./src/features/sign-recognition";
-window.reviewEmptyProposal=()=>useAttentionStore.setState({captureStatus:"reviewing",captureText:""});
-useAttentionStore.setState({isReady:true});
-createRoot(document.getElementById("root")).render(<CameraProvider><SpeechRecognitionProvider>
- <SignRecognitionProvider><AttentionWorkspace/></SignRecognitionProvider>
-</SpeechRecognitionProvider></CameraProvider>);
-`;
-const b=await build({
- alias,external:["@mediapipe/tasks-vision","onnxruntime-web/wasm"],
- stdin:{contents:code,loader:"tsx",resolveDir:process.cwd()},bundle:true,write:false,outfile:"flow.js",jsx:"automatic",
- define:{"process.env.NODE_ENV":'"production"',"process.env":"{}"},
- plugins:[{name:"local-qa",setup(ctx){
-  ctx.onResolve({filter:/^(@\/lib\/supabase\/client|next\/navigation|next\/dynamic|@\/features\/avatar\/AvatarScene)$/},
-    ({path})=>({namespace:"local",path}));
-  ctx.onLoad({filter:/.*/,namespace:"local"},({path})=>({contents:path.startsWith("@/lib")?adapter:
-    path==="next/navigation"?'export const usePathname=()=>"/atender"':path==="next/dynamic"?
-    'export default ()=>()=>null':'export default ()=>null'}));
- }}]
-});
-const css=readFileSync("src/design-system/tokens.css","utf8")+"\n"+
- readFileSync("src/app/globals.css","utf8").replace(/^@import .*;$/gm,"")+"\n"+
- b.outputFiles.find(f=>f.path.endsWith(".css")).text;
+import {css,b} from "./desk-fixture.mjs";
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
  for(const width of [1440,390]){
@@ -156,11 +87,32 @@ try{
   const write = () => panel.getByRole("button",{name:/Escribir mi consulta/}).click();
   await write();
   const query=panel.getByRole("textbox",{name:"Mi consulta"});
+  const expectQueryFocus=async()=>{
+    await panel.locator("textarea:focus").waitFor();
+    assert.ok(await query.evaluate(el=>el===document.activeElement));
+  };
+  await expectQueryFocus();
   await query.fill("   ");
   assert.ok(await button("Mostrar al personal").isDisabled());
+  const firstQuestion="¿Dónde consulto mi solicitud?";
+  await query.fill(firstQuestion);
+  await page.keyboard.press("Escape");
+  await button("Seguir escribiendo").waitFor();
+  assert.ok(await panel.evaluate(el=>el.matches(":modal") && el.contains(document.activeElement)));
+  await click("Seguir escribiendo");
+  await expectQueryFocus();
+  assert.equal(await query.inputValue(),firstQuestion);
+  await click("Mostrar al personal");
+  await see(firstQuestion);
+  await click("Corregir consulta");
+  await expectQueryFocus();
+  assert.equal(await query.inputValue(),firstQuestion);
+  assert.equal(await page.evaluate(()=>window.qa.messages.length),0);
   await query.fill("¿Dónde consulto mi contrato?");
   await click("Mostrar al personal");
   await see("¿Dónde consulto mi contrato?");
+  assert.equal(await panel.getByText(firstQuestion,{exact:true}).count(),0);
+  assert.equal(await page.evaluate(()=>window.qa.messages.length),0);
   if (process.env.OFFICE_SHOTS) await page.screenshot({path:process.env.OFFICE_SHOTS+"/SignaLink-Consulta-"+width+".png"});
   await click("Borrar y preparar respuesta");
   assert.equal(await page.getByText("¿Dónde consulto mi contrato?").count(),0);
@@ -170,6 +122,7 @@ try{
   assert.equal(await query.inputValue(),"");
   await page.keyboard.press("Escape");
   await click("Personal · Volver a la atención");
+  console.log(width,"OK · foco, escape con y sin texto, corrección y borrado sin guardar");
   await page.evaluate(()=>window.reviewEmptyProposal());
   assert.ok(await button("Elegir canal").isDisabled());
   const confirm=button("Confirmar mensaje");
@@ -199,7 +152,7 @@ try{
   await click("Quiero solicitar un intérprete de LSB.");
   await click("Revisar solicitud");
   await click("Confirmar solicitud");
-  await see("Se solicitó un intérprete de LSB");
+  await see("La persona pidió un intérprete de LSB");
   await click("Salir de la guía");
   await click("Volver a atención libre");
   await click("Guiar solicitud de turno");
@@ -253,14 +206,17 @@ try{
   assert(await button("Usar como borrador").isDisabled());
   await reply("Primero, dirígete a la mesa de información.");
   await see("¿Te quedó claro el siguiente paso?");
-  await click("Explícamelo de otra forma");
+  await click("Mostrar al ciudadano");
+  const reader=page.getByRole("dialog");
+  await reader.getByRole("button",{name:"Explícamelo de otra forma"}).click();
+  await reader.getByRole("button",{name:"Personal · Volver a la atención"}).click();
   await see("Explica el siguiente paso de otra manera");
   await shot("aclaracion");
   await reply("Vamos juntos a la mesa de información para pedir tu turno.");
   await see("¿Te quedó claro el siguiente paso?");
   await shot("respuesta");
   await click("Solicitar intérprete");
-  await see("Se solicitó un intérprete de LSB");
+  await see("La persona pidió un intérprete de LSB");
   await reply("Voy a consultar si hay un intérprete disponible. Puedes esperar aquí.");
   await click("Sí, entendí");
   await click("Volver a revisar");

@@ -2,6 +2,8 @@
 
 /* eslint-disable react-hooks/immutability -- AnimationAction is a Three.js imperative handle configured in effects. */
 
+import { V5_URL } from "./motion-qa";
+import { softenGreeting } from "./greeting";
 import { useAnimations } from "@react-three/drei/core/useAnimations";
 import { useGLTF } from "@react-three/drei/core/Gltf";
 import { useThree } from "@react-three/fiber";
@@ -62,7 +64,8 @@ export default function GltfAvatar({
   const gltf = useGLTF(modelUrl);
   const instance = useMemo(() => clone(gltf.scene), [gltf.scene]);
   const bounds = useMemo(() => new Box3().setFromObject(instance), [instance]);
-  const { actions, mixer } = useAnimations(gltf.animations, root);
+  const animations = useMemo(()=>modelUrl===V5_URL ? gltf.animations.map(softenGreeting) : gltf.animations,[gltf.animations,modelUrl]);
+  const { actions, mixer } = useAnimations(animations, root);
   const { camera, invalidate, size } = useThree();
   const action = animationName ? actions[animationName] : undefined;
   const isPlayingRef = useRef(isPlaying);
@@ -76,9 +79,14 @@ export default function GltfAvatar({
     if (!autoFrame || !(camera instanceof PerspectiveCamera) || size.width <= 0 || size.height <= 0 || bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3());
     const dimensions = bounds.getSize(new Vector3());
-    const signing = inspectionView === "signing";
+    const greeting=modelUrl===V5_URL && animationName==="HOLA" && inspectionView==="front";
+    const signing = inspectionView === "signing" || greeting;
     const isHeadView = !signing && inspectionView !== "front";
-    if (signing) {
+    if(greeting){
+      // Bound the entire V5 greeting, including fingertips at full extension.
+      center.set(-0.20,1.39,0.135);
+      dimensions.set(2.03,1.53,0.67);
+    } else if (signing) {
       center.set(0, 1.36, 0.06);
       dimensions.set(0.86, 0.94, 0.54);
     } else if (isHeadView) {
@@ -108,7 +116,7 @@ export default function GltfAvatar({
     camera.lookAt(center);
     camera.updateProjectionMatrix();
     invalidate();
-  }, [autoFrame, bounds, camera, inspectionView, invalidate, size.height, size.width]);
+  }, [animationName, modelUrl, autoFrame, bounds, camera, inspectionView, invalidate, size.height, size.width]);
 
   useEffect(() => {
     animationCallbacks.current.onAnimationsLoaded(gltf.animations);

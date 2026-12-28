@@ -19,6 +19,7 @@ export type CaptureStatus = "idle" | "capturing" | "processing" | "reviewing" | 
 export type ConversationMode = "capture" | "reply";
 
 interface AttentionState {
+  presentableId: string | null;
   guide: Guide | null;
   guideAction: (action: GuideAction) => void;
   records: HistoryRecord[];
@@ -97,6 +98,11 @@ function getRecord(state: AttentionState): HistoryRecord | undefined {
   return state.records.find((record) => record.id === state.activeRecordId);
 }
 
+function currentSession(state:AttentionState,record:HistoryRecord){
+ const active=getRecord(state);
+ return active?.status==="active" && active.databaseId===record.databaseId && active.sessionStartedAt===record.sessionStartedAt;
+}
+
 export function pendingConversation(state: AttentionState): string | null {
   if (state.dictating) return "Detén el dictado y revisa la respuesta antes de finalizar.";
   if (state.continuousCapture || state.captureStatus === "capturing" || state.captureStatus === "processing")
@@ -149,6 +155,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
   notesError: null,
   notesDirty: false,
   mode: "capture",
+  presentableId: null,
   messages: [],
   isReady: false,
   isLoading: false,
@@ -192,6 +199,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         draftError: null,
         mode: "capture",
         notesDirty: false,
+        presentableId: null,
         messages: activeRecord?.messages ?? [],
         continuousCapture: false,
         lastCaptureWasCharacter: false,
@@ -286,9 +294,11 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         createMessage("citizen", state.captureText.trim(), "reviewed-sign"),
         requestId,
       );
+      if(!currentSession(get(), record))return;
       const messages = [...get().messages, message];
       set((current) => ({
         messages,
+        presentableId: null,
         guide: onSaved(current.guide, message),
         captureStatus: "confirmed",
         captureId: null,
@@ -298,9 +308,9 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         records: replaceRecord(current.records, record.id, (currentRecord) => ({ ...currentRecord, messages })),
       }));
     } catch (error) {
-      set({ syncError: error instanceof Error ? error.message : "No se pudo guardar el mensaje." });
+      if(currentSession(get(),record)) set({ syncError: error instanceof Error ? error.message : "No se pudo guardar el mensaje." });
     } finally {
-      set({ isSaving: false });
+      if(currentSession(get(),record))set({ isSaving: false });
     }
   },
 
@@ -341,13 +351,14 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         createMessage("staff", result.data, source),
         requestId,
       );
+      if(!currentSession(get(),activeRecord))return false;
       set((current) => {
-        const sameRecord = current.activeRecordId === activeRecord.id;
-        const unchanged = sameRecord && current.draftRevision === state.draftRevision;
+        const unchanged = current.draftRevision === state.draftRevision;
         return {
           ...(unchanged ? { replyId: null, draft: "", draftError: null, mode: "capture" as const } : {}),
-          ...(sameRecord ? { messages: [...current.messages, message], syncError: null,
-            guide: unchanged ? onSaved(current.guide, message) : current.guide } : {}),
+          presentableId: unchanged ? message.id : null,
+          messages: [...current.messages, message], syncError: null,
+          guide: unchanged ? onSaved(current.guide, message) : current.guide,
           records: replaceRecord(current.records, activeRecord.id, (record) => ({
             ...record, messages: [...record.messages, message],
           })),
@@ -355,10 +366,10 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
       });
       return true;
     } catch (error) {
-      set({ syncError: error instanceof Error ? error.message : "No se pudo guardar la respuesta." });
+      if(currentSession(get(),activeRecord)) set({ syncError: error instanceof Error ? error.message : "No se pudo guardar la respuesta." });
       return false;
     } finally {
-      set({ isSaving: false });
+      if(currentSession(get(),activeRecord)) set({ isSaving: false });
     }
   },
 
@@ -499,6 +510,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         notes: "",
         notesError: null,
         notesDirty: false,
+        presentableId: null,
         messages: [],
         mode: "capture",
         syncError: null,
@@ -546,6 +558,7 @@ export const useAttentionStore = create<AttentionState>((set, get) => ({
         guide: null,
         activeRecordId: recordId,
         procedureType: record.procedureType,
+        presentableId: null,
         messages: record.messages,
         notes: record.notes,
         notesDirty: false,

@@ -19,6 +19,7 @@ import { resolveAnimationClip } from "@/features/lsb-catalog/application/resolve
 import type { LsbExpression } from "@/features/lsb-catalog/domain/lsb-expression";
 import { AvatarClipCatalog, type AvatarCatalogSelection } from "./AvatarClipCatalog";
 
+const motionAllowed=()=>!document.hidden&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const MAX_MODEL_SIZE = 25 * 1024 * 1024;
 const BUNDLED_AVATAR_URL = motionQA ? MOTION_URL : V5_URL;
 const CONFIGURED_MODEL_URL = resolveModel(process.env.NEXT_PUBLIC_LSB_AVATAR_MODEL_URL, motionQA);
@@ -182,7 +183,7 @@ export function AvatarPreview({
       setClipsLoaded(true);
       setModelError(null);
       onClipsLoaded?.(names);
-      setIsPlaying(Boolean(nextClip) && !document.hidden);
+      setIsPlaying(Boolean(nextClip) && motionAllowed());
       setCurrentTime(0);
       currentTimeRef.current = 0;
     },
@@ -267,7 +268,7 @@ export function AvatarPreview({
     currentTimeRef.current = 0;
     setRestartToken((value) => value + 1);
     const found = resolveAnimationClip(clips, selection.clipId);
-    setIsPlaying(Boolean(found));
+    setIsPlaying(Boolean(found)&&motionAllowed());
     if (!modelUrl && CONFIGURED_MODEL_URL && (CONFIGURED_MODEL_URL !== BUNDLED_AVATAR_URL || selection.availableInBundledModel)) {
       loadConfiguredModel();
     }
@@ -279,7 +280,7 @@ export function AvatarPreview({
   }
 
   useEffect(() => {
-    if (!autoStart || isDraftMatch || !expression?.id) {
+    if (!motionAllowed() || !autoStart || isDraftMatch || !expression?.id) {
       autoStartedExpressionRef.current = null;
       return;
     }

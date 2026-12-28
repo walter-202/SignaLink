@@ -11,6 +11,7 @@ import type {UseCameraReturn} from "@/features/camera";
 import {resolveLsbExpression} from "@/features/lsb-catalog/application/resolve-lsb-expression";
 import {ResponseComposer} from "./ResponseComposer";
 import {ConversationPanel} from "./ConversationPanel";
+import {CitizenReply} from "./CitizenReply";
 import {CameraPanel} from "./CameraPanel";
 import "./turn-guide.css";
 
@@ -53,7 +54,7 @@ export function TurnGuide({guide, camera, onFinish,allowCamera=true}:{
         welcome:previous?"¿Qué quieres responder?":"Hola, ¿qué necesitas?",
         camera:"Confirma tu mensaje antes de guardarlo",
         review:previous?"¿Esto es lo que quieres responder?":"¿Esto es lo que quieres pedir?",
-        reply:support==="repeat"?"Explica el siguiente paso de otra manera":support==="interpreter"?"Se solicitó un intérprete de LSB":"¿Qué debe hacer la persona ahora?",
+        reply:support==="repeat"?"Explica el siguiente paso de otra manera":support==="interpreter"?"La persona pidió un intérprete de LSB":"¿Qué debe hacer la persona ahora?",
         read:answer?.text.trim().endsWith("?")?"¿Quieres responder a esta pregunta?":"¿Te quedó claro el siguiente paso?",
         done:"Comprensión confirmada",
       }[phase]}</h2>
@@ -104,11 +105,12 @@ export function TurnGuide({guide, camera, onFinish,allowCamera=true}:{
         {support&&answer&&<p className="turn-last">Respuesta anterior · {answer.text}</p>}
         <p>{support==="interpreter"?"Consulta el canal de apoyo de tu institución. Indica qué ayuda está disponible. La aplicación no contacta a nadie.":"Verifica el procedimiento y explica el siguiente paso en una frase breve. Evita prometer turnos sin comprobarlos."}</p>
         <ResponseComposer guided suggestion={suggestReply(guide,answer?.text)}/>
-        <p className="turn-note">Al enviar se guardará la respuesta en el historial y se mostrará en letra grande. Devuelve la pantalla a la persona.</p>
+        <p className="turn-note">Envía la respuesta y pulsa «Mostrar al ciudadano» antes de entregar la pantalla.</p>
       </>}
       {phase==="read"&&answer&&<>
         <strong><MessageSquareText size={17}/> Respuesta del personal</strong>
         <blockquote>{answer.text}</blockquote>
+        <CitizenReply key={answer.id} text={answer.text} prepare={camera.stop} guided onDecision={decision=>action({type:decision,responseId:answer.id})}/>
         <p className="turn-note">{exact?.status==="matched"?"La referencia disponible está pendiente de revisión lingüística.":"Esta respuesta no tiene traducción validada en LSB."} Si lo prefieres, solicita un intérprete.</p>
         <div className="turn-actions">
           <Button onClick={()=>action({type:"followup",responseId:answer.id})}><MessageSquareText size={19}/> Responder</Button>

@@ -330,3 +330,18 @@ En computadora pulsa el encabezado de una columna para ordenar y vuelve a pulsar
 En **Auditoría**, busca una acción o un responsable entre los últimos 100 eventos autorizados. Por ejemplo, escribir «supervision» también encuentra «Supervisión». Si no hay coincidencias, borra el texto para recuperar la lista. Una cuenta sin acceso a la sucursal no adquiere permisos por buscar su nombre.
 
 En **Trámites y contenidos**, revisa el contador de los requisitos o la frase antes de guardar. El aviso **Cambios sin guardar** indica que todavía debes confirmar el borrador.
+
+
+## Ventanilla compartida · Cómo entregar y recuperar la pantalla
+
+[Ver el flujo de ventanilla](architecture/figures/AG-ventanilla.svg)
+
+1. En **Atención**, pulsa **Iniciar atención** y confirma el trámite. Elige **Elegir canal** antes de girar la pantalla. La persona puede escribir, pedir intérprete o usar señas si la institución habilitó la cámara. Pide permiso antes de encenderla.
+2. En **Escribir mi consulta**, la persona dispone de 500 caracteres. **Mostrar al personal** permite revisar y corregir. Si pulsa Escape con texto, puede seguir escribiendo o confirmar el borrado. Evita incluir claves o números de documento.
+3. Verifica verbalmente o por escrito lo que entendiste. **Borrar y preparar respuesta** elimina la consulta temporal y coloca el cursor en el campo de respuesta. La consulta temporal queda fuera del historial.
+4. Redacta un paso concreto y pulsa **Enviar respuesta**. La respuesta sí se guarda. En la atención libre, **Mostrar al ciudadano** aparece cuando el último mensaje del personal se confirmó en esa sesión. Si queda una propuesta de cámara o un borrador pendiente, resuélvelo primero. En la guía de turno también puedes compartir la respuesta desde la lectura.
+5. Comprueba que se ve **Respuesta del personal** antes de entregar el dispositivo. En esa vista se detiene la cámara y se muestra solo el último texto. **Ampliar texto** facilita su lectura. Para «Hola», con el avatar V5 habilitado, se puede pedir **Ver saludo animado**. Con movimiento reducido, pulsa **Reproducir**. **Más lento** reproduce a media velocidad. El saludo es una demostración pendiente de revisión lingüística en LSB. El texto sigue disponible si falla el visor.
+6. La persona elige **Sí, entendí**, **Explícamelo de otra forma** o **Pedir intérprete**. La elección orienta al personal durante la sesión. Escape también permite devolver la pantalla sin elegir. Recupera físicamente el dispositivo y pulsa **Personal · Volver a la atención**. Esta pantalla intermedia requiere acompañamiento y carece de bloqueo por credencial.
+7. Si hace falta, reformula el mensaje o consulta el canal de intérpretes de tu institución. La aplicación no contacta automáticamente al intérprete. Confirma la comprensión antes de finalizar. En la guía, este paso es obligatorio. Pulsa **Finalizar atención** y revisa el cierre antes de confirmar.
+
+**Ejemplo de reformulación**. En lugar de «Apersónese en la dependencia correspondiente», escribe «Lleve su documento de identidad a la ventanilla 3» si esa es la indicación correcta para el trámite.

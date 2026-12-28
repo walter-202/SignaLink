@@ -367,3 +367,27 @@ Desde `apps/web` con las dependencias del guion institucional, define `CHROMIUM`
 2. Compara los 16 PNG con lo esperado. El control automático reduce cada captura a 24 × 32 píxeles y compara los canales RGB. Falla si más del 2 % de los canales difiere en más de 12 unidades o si la altura varía en más de 4 px. Revisa también el texto y la legibilidad. Para un cambio intencional revisado, ejecuta `node qa/enterprise-design.mjs --update` y repite sin la opción. Conserva `qa/enterprise-design.json` con el cambio.
 3. Ejecuta `node qa/enterprise-flow.mjs` con PostgreSQL aislado. Además de las 32 etapas comprueba cinco estados por tamaño. Las capturas adicionales son `form` (contador), `dates` (rango inválido), `page` (segunda página), `audit-filter` (búsqueda) y `empty` (sin coincidencias).
 4. Para la aceptación en oficina, verifica fuentes y estilos de la compilación Next, navegación con lector de pantalla y teclado, PWA instalada con zoom y sesiones reales. Las comprobaciones automáticas cubren los componentes ensayados y no certifican conformidad de toda la aplicación.
+
+
+## Prueba local de ventanilla, lectura y movimiento
+
+Desde `apps/web`, usa Node 24, las dependencias web, esbuild, playwright-core, un Chromium con WebGL 2 y el GLB V5.32 junto a su manifiesto en `public/avatars`. Define `CHROMIUM` con la ruta absoluta del ejecutable y `AXE_PATH` con la ruta absoluta de axe.min.js para incluir la auditoría de diálogos. Sin AXE_PATH se omite esa comprobación.
+
+```sh
+node qa/avatar-playback.mjs
+CAMERA_QA=1 SIGNALINK_CAPTURE=1 node qa/turn-guide.mjs
+SIGNALINK_EVIDENCE_DIR="$PWD/evidencia" node qa/citizen-flow.mjs
+```
+
+| Prueba | Acción y evidencia | Resultado esperado |
+| --- | --- | --- |
+| 01 a 06 | Abrir, elegir canal, escribir, cancelar el descarte y corregir | Foco en la consulta. Texto temporal fuera del historial al preparar la respuesta. |
+| 07 a 09b | Redactar «Hola», enviar, compartir, pulsar Escape dos veces y simular falta de WebGL 2 | Sin descarga anticipada. La devolución protege la vista interna. Texto y alternativas disponibles. |
+| 10 a 11b | Reproducir a 0,5×, pausar, continuar, repetir y devolver | Un GLB por recorrido. El lienzo cambia al reproducir y se conserva en pausa. El visor se desmonta al devolver. |
+| 12 a 15 | Ampliar una frase que contiene «Hola», reformular y pedir intérprete | Sin saludo fuera de contexto. Foco en la redacción. Aviso al personal sin despacho automático. |
+| 16 y 17 | Confirmar cierre. Abrir otra atención y cambiar de sesión durante una escritura demorada | El texto tardío no aparece en la nueva sesión. |
+| Guía y cámara | Revisar límites 500/501, error y reintento, contexto de turno, aclaración, intérprete y cierre. Simular permiso denegado y reintentar con vídeo sintético | El personal corrige antes de guardar. Al salir se detiene la pista. Capturas Turno y camera en apps/web. |
+
+La prueba monta componentes reales con un adaptador de datos en memoria y navegación local. Las vistas son 1440 × 900 y 390 × 844 con emulación táctil. No cubre autenticación, Supabase remoto, instalación de la PWA, cámara física, lectores de pantalla ni calidad lingüística. Contrastar la lectura y el gesto con usuarios de LSB antes de su uso institucional.
+
+El ensayo de movimiento compara 81 poses por versión, verifica 43 articulaciones y 42 clips y comprueba que la copia de HOLA solo cambia columna, pecho, cuello y clavículas. El ajuste de rotación en tiempo de ejecución conserva los tiempos, brazos y dedos del archivo. El alcance se mide en coordenadas mundiales glTF. No hay solver IK en este ajuste.

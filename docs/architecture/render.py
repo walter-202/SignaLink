@@ -539,3 +539,14 @@ triplet(-31,'AF-diseno','Sistema de diseño de la oficina',
  ('C   /   VERIFICACIÓN   ·   COMPONENTES REALES CON DATOS SINTÉTICOS',[
  ('Escenarios','Lista y vacío|Fechas y formulario',0),('Chromium','320, 390, 768|y 1440 píxeles',1),('Controles','Teclado, foco|y desbordamiento',2),('Comparación','16 referencias|y revisión visual',3)])],
  'El orden y la página solo cambian la vista. El CSV conserva el conjunto filtrado y sus reglas de privacidad.')
+
+
+triplet(-32,'AG-ventanilla','Dos personas comparten la ventanilla',
+ 'El personal controla el expediente. La vista ciudadana separa la consulta temporal de la respuesta guardada.',[
+ ('A   /   CONSULTA EN EL MISMO DISPOSITIVO',[
+ ('Personal','Iniciar atención|y elegir canal',1),('Ciudadano','Escribir, pedir apoyo|o elegir señas',0),('Revisión','Corregir o borrar|antes de continuar',2),('Personal','Borrar la consulta|y preparar respuesta',1)]),
+ ('B   /   RESPUESTA   ·   SOLO CON ENVÍO CONFIRMADO EN LA MISMA SESIÓN',[
+ ('Redacción','Revisar y enviar|al historial',1),('Mostrar','Ocultar notas|y detener cámara',3),('Texto ampliable','Visible aun si falla|el visor 3D',0),('Saludo opcional','Hola en V5|Pausa y velocidad',2)]),
+ ('C   /   DEVOLUCIÓN AL PERSONAL',[
+ ('Decisión local','Entendí, otra frase|o intérprete',0),('Devolver','Pantalla sin datos|hasta retomar',3),('Personal','Aclarar o coordinar|el apoyo solicitado',1),('Cierre','Confirmar el cierre|y cambiar de sesión',2)])],
+ 'La vista es supervisada. El saludo requiere revisión en LSB y la coordinación de apoyo es humana.')

@@ -18,6 +18,7 @@ import { motionQA } from "@/features/avatar/motion-qa";
 import { ProfileReview } from "./components/ProfileReview";
 import { CameraPanel } from "./components/CameraPanel";
 import { ConversationPanel } from "./components/ConversationPanel";
+import { CitizenReply } from "./components/CitizenReply";
 import { OfficeHandoff } from "./components/OfficeHandoff";
 import { TurnGuide } from "./components/TurnGuide";
 import { ResponseComposer } from "./components/ResponseComposer";
@@ -35,9 +36,20 @@ const defaultProcedures = [
 ].map((label) => ({ value: label, label }));
 
 export function AttentionWorkspace() {
+  const sessionKey = useAttentionStore((s) => {
+    const record = s.records.find((r) => r.id === s.activeRecordId) ?? s.records[0];
+    return record ? record.id + ":" + record.sessionStartedAt : "empty";
+  });
+  const [toast, setToast] = useState("");
+  return <>
+    <SessionWorkspace key={sessionKey} setToast={setToast} />
+    <div className="sr-only" role="status" aria-live="polite">{toast}</div>
+  </>;
+}
+
+function SessionWorkspace({setToast}: {setToast: (text: string) => void}) {
   const [confirmFinishOpen, setConfirmFinishOpen] = useState(false);
   const [procedureInfoOpen, setProcedureInfoOpen] = useState(false);
-  const [toast, setToast] = useState("");
   const [lsbSelection, setLsbSelection] = useState<{
     expression: LsbExpression;
     sourceDraft: string | null;
@@ -66,6 +78,8 @@ export function AttentionWorkspace() {
   const draft = useAttentionStore((state) => state.draft);
   const guide = useAttentionStore(state => state.guide);
   const guideAction = useAttentionStore(state => state.guideAction);
+  const last = useAttentionStore(s=>s.messages.at(-1));
+  const presentableId = useAttentionStore(s=>s.presentableId);
   const pending = useAttentionStore(pendingConversation);
   const draftResolution = resolveLsbExpression(draft);
   const draftExpression =
@@ -93,7 +107,7 @@ export function AttentionWorkspace() {
 
   useEffect(() => {
     stopCamera();
-  }, [activeRecordId, stopCamera]);
+  }, [stopCamera]);
 
   useEffect(() => {
     if (!sessionActive || !allowCamera) stopCamera();
@@ -204,7 +218,7 @@ export function AttentionWorkspace() {
           )}
           {sessionActive ? (
             <>
-            <OfficeHandoff allowCamera={allowCamera} key={record.id} disabled={isSaving || isLoading || !!pending || notesDirty}
+            <OfficeHandoff allowCamera={allowCamera} disabled={isSaving || isLoading || !!pending || notesDirty}
               prepare={() => { stopCamera(); setLsbSelection(null); }} respond={handleRespond} />
             <Button variant="primary" disabled={isSaving || isLoading || !!pending || notesDirty}
               title={pending ?? (notesDirty ? "Guarda las notas pendientes." : undefined)}
@@ -242,9 +256,12 @@ export function AttentionWorkspace() {
           <ConversationPanel onRespond={handleRespond} onUseSigns={allowCamera?handleCapture:undefined} />
         </div>
         <aside id="reply-area" tabIndex={-1} className="attention-column attention-column--response" aria-label="Respuesta y datos del trámite">
-          <ResponseComposer key={record.id + record.sessionStartedAt} textareaRef={responseRef} />
+          <ResponseComposer textareaRef={responseRef} />
+          {sessionActive && last && last.id===presentableId && last.sender==="staff" && last.state==="sent" && !pending && !isLoading && !isSaving && (
+            <CitizenReply key={record.sessionStartedAt + last.id} text={last.text} prepare={stopCamera} respond={handleRespond}/>
+          )}
           <div className="attention-support-grid">
-            <AvatarPreview
+            <AvatarPreview key={record.id+record.sessionStartedAt}
               expression={lsbExpression}
               isDraftMatch={Boolean(draftExpression)}
               onClipsLoaded={handleAvatarClipsLoaded}
@@ -310,7 +327,7 @@ export function AttentionWorkspace() {
 
       <p className="prototype-note"><strong>Revisión humana:</strong> el modelo de referencia solo propone etiquetas de un vocabulario limitado y aún no está validado como traductor LSB. Confirma o corrige cada propuesta antes de guardarla; la cámara y sus imágenes no se almacenan.</p>
       </>}
-      <div className="sr-only" role="status" aria-live="polite">{toast}</div>
+
 
       <Dialog
         open={procedureInfoOpen}
