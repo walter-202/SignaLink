@@ -121,6 +121,11 @@ try{
    steps.push({id,role,title,name,path:path.pathname+path.hash,focus:loc?await loc.first().boundingBox():null});
    console.log(width,id,title);
   };
+  const detail=async(p,name,control)=>{
+    await control.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    if(out)await p.screenshot({path:join(out,name+"-"+width+".jpg"),quality:88,animations:"disabled"});
+  };
   const go=async(p,name)=>{
    if(width<500)await click(p,"Abrir navegación");
    await p.getByRole("link",{name,exact:true}).first().click();
@@ -205,7 +210,12 @@ try{
    await admin("Configurar la cámara y el portal",field("Permitir reconocimiento por cámara"));
    await go(A,"Trámites y contenidos");
    const procedure="Reposición de tarjeta",phrase="Le explico cómo solicitar una tarjeta nueva.";
-   await add("Nuevo trámite",procedure,()=>field("Requisitos").fill("Presentar identificación vigente."));
+   await add("Nuevo trámite",procedure,async()=>{
+     const text="Presentar identificación vigente.";
+     await field("Requisitos").fill(text);
+     await txt(A,text.length+" / 1000 caracteres").waitFor();
+     await detail(A,"form",field("Requisitos"));
+   });
    await admin("Publicar un trámite con requisitos",txt(A,procedure));
    await tab("Frases frecuentes");await add("Nueva frase",null,()=>field("Frase").fill(phrase));
    await admin("Configurar la frase de respuesta",txt(A,phrase));
@@ -281,8 +291,9 @@ try{
    await A.getByLabel("Hasta",{exact:true}).fill("2032-12-04");
    await A.getByText("La fecha inicial no puede superar la fecha final.").waitFor();
    assert.equal(await by(A,"Exportar CSV").count(),0);
+   await detail(A,"dates",A.getByText("La fecha inicial no puede superar la fecha final."));
    await click(A,"Limpiar filtros");
-   await A.getByLabel("Estado",{exact:true}).selectOption("cancelled");
+   await A.getByRole("combobox",{name:"Estado",exact:true}).selectOption("cancelled");
    assert(await by(A,"Exportar CSV").isDisabled());
    await click(A,"Limpiar filtros");
    await click(A,"Filtros");
@@ -293,6 +304,22 @@ try{
    await admin("Filtrar y exportar el informe",by(A,"Exportar CSV"));
    const D=await open("D","auditoria");
    await snap(D,"Auditoría","Consultar los eventos de la institución",D.getByText("Solicitud resuelta").first());
+   await click(D,"Siguiente");
+   const grid=D.getByRole("table",{name:"Actividad administrativa"});
+   assert.ok(await grid.evaluate(el=>document.activeElement===el));
+   await detail(D,"page",grid);
+   if(width===390)await D.getByLabel("Ordenar por").selectOption("person");
+   else await click(D,"Responsable");
+   assert.equal(await grid.locator("tbody tr").count(),10);
+   const query=D.getByRole("searchbox",{name:"Buscar en auditoría"});
+   await query.fill("supervision");
+   await txt(D,"Solicitud resuelta").waitFor();
+   await detail(D,"audit-filter",query);
+   await query.fill("xyz-no-existe");
+   await D.getByText(/Sin coincidencias/).waitFor();
+   await detail(D,"empty",query);
+   await click(D,"Borrar búsqueda");
+   assert.ok(await query.evaluate(el=>el===document.activeElement));
    await D.goto("http://localhost/administracion");
    await snap(D,"Auditoría","Verificar el bloqueo por rol",txt(D,"Sección restringida"));
    assert.equal(await D.locator(".em form").count(),0);

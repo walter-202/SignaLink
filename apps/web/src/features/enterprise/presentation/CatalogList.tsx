@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Search, Pencil, ExternalLink, SearchX } from "lucide-react";
+import { SearchField } from "@/components/ui/Field";
+import { Feedback } from "@/components/ui/Feedback";
+import { useRef, useState } from "react";
+import { Pencil, ExternalLink } from "lucide-react";
 import { titles, roles, keyOf, titleOf, validUrl, type Tab } from "../domain/catalog";
 import type { Editor } from "../application/useCatalogEditor";
 import { normalize } from "../domain/activity";
@@ -8,8 +10,11 @@ export function CatalogList({ tab, data, editor }: { tab: Tab; data: Snapshot; e
   const { items, editable, open, hasBranch, busy } = editor;
   const [query, search] = useState("");
   const [state, setState] = useState("all");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const term = normalize(query);
   const clear = () => {
     search("");
+    inputRef.current?.focus();
     setState("all");
   };
   const branchName = (id?: string | null) => data.branches.find((b) => b.id === id)?.name ?? "Sin sucursal";
@@ -24,19 +29,18 @@ export function CatalogList({ tab, data, editor }: { tab: Tab; data: Snapshot; e
           row.role && roles[row.role],
           row.branchId && branchName(row.branchId),
         ].join(" "),
-      ).includes(normalize(query)),
+      ).includes(term),
   );
 
   return (
     <>
       <div className="em-search">
-        <Search size={17} aria-hidden />
-        <input
-          type="search"
-          aria-label={"Buscar en " + titles[tab]}
+        <SearchField
+          inputRef={inputRef}
+          label={"Buscar en " + titles[tab]}
           placeholder={"Buscar en " + titles[tab].toLowerCase()}
           value={query}
-          onChange={(e) => search(e.target.value)}
+          onChange={search}
         />
         {editable && (
           <select
@@ -55,12 +59,11 @@ export function CatalogList({ tab, data, editor }: { tab: Tab; data: Snapshot; e
         </span>
       </div>
       {!matches.length && (
-        <p className="em-empty">
-          <SearchX size={18} />
+        <Feedback kind="empty">
           {query || state !== "all"
             ? "No hay coincidencias. Prueba con otro texto."
             : "Sin registros disponibles."}
-        </p>
+        </Feedback>
       )}
       <ul>
         {matches.map((row) => (

@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Search, SlidersHorizontal, X, RotateCcw } from "lucide-react";
+import { Field, SearchField } from "@/components/ui/Field";
+import { useId, useRef, useState } from "react";
+import { SlidersHorizontal, X, RotateCcw } from "lucide-react";
 import { day, statuses, type Filters } from "../domain/activity";
 import type { Branch } from "../types";
 
@@ -12,22 +13,22 @@ type Props = {
 };
 export function ActivityFilters({ filters: f, branches, change, reset, invalid }: Props) {
   const [expanded, toggle] = useState(false);
+  const advanced = useId(),
+    dateError = useId();
+  const searchRef = useRef<HTMLInputElement>(null);
   const n = [f.office, f.status, f.from, f.to].filter(Boolean).length;
   const today = day.format(new Date());
   const current = f.from === today && f.to === today;
   return (
     <section className="filters-panel" aria-label="Filtros de atención">
       <div className="ops-search">
-        <label className="search-control">
-          <Search size={18} aria-hidden />
-          <input
-            aria-label="Referencia o trámite"
-            type="search"
-            placeholder="Buscar referencia o trámite"
-            value={f.query}
-            onChange={(e) => change({ query: e.target.value })}
-          />
-        </label>
+        <SearchField
+          inputRef={searchRef}
+          label="Referencia o trámite"
+          placeholder="Referencia o trámite"
+          value={f.query}
+          onChange={(query) => change({ query })}
+        />
         <button
           className="quick-today"
           aria-pressed={current}
@@ -35,12 +36,20 @@ export function ActivityFilters({ filters: f, branches, change, reset, invalid }
         >
           Hoy
         </button>
-        <button aria-controls="advanced" aria-expanded={expanded} onClick={() => toggle(!expanded)}>
+        <button aria-controls={advanced} aria-expanded={expanded} onClick={() => toggle(!expanded)}>
           <SlidersHorizontal size={16} />
           Filtros{n ? " (" + n + ")" : ""}
         </button>
         {(n > 0 || f.query) && (
-          <button className="reset" aria-label="Limpiar filtros" title="Limpiar filtros" onClick={reset}>
+          <button
+            className="reset"
+            aria-label="Limpiar filtros"
+            title="Limpiar filtros"
+            onClick={() => {
+              reset();
+              searchRef.current?.focus();
+            }}
+          >
             <RotateCcw size={16} />
             <span>Limpiar</span>
           </button>
@@ -49,26 +58,26 @@ export function ActivityFilters({ filters: f, branches, change, reset, invalid }
       {n > 0 && !expanded && (
         <div className="ops-pills">
           {f.office && (
-            <button onClick={() => change({ office: "" })}>
+            <button title="Quitar sucursal" onClick={() => change({ office: "" })}>
               {branches.find((b) => b.id === f.office)?.name || "Sucursal"}
-              <X size={14} />
+              <X size={14} aria-hidden />
             </button>
           )}
           {f.status && (
-            <button onClick={() => change({ status: "" })}>
+            <button title="Quitar estado" onClick={() => change({ status: "" })}>
               {statuses[f.status as keyof typeof statuses]}
-              <X size={14} />
+              <X size={14} aria-hidden />
             </button>
           )}
           {(f.from || f.to) && (
-            <button onClick={() => change({ from: "", to: "" })}>
+            <button title="Quitar fechas" onClick={() => change({ from: "", to: "" })}>
               {current ? "Hoy" : (f.from || "Inicio") + " → " + (f.to || "Hoy")}
-              <X size={14} />
+              <X size={14} aria-hidden />
             </button>
           )}
         </div>
       )}
-      <div className="ops-fields" id="advanced" hidden={!expanded}>
+      <div className="ops-fields" id={advanced} hidden={!expanded}>
         {branches.length > 1 && (
           <label>
             Sucursal
@@ -97,26 +106,23 @@ export function ActivityFilters({ filters: f, branches, change, reset, invalid }
             ))}
           </select>
         </label>
-        <label>
-          Desde
-          <input
+        {(["from", "to"] as const).map((key) => (
+          <Field
+            key={key}
+            label={key === "from" ? "Desde" : "Hasta"}
             type="date"
             aria-invalid={invalid}
-            value={f.from}
-            onChange={(e) => change({ from: e.target.value })}
+            aria-describedby={invalid ? dateError : undefined}
+            value={f[key]}
+            onChange={(e) => change({ [key]: e.target.value })}
           />
-        </label>
-        <label>
-          Hasta
-          <input
-            type="date"
-            aria-invalid={invalid}
-            value={f.to}
-            onChange={(e) => change({ to: e.target.value })}
-          />
-        </label>
+        ))}
       </div>
-      {invalid && <p role="alert">La fecha inicial no puede superar la fecha final.</p>}
+      {invalid && (
+        <p id={dateError} role="alert">
+          La fecha inicial no puede superar la fecha final.
+        </p>
+      )}
     </section>
   );
 }

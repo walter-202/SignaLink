@@ -358,3 +358,12 @@ Desde `apps/web`, en el entorno QA local con Chromium identificado por `CHROMIUM
 | `SIGNALINK_EVIDENCE_DIR=./evidencias node qa/enterprise-flow.mjs` | De alta a auditoría en ambos tamaños. Conservar las capturas y el índice de pasos fuera del repositorio. |
 
 Los adaptadores simulan sesiones y transporte. No se usan datos de clientes, cámara física, entrenamiento remoto ni credenciales de producción.
+
+## Sistema de diseño y regresión visual
+
+Desde `apps/web` con las dependencias del guion institucional, define `CHROMIUM` con la ruta del ejecutable y `SIGNALINK_EVIDENCE_DIR` con una carpeta de salida fuera del repositorio. Para analizar accesibilidad define también `AXE_PATH` con la ruta local de `axe.min.js`. En QA se usaron Chromium 141 y axe-core 4.14.1. El guion indica explícitamente si se ejecutó sin axe.
+
+1. Ejecuta `node qa/enterprise-design.mjs`. A 1440, 768, 390 y 320 px comprueba orden, paginación, búsqueda sin tildes, estado vacío, retorno del foco, asociación del error de fechas y contador del formulario. Este ensayo monta los componentes con datos fijos.
+2. Compara los 16 PNG con lo esperado. El control automático reduce cada captura a 24 × 32 píxeles y compara los canales RGB. Falla si más del 2 % de los canales difiere en más de 12 unidades o si la altura varía en más de 4 px. Revisa también el texto y la legibilidad. Para un cambio intencional revisado, ejecuta `node qa/enterprise-design.mjs --update` y repite sin la opción. Conserva `qa/enterprise-design.json` con el cambio.
+3. Ejecuta `node qa/enterprise-flow.mjs` con PostgreSQL aislado. Además de las 32 etapas comprueba cinco estados por tamaño. Las capturas adicionales son `form` (contador), `dates` (rango inválido), `page` (segunda página), `audit-filter` (búsqueda) y `empty` (sin coincidencias).
+4. Para la aceptación en oficina, verifica fuentes y estilos de la compilación Next, navegación con lector de pantalla y teclado, PWA instalada con zoom y sesiones reales. Las comprobaciones automáticas cubren los componentes ensayados y no certifican conformidad de toda la aplicación.

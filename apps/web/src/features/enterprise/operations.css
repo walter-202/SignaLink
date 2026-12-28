@@ -79,6 +79,9 @@
   background: var(--surface-muted);
   border-radius: 9px;
 }
+.ops .ops-fields[hidden] {
+  display: none;
+}
 .ops .ops-fields {
   align-items: flex-end;
   justify-content: flex-start;
@@ -90,7 +93,8 @@
   font-weight: 700;
   min-width: 0;
 }
-.ops-fields label {
+.ops-fields > label,
+.ops-fields > .ds-field {
   flex: 1 1 140px;
 }
 .ops-fields label:first-child {
@@ -188,7 +192,8 @@
   .ops-split {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ops-fields label {
+  .ops-fields > label,
+  .ops-fields > .ds-field {
     flex: 1 1 100%;
   }
   .ops input,
@@ -355,18 +360,8 @@
   gap: 9px;
   flex-wrap: wrap;
 }
-.ops .search-control {
-  position: relative;
-  flex: 1;
-}
-.ops .search-control input {
-  padding-left: 38px;
-}
-.ops .search-control svg {
-  position: absolute;
-  left: 12px;
-  top: 13px;
-  color: var(--muted);
+.ops .ops-search .ds-search {
+  flex: 1 1 220px;
 }
 .ops button[aria-expanded="true"],
 .ops button[aria-pressed="true"],
@@ -410,7 +405,7 @@
   .ops .case-detail {
     flex-basis: 100%;
   }
-  .ops .search-control {
+  .ops .ops-search .ds-search {
     flex-basis: 100%;
   }
   .ops .ops-search button {

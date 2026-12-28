@@ -529,3 +529,13 @@ triplet(-30,'AE-modulos','Cámara, entrenamiento y lecturas por pantalla',
  ('C   /   INSTITUCIÓN   ·   EL ROL SIEMPRE SE COMPRUEBA EN POSTGRESQL',[
  ('Ruta','Seleccionar alcance|de la lectura',1),('enterprise_qa','Sesión, rol|y sucursal',2),('Respuesta','Catálogo de atención|o solo contexto',0),('Menú','Pendientes del rol|sin conversaciones',3)])],
  'Los informes usan la consulta completa. La cámara y el entrenamiento no se activan por abrir el menú.')
+
+triplet(-31,'AF-diseno','Sistema de diseño de la oficina',
+ 'Los módulos eligen datos y permisos. Los controles comparten interacción, presentación y accesibilidad.',[
+ ('A   /   FORMULARIOS Y BÚSQUEDA',[
+ ('Variables','Contraste, foco|y tamaño de control',1),('Field','Etiqueta, ayuda|y error asociados',0),('TextAreaField','Límite y contador|al escribir',2),('SearchField','Borrar el texto|y recuperar el foco',3)]),
+ ('B   /   CONSULTA   ·   INICIO, SEGUIMIENTO, SUPERVISIÓN, REPORTES Y AUDITORÍA',[
+ ('Ámbito','Solo filas visibles|para la cuenta',1),('Filtros','Texto, fechas|o responsable',0),('DataTable','Orden local|10 filas por página',2),('Contenedor','Tabla o fichas|según el espacio',3)]),
+ ('C   /   VERIFICACIÓN   ·   COMPONENTES REALES CON DATOS SINTÉTICOS',[
+ ('Escenarios','Lista y vacío|Fechas y formulario',0),('Chromium','320, 390, 768|y 1440 píxeles',1),('Controles','Teclado, foco|y desbordamiento',2),('Comparación','16 referencias|y revisión visual',3)])],
+ 'El orden y la página solo cambian la vista. El CSV conserva el conjunto filtrado y sus reglas de privacidad.')

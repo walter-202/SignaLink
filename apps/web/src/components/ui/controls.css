@@ -1,0 +1,283 @@
+.ds-search,
+.ds-field,
+.ds-grid,
+.ds-feedback {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ds-search {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-height: var(--control-height);
+}
+.ds-search > svg {
+  position: absolute;
+  left: 12px;
+  pointer-events: none;
+  color: var(--muted);
+}
+.ds-search input[type="search"],
+.ds-field input:not([type="color"]),
+.ds-field textarea,
+.ds-grid .ds-sort select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  appearance: auto;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  padding: 9px 12px;
+}
+.ds-search input[type="search"] {
+  padding-inline: 39px 45px;
+}
+.ds-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.ds-search input::placeholder,
+.ds-field :is(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.ds-search button[type="button"] {
+  position: absolute;
+  right: 0;
+  width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-content: center;
+  color: var(--brand-strong);
+  padding: 0;
+}
+.ds-search button[type="button"]:hover {
+  background: var(--brand-soft);
+}
+.ds-field {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+.ds-field > label {
+  font-weight: 650;
+}
+.ds-field small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ds-field .ds-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ds-field :is(input, textarea):is([aria-invalid="true"], :user-invalid) {
+  border-color: var(--error-ink);
+  background: var(--error-surface);
+}
+.ds-field small[role="alert"] {
+  color: var(--error-ink);
+}
+.ds-field input[readonly] {
+  background: var(--surface-muted);
+}
+:is(.ds-search, .ds-field, .ds-grid, .ds-feedback, .ops, .em)
+  :is(button, input, select, textarea, a):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.ds-feedback {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-radius: var(--radius-control);
+  padding: 17px;
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+.ds-feedback svg {
+  flex: none;
+}
+.ds-feedback.ds-error {
+  background: var(--error-surface);
+  color: var(--error-ink);
+}
+.ds-feedback.ds-loading {
+  background: var(--surface-tinted);
+  color: var(--brand-strong);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-loading > svg,
+  .office-heading .refresh[aria-busy="true"] > svg {
+    animation: ds-turn 1s linear infinite;
+  }
+}
+@keyframes ds-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ds-total {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+  padding: 5px 10px;
+  border-radius: 99px;
+}
+.ds-grid {
+  container-type: inline-size;
+}
+.ds-grid table:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.ds-grid table {
+  scroll-margin-top: 96px;
+  border-spacing: 0;
+  border-collapse: separate;
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+}
+.ds-grid th {
+  background: var(--surface-muted);
+  font-size: 13px;
+}
+.ds-grid th:first-child {
+  border-radius: 10px 0 0 10px;
+  width: 30%;
+}
+.ds-grid th:last-child {
+  border-radius: 0 10px 10px 0;
+}
+.ds-grid th > button[type="button"] {
+  justify-content: flex-start;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  padding: 9px 11px;
+  color: var(--muted);
+  width: 100%;
+  gap: 6px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  font-weight: 650;
+}
+.ds-grid th > button > svg {
+  flex: none;
+}
+.ds-grid th[aria-sort] button[type="button"],
+.ds-grid th button[type="button"]:hover {
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+}
+.ds-grid td {
+  padding: 14px 11px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.ds-grid td:not(:first-child) {
+  color: var(--muted);
+}
+.ds-grid time {
+  font-variant-numeric: tabular-nums;
+}
+.ds-grid tbody tr:hover {
+  background: var(--surface-tinted);
+}
+.ds-grid .ds-sort,
+.ds-grid .ds-key {
+  display: none;
+}
+.ds-pagination,
+.ds-pagination > div,
+.ds-grid .ds-sort {
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ds-pagination,
+.ds-pagination > div {
+  display: flex;
+}
+.ds-pagination {
+  padding-top: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ds-grid .ds-pagination button {
+  width: 44px;
+  min-height: 44px;
+}
+@container (max-width: 670px) {
+  .ds-grid .ds-sort {
+    display: flex;
+    align-items: flex-end;
+    margin-bottom: 14px;
+  }
+  .ds-grid .ds-sort label {
+    flex: 1 1 115px;
+    display: grid;
+    gap: 4px;
+  }
+  .ds-grid .ds-sort button {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+  .ds-grid thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .ds-grid th > button[type="button"] {
+    display: none;
+  }
+  .ds-grid table,
+  .ds-grid tbody {
+    display: block;
+  }
+  .ds-grid tbody tr {
+    display: grid;
+    gap: 8px;
+    padding: 15px 0;
+    border-block-start: 1px solid var(--line);
+  }
+  .ds-grid tbody tr:last-child {
+    border-block-end: 1px solid var(--line);
+  }
+  .ds-grid td {
+    display: grid;
+    grid-template-columns: minmax(76px, 32%) minmax(0, 1fr);
+    align-items: baseline;
+    border: none;
+    padding: 0;
+    gap: 8px;
+  }
+  .ds-grid .ds-key {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 650;
+  }
+  .ds-grid td > div {
+    min-width: 0;
+  }
+  .ds-grid .ds-pagination > div {
+    width: 100%;
+  }
+}

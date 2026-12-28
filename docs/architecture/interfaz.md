@@ -64,3 +64,26 @@ La migración institucional de esta rama está pendiente de validación remota. 
 - Perfilar el renderizado de `useSignCapture` con vídeo y ONNX reales antes de rediseñar las suscripciones. Contrastar equipos modestos, modo sin conexión y una PWA instalada.
 - Validar la compilación de Next, la carga diferida y los estilos finales con Tailwind. Verificar sesiones reales y latencia de Supabase QA. Repetir con usuarios de LSB y personal de ventanilla.
 - Sustituir el resumen de informes por paginación y agregados del servidor si una oficina supera los 500 casos. Mantener el alcance por rol.
+
+<a id="diseno"></a>
+## Sistema de diseño institucional
+
+![Controles y verificación visual](figures/AF-diseno.svg)
+
+Se conserva la arquitectura por funcionalidades. El sistema visual vive en `apps/web/src/design-system/tokens.css` y los componentes en `apps/web/src/components/ui`. El proyecto combina organización por dominio con componentes reutilizables. No tiene una jerarquía estricta de Atomic Design. El catálogo, los permisos y las decisiones de negocio siguen en `features/enterprise`.
+
+| Contrato | Comportamiento compartido | Responsabilidad del módulo |
+| --- | --- | --- |
+| `Field` | Identificador único, etiqueta, ayuda y error asociados. Conserva atributos y validación HTML. | Elegir el tipo de dato, restricciones y mensaje. |
+| `TextAreaField` | Contador y límite de caracteres en un campo con valor inicial. | Cargar el borrador y guardar el contenido. Remontar al cambiar de registro. |
+| `SearchField` | Etiqueta accesible, borrado y retorno del foco. | Decidir qué se busca y cómo normalizarlo. |
+| `Feedback` | Espera, vacío y error con anuncios accesibles. Respeta la preferencia de movimiento reducido. | Explicar lo ocurrido y ofrecer la acción siguiente. |
+| `DataTable` | Orden estable, fechas comparadas por instante, texto con orden regional y páginas de 10 filas. Una sola estructura HTML para ambos tamaños. | Entregar filas autorizadas, columnas, claves y criterio inicial. |
+
+La tabla se adapta a su propio ancho. Hasta 670 px de contenedor muestra fichas y un selector de orden. En escritorio los encabezados son botones. La paginación lleva el foco a la tabla. Se conserva el nombre de columna para lectores de pantalla. La búsqueda de Auditoría consulta acciones y responsables en la memoria del navegador. El servidor mantiene el control de acceso. Una página local nunca amplía el alcance de las 500 atenciones o los 100 eventos recibidos.
+
+### Mantenimiento
+
+- Reutilizar los controles para interacciones equivalentes. Una variante específica de LSB, el avatar o el laboratorio permanece dentro de su módulo hasta que exista un segundo caso de uso.
+- Evitar reglas globales de apariencia por etiqueta. Mantener estilos nuevos en el ámbito de las clases `ds-` y colores semánticos en las variables compartidas. Las pantallas antiguas aún tienen estilos locales.
+- Antes de renovar las referencias visuales, revisar las diferencias en los cuatro tamaños y repetir el guion institucional. El muestreo visual no detecta todas las variaciones de tipografía o texto. Mantener las aserciones de negocio y una revisión humana.

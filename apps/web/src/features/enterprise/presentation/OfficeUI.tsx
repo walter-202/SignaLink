@@ -1,5 +1,6 @@
+import { Feedback } from "@/components/ui/Feedback";
 import { useState, type ReactNode } from "react";
-import { RefreshCw, Inbox, CheckCircle2 } from "lucide-react";
+import { RefreshCw, CheckCircle2 } from "lucide-react";
 import { useEnterprise } from "../context";
 import "../operations.css";
 export function OfficeHeader({
@@ -36,7 +37,7 @@ export function OfficeHeader({
           title="Actualizar"
         >
           <RefreshCw size={16} aria-hidden />
-          <span>Actualizar</span>
+          <span>{busy ? "Actualizando…" : "Actualizar"}</span>
         </button>
       )}
     </header>
@@ -52,13 +53,7 @@ export function List<T>({
   empty: string;
 }) {
   const [offset, setOffset] = useState(0);
-  if (!rows.length)
-    return (
-      <p className="ops-empty" role="status">
-        <Inbox size={22} aria-hidden />
-        {empty}
-      </p>
-    );
+  if (!rows.length) return <Feedback kind="empty">{empty}</Feedback>;
   const first = Math.min(offset, Math.floor((rows.length - 1) / 10) * 10);
   return (
     <>

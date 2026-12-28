@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Feedback } from "@/components/ui/Feedback";
 import { usePathname } from "next/navigation";
 import { readScope, workspaceRequest } from "./infrastructure/workspace-repository";
 import { useAttentionStore } from "@/features/attention/application/attention-store";
@@ -193,9 +194,13 @@ export function EnterpriseProvider({ userId, children }: { userId: string; child
 export function EnterpriseGate({ children }: { children: ReactNode }) {
   const { data, ready, failed, unavailable, refresh } = useEnterprise();
   const path = usePathname();
-  if (!ready) return <p role="status">Comprobando acceso…</p>;
+  if (!ready) return <Feedback kind="loading">Comprobando acceso…</Feedback>;
   if (failed)
-    return <p role="alert">Acceso institucional sin verificar. Comprueba tu conexión y tus permisos.</p>;
+    return (
+      <Feedback kind="error">
+        Acceso institucional sin verificar. Comprueba tu conexión y tus permisos.
+      </Feedback>
+    );
   if (!canOpen(path, data?.role))
     return (
       <section className="ent-panel">

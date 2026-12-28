@@ -320,3 +320,13 @@ Necesitas permiso de revisión y conexión. Abre **Laboratorio → Entrenamiento
 **Personal de ventanilla.** En Atención, acuerda el canal y pide permiso antes de activar la cámara. En **Ajustes de captura**, verifica el nivel, las etiquetas pendientes y **Detectar manos y postura**. En **Opciones avanzadas y licencia** aparecen el motor y el origen del modelo. Si se deniega el permiso, puedes escribir o habilitarlo en el navegador y pulsar **Reintentar**. Para terminar el vídeo, usa **Detener cámara**. Parar el reconocimiento por sí solo conserva la vista previa.
 
 **Personal autorizado del laboratorio.** En **Panel de entrenamiento → Red neuronal**, comprueba la versión del dataset, el objetivo y las señas incompletas. Elige los pesos iniciales y las épocas. Con una base compatible también puedes elegir memoria y cupo por seña. Lee el resumen antes de pulsar **Poner en cola**. Usa **Actualizar trabajos** y elige la revisión en **Historial**. Si el archivo no supera la verificación, actualiza y avisa al responsable antes de usarlo. Descargar una revisión no cambia el modelo de Atención.
+
+## Consultar y ordenar registros de la oficina
+
+En **Seguimiento** y **Reportes**, escribe parte de la referencia o del trámite. **Hoy** filtra por el día de Bolivia. En **Filtros** combina sucursal, estado y fechas. Si el inicio es posterior al fin, corrige una de las fechas antes de exportar. La cruz del buscador borra solo el texto. **Limpiar filtros** también restablece los demás criterios.
+
+En computadora pulsa el encabezado de una columna para ordenar y vuelve a pulsarlo para invertir el orden. En una ventana estrecha, usa **Ordenar por** y **Ascendente** o **Descendente**. Las flechas inferiores recorren grupos de diez. Al cambiar de página vuelves al inicio de la tabla. **Exportar CSV** incluye las atenciones filtradas disponibles, incluso las que no caben en la página actual, sin conversaciones ni notas.
+
+En **Auditoría**, busca una acción o un responsable entre los últimos 100 eventos autorizados. Por ejemplo, escribir «supervision» también encuentra «Supervisión». Si no hay coincidencias, borra el texto para recuperar la lista. Una cuenta sin acceso a la sucursal no adquiere permisos por buscar su nombre.
+
+En **Trámites y contenidos**, revisa el contador de los requisitos o la frase antes de guardar. El aviso **Cambios sin guardar** indica que todavía debes confirmar el borrador.

@@ -1,4 +1,5 @@
 "use client";
+import { DataTable } from "@/components/ui/DataTable";
 import Link from "next/link";
 import { Download, ListChecks, Clock3 } from "lucide-react";
 import { useEnterprise } from "./context";
@@ -27,6 +28,7 @@ function Summary({ section, data }: { section: Section; data: Snapshot }) {
   const home = section === "inicio";
   const scope = offices(data);
   const staff = new Map(data.members.map((m) => [m.userId, m.name]));
+  const employee = (id: string) => staff.get(id) ?? "Cuenta " + id.slice(0, 8);
   const pending = data.requests.filter((r) => r.status === "open").length;
   return (
     <div className="ops">
@@ -84,7 +86,7 @@ function Summary({ section, data }: { section: Section; data: Snapshot }) {
                 empty="No hay actividad con estos filtros."
                 render={([id, counts]) => (
                   <li key={id}>
-                    <strong>{staff.get(id) ?? "Cuenta " + id.slice(0, 8)}</strong>
+                    <strong>{employee(id)}</strong>
                     <div className="ops-row">
                       Total · {counts.total}{" "}
                       <span className="ops-tag ops-active">En curso · {counts.active}</span>
@@ -99,28 +101,58 @@ function Summary({ section, data }: { section: Section; data: Snapshot }) {
               <ListChecks size={18} />
               {home ? "Últimas atenciones" : "Detalle del periodo"}
             </h2>
-            <List
+            <DataTable
               key={JSON.stringify(filters)}
+              caption={home ? "Últimas atenciones" : "Detalle del periodo"}
               rows={home ? rows.slice(0, 5) : rows}
               empty={
                 home
                   ? "Aún no hay atenciones en tu alcance."
                   : "Sin resultados. Revisa las fechas o limpia los filtros."
               }
-              render={(c) => (
-                <li key={c.id}>
-                  <div>
-                    <strong>{c.procedure}</strong>
-                    <small>
-                      {c.reference} · {scope(c.branchId)} · {stamp(c.startedAt)}
-                    </small>
-                  </div>
-                  {section === "supervision" && (
-                    <span>{staff.get(c.ownerId) ?? "Cuenta " + c.ownerId.slice(0, 8)}</span>
-                  )}
-                  <span className={"ops-tag ops-" + c.status}>{statuses[c.status]}</span>
-                </li>
-              )}
+              rowKey={(c) => c.id}
+              initialSort={{ column: "date", descending: true }}
+              columns={[
+                {
+                  id: "procedure",
+                  title: "Trámite",
+                  value: (c) => c.procedure,
+                  render: (c) => (
+                    <>
+                      <strong>{c.procedure}</strong>
+                      <small>{c.reference}</small>
+                    </>
+                  ),
+                },
+                {
+                  id: "branch",
+                  title: "Sucursal",
+                  value: (c) => scope(c.branchId),
+                  render: (c) => scope(c.branchId),
+                },
+                ...(section === "supervision"
+                  ? [
+                      {
+                        id: "staff",
+                        title: "Funcionario",
+                        value: (c: Snapshot["cases"][number]) => employee(c.ownerId),
+                        render: (c: Snapshot["cases"][number]) => employee(c.ownerId),
+                      },
+                    ]
+                  : []),
+                {
+                  id: "date",
+                  title: "Inicio",
+                  value: (c) => Date.parse(c.startedAt),
+                  render: (c) => <time dateTime={c.startedAt}>{stamp(c.startedAt)}</time>,
+                },
+                {
+                  id: "status",
+                  title: "Estado",
+                  value: (c) => statuses[c.status],
+                  render: (c) => <span className={"ops-tag ops-" + c.status}>{statuses[c.status]}</span>,
+                },
+              ]}
             />
           </section>
 

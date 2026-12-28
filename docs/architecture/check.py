@@ -76,7 +76,7 @@ def main():
             raise SystemExit(f"Falta diagrama {key} en la guía.")
     for name in ("A-incremental", "B-aprendizaje", "C-entrenador", "D-red-temporal",
                  "E-pesos", "F-regresiones", "G-memoria", "H-recursos", "I-activo", "J-comparacion",
-                 "K-destilacion", "L-medicion", "M-niveles", "N-atencion-lsb", "O-turno", "P-piloto", "Q-intenciones", "R-dialogos", "S-contexto", "T-aclaraciones", "U-refuerzo", "V-banco", "W-registro", "X-distribucion", "Y-recorridos", "Z-colaboracion", "AA-ventanilla", "AB-trazabilidad", "AC-institucion", "AD-interfaz", "AE-modulos"):
+                 "K-destilacion", "L-medicion", "M-niveles", "N-atencion-lsb", "O-turno", "P-piloto", "Q-intenciones", "R-dialogos", "S-contexto", "T-aclaraciones", "U-refuerzo", "V-banco", "W-registro", "X-distribucion", "Y-recorridos", "Z-colaboracion", "AA-ventanilla", "AB-trazabilidad", "AC-institucion", "AD-interfaz", "AE-modulos", "AF-diseno"):
         if f"(figures/{name}.svg)" not in guide:
             raise SystemExit(f"Falta anexo {name} en la guía.")
     for doc in (HERE / "README.md", HERE / "operacion.md", HERE / "incremental.md", HERE / "entrenador.md"):
@@ -94,7 +94,7 @@ def main():
     changed = [k for k in sorted(set(current) | set(expected)) if expected.get(k) != current.get(k)]
     if changed:
         raise SystemExit("Revisar estos diagramas y sus dependencias → " + ", ".join(changed))
-    print("Seis diagramas, treinta y un anexos, enlaces y huellas de Git verificados.")
+    print("Seis diagramas, treinta y dos anexos, enlaces y huellas de Git verificados.")
 
 
 if __name__ == "__main__":

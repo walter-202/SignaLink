@@ -1,3 +1,5 @@
+import { Field, TextAreaField } from "@/components/ui/Field";
+import { Feedback } from "@/components/ui/Feedback";
 import { Building2, Save, ShieldCheck } from "lucide-react";
 import { roles, type Tab } from "../domain/catalog";
 import type { Editor } from "../application/useCatalogEditor";
@@ -30,37 +32,33 @@ export function CatalogForm({ data, editor, tab }: { data: Snapshot; editor: Edi
       }}
       data-edited={dirty ? "true" : undefined}
     >
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy} aria-busy={busy}>
         {tab === "usuarios" && (
           <>
             <p className="em-hint">
               Usa una cuenta de personal habilitada. Esta acción asigna acceso institucional sin crear
               contraseñas.
             </p>
-            <label>
-              ID de usuario
-              <input
-                name="userId"
-                readOnly={!!prefix}
-                required
-                defaultValue={draft?.userId}
-                pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-                placeholder="UUID de la cuenta"
-                title="Escribe el UUID completo de 36 caracteres."
-              />
-            </label>
+            <Field
+              label="ID de usuario"
+              name="userId"
+              readOnly={!!prefix}
+              required
+              defaultValue={draft?.userId}
+              pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+              placeholder="UUID de la cuenta"
+              title="Escribe el UUID completo de 36 caracteres."
+            />
           </>
         )}
         {(tab === "organizacion" || (draft && tab !== "frases")) && (
-          <label>
-            Nombre
-            <input
-              name="name"
-              required
-              maxLength={120}
-              defaultValue={tab === "organizacion" ? org.name : draft?.name}
-            />
-          </label>
+          <Field
+            label="Nombre"
+            name="name"
+            required
+            maxLength={120}
+            defaultValue={tab === "organizacion" ? org.name : draft?.name}
+          />
         )}
         {tab === "organizacion" && (
           <>
@@ -118,54 +116,54 @@ export function CatalogForm({ data, editor, tab }: { data: Snapshot; editor: Edi
           </label>
         )}
         {tab === "tramites" && (
-          <label>
-            Requisitos
-            <textarea name="requirements" rows={5} maxLength={1000} defaultValue={draft?.requirements} />
-          </label>
+          <TextAreaField
+            label="Requisitos"
+            name="requirements"
+            rows={5}
+            maxLength={1000}
+            defaultValue={draft?.requirements}
+          />
         )}
         {tab === "frases" && (
-          <label>
-            Frase
-            <textarea required name="text" rows={4} maxLength={500} defaultValue={draft?.text} />
-          </label>
+          <TextAreaField
+            label="Frase"
+            required
+            name="text"
+            rows={4}
+            maxLength={500}
+            defaultValue={draft?.text}
+          />
         )}
         {tab === "recursos" && (
-          <label>
-            Enlace HTTPS
-            <input
-              type="url"
-              required
-              name="url"
-              maxLength={1000}
-              defaultValue={draft?.url}
-              placeholder="https://"
-            />
-          </label>
+          <Field
+            label="Enlace HTTPS"
+            hint="Usa una dirección que empiece por https://"
+            type="url"
+            required
+            name="url"
+            maxLength={1000}
+            defaultValue={draft?.url}
+            placeholder="https://"
+          />
         )}
         {tab === "identidad" && (
           <>
-            <label>
-              Color institucional
-              <input type="color" name="brand" defaultValue={settings.brand || "#006b68"} />
-            </label>
-            <label>
-              Logotipo HTTPS
-              <input
-                type="url"
-                name="url"
-                maxLength={1000}
-                defaultValue={settings.logoUrl}
-                placeholder="https://"
-              />
-            </label>
-            <label>
-              Horario de atención
-              <input name="hours" maxLength={500} defaultValue={settings.hours} />
-            </label>
-            <label>
-              Contacto
-              <input name="contact" maxLength={500} defaultValue={settings.contact} />
-            </label>
+            <Field
+              label="Color institucional"
+              type="color"
+              name="brand"
+              defaultValue={settings.brand || "#006b68"}
+            />
+            <Field
+              label="Logotipo HTTPS"
+              type="url"
+              name="url"
+              maxLength={1000}
+              defaultValue={settings.logoUrl}
+              placeholder="https://"
+            />
+            <Field label="Horario de atención" name="hours" maxLength={500} defaultValue={settings.hours} />
+            <Field label="Contacto" name="contact" maxLength={500} defaultValue={settings.contact} />
           </>
         )}
         {tab === "privacidad" && (
@@ -174,14 +172,22 @@ export function CatalogForm({ data, editor, tab }: { data: Snapshot; editor: Edi
               <ShieldCheck size={19} aria-hidden />
               Esta política orienta al equipo. La eliminación de datos se gestiona por separado.
             </p>
-            <label>
-              Conservación en días
-              <input type="number" min={1} max={3650} name="days" defaultValue={settings.retentionDays} />
-            </label>
-            <label>
-              Política de privacidad
-              <textarea rows={6} maxLength={2000} name="privacy" defaultValue={settings.privacy} />
-            </label>
+            <Field
+              label="Conservación en días"
+              hint="De 1 a 3650 días."
+              type="number"
+              min={1}
+              max={3650}
+              name="days"
+              defaultValue={settings.retentionDays}
+            />
+            <TextAreaField
+              label="Política de privacidad"
+              rows={6}
+              maxLength={2000}
+              name="privacy"
+              defaultValue={settings.privacy}
+            />
           </>
         )}
         {tab === "canales" && (
@@ -198,32 +204,28 @@ export function CatalogForm({ data, editor, tab }: { data: Snapshot; editor: Edi
               Rige para Atención y la guía de turno al actualizar el puesto. Desactívalo para trabajar con
               texto sin usar el modelo de reconocimiento. El laboratorio tiene permisos propios.
             </p>
-            <label>
-              Portal de trámites HTTPS
-              <input
-                type="url"
-                name="url"
-                maxLength={1000}
-                defaultValue={settings.serviceUrl}
-                placeholder="https://"
-              />
-            </label>
+            <Field
+              label="Portal de trámites HTTPS"
+              type="url"
+              name="url"
+              maxLength={1000}
+              defaultValue={settings.serviceUrl}
+              placeholder="https://"
+            />
             <p className="em-hint">
               El enlace se abre desde Inicio sin enviar el expediente. No incluyas datos personales ni claves.
             </p>
           </>
         )}
         {tab === "apoyo" && (
-          <label>
-            Protocolo para solicitar intérprete
-            <textarea
-              name="interpreter"
-              maxLength={2000}
-              rows={6}
-              placeholder="Indica a quién contactar, en qué horario y qué alternativa ofrecer."
-              defaultValue={settings.interpreter}
-            />
-          </label>
+          <TextAreaField
+            label="Protocolo para solicitar intérprete"
+            name="interpreter"
+            maxLength={2000}
+            rows={6}
+            placeholder="Indica a quién contactar, en qué horario y qué alternativa ofrecer."
+            defaultValue={settings.interpreter}
+          />
         )}
         {draft && (
           <label className="em-check">
@@ -241,7 +243,7 @@ export function CatalogForm({ data, editor, tab }: { data: Snapshot; editor: Edi
             Cambios sin guardar
           </small>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <Feedback kind="error">{error}</Feedback>}
         <div className="em-actions">
           {draft && (
             <button type="button" onClick={close}>

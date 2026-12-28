@@ -4,6 +4,8 @@
 
 **[Manual de usuario](../manual-usuario.md)** · **[Guion de pruebas por rol](../qa/recorrido-roles.md)**
 
+**[Anexo AF · Sistema de diseño institucional](figures/AF-diseno.svg)** · [Controles y responsabilidades](interfaz.md#diseno) · [Prueba visual](../../apps/web/qa/enterprise-design.mjs)
+
 **[Anexo AE · Cámara, entrenamiento y lecturas por pantalla](figures/AE-modulos.svg)** · [Decisiones y medición](interfaz.md#modulos) · [Ensayo de cancelación](../../apps/web/qa/camera-lifecycle.mjs)
 
 **[Anexo AD · Arquitectura de la interfaz](interfaz.md)** · [Diagrama de responsabilidades](figures/AD-interfaz.svg) · [Prueba de dominio](../../apps/web/qa/enterprise-domain.mjs) · [Medición local](../../apps/web/qa/enterprise-perf.mjs)

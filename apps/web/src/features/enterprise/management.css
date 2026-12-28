@@ -180,14 +180,9 @@
   justify-content: space-between;
   color: var(--muted);
 }
-.em-search > svg {
-  position: absolute;
-  left: 11px;
-}
-.em-search input {
-  flex: 1;
+.em-search .ds-search {
+  flex: 1 1 210px;
   max-width: 520px;
-  padding-left: 37px;
 }
 .em-search span {
   flex: none;
@@ -262,11 +257,8 @@
   .em-search {
     flex-wrap: wrap;
   }
-  .em-search input {
-    flex: 1 1 100%;
-  }
-  .em-search svg {
-    top: 14px;
+  .em-search .ds-search {
+    flex-basis: 100%;
   }
   .em-actions button {
     flex: 1 1 auto;

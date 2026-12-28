@@ -21,3 +21,11 @@
   --radius-control: 9px;
   --shadow-card: 0 8px 24px rgb(16 24 40 / 5%);
 }
+:root {
+  --control-height: 44px;
+  --control-border: #849baa;
+  --focus-ring: #00656b;
+  --surface-tinted: #eff7f7;
+  --error-ink: #922020;
+  --error-surface: #fff4f2;
+}
